@@ -358,7 +358,7 @@ function γₚₙ⁻¹(γ, pnsystem, r₀′=0)
         #   f(v) = γₚₙ(pnsystemᵥ, r₀′) - γ
         # with
         #   f′(v) = γₚₙ′(pnsystemᵥ, r₀′)
-        pnsystemᵥ.state[symbol_index(typeof(pnsystemᵥ), Val(:v))] = v
+        pnsystemᵥ[:v] = v
         γᵥ = γₚₙ(pnsystemᵥ, r₀′)
         γᵥ′ = γₚₙ′(pnsystemᵥ, r₀′)
         return -((γᵥ - γ) / γᵥ′)
