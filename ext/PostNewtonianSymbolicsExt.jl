@@ -27,7 +27,9 @@ import PostNewtonian:
     pn_expansion,
     @pn_expansion,
     symbols,
-    BBH, BHNS, NSNS,
+    BBH,
+    BHNS,
+    NSNS,
     M₁,
     M₂,
     χ⃗₁,
@@ -263,11 +265,13 @@ end
 
 causes_domain_error!(u̇, ::PNSystem{NT}) where {NT<:Symbolics.Num} = false
 
-function SymbolicPNSystem(t::Type{PN}, PNOrder=typemax(Int)) where {PN <: QuasisphericalSystem}
+function SymbolicPNSystem(
+    t::Type{PN}, PNOrder=typemax(Int)
+) where {PN<:QuasisphericalSystem}
     symbolic_vars = map(Symbolics.variable, symbols(PN))
-    return PN{Symbolics.Num, Vector{Symbolics.Num}, prepare_pn_order(PNOrder)}(
-        [symbolic_vars...]
-    )
+    return PN{Symbolics.Num,Vector{Symbolics.Num},prepare_pn_order(PNOrder)}([
+        symbolic_vars...
+    ])
 end
 
 """
@@ -300,7 +304,7 @@ julia> χ⃗₂(symbolic_pnsystem)
 ## Moved from src/pn_expressions/binding_energy.jl with a little padding to distinguish it
 ## from the new FastDifferentiation-based version
 
-function make_symbolic_𝓔′(t::Type{PN}) where {PN <: QuasisphericalSystem}
+function make_symbolic_𝓔′(t::Type{PN}) where {PN<:QuasisphericalSystem}
     symbolic_pn = SymbolicPNSystem(t)
     let 𝓔 = 𝓔(symbolic_pn), v = v(symbolic_pn)
         ∂ᵥ = Symbolics.Differential(v)
@@ -314,18 +318,16 @@ function make_symbolic_𝓔′(t::Type{PN}) where {PN <: QuasisphericalSystem}
         𝓔′ = apply_to_first_add!(𝓔′, flatten_add!)
         # Apply `@pn_expansion` to the main sum
         splitfunc = MacroTools.splitdef(𝓔′)
-        splitfunc[:body] = apply_to_first_add!(splitfunc[:body], x -> :(@pn_expansion(-1, $x)))
+        splitfunc[:body] = apply_to_first_add!(
+            splitfunc[:body], x -> :(@pn_expansion(-1, $x))
+        )
         𝓔′ = MacroTools.combinedef(splitfunc)
         # Finally, apply the "macro" to it and get a full function out
         @RuntimeGeneratedFunction(pn_expression(1, 𝓔′))
     end
 end
 
-
-
-const 𝓔′Symbolics =
-    Dict(pn => make_symbolic_𝓔′(pn)
-         for pn ∈ (BBH, BHNS, NSNS))
+const 𝓔′Symbolics = Dict(pn => make_symbolic_𝓔′(pn) for pn ∈ (BBH, BHNS, NSNS))
 
 function 𝓔′(
     pnsystem::PNSystem{NT,ST,PNOrder},

@@ -26,14 +26,30 @@ end
 # The following are methods of functions defined in `state_variables.jl`,
 # specialized for `BHNS` systems.
 function pack_state(::Type{BHNS}; M₁, M₂, χ⃗₁, χ⃗₂, R=Rotor(1), v, Φ=0, Λ₂)
-    [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ; Λ₂]
+    return [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ; Λ₂]
 end
 
 state(pnsystem::BHNS) = pnsystem.state
 
 function symbols(::Type{<:BHNS})
-    (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ, :Λ₂)
+    return (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ, :Λ₂)
 end
 function ascii_symbols(::Type{<:BHNS})
-    (:M1, :M2, :chi1x, :chi1y, :chi1z, :chi2x, :chi2y, :chi2z, :Rw, :Rx, :Ry, :Rz, :v, :Phi, :Lambda2)
+    return (
+        :M1,
+        :M2,
+        :chi1x,
+        :chi1y,
+        :chi1z,
+        :chi2x,
+        :chi2y,
+        :chi2z,
+        :Rw,
+        :Rx,
+        :Ry,
+        :Rz,
+        :v,
+        :Phi,
+        :Lambda2,
+    )
 end

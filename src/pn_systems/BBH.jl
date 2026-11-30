@@ -28,17 +28,32 @@ end
 const BHBH = BBH
 
 function pack_state(::Type{<:BBH}; M₁, M₂, χ⃗₁, χ⃗₂, R=Rotor(1), v, Φ=0)
-    [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ]
+    return [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ]
 end
 
 state(pnsystem::BBH) = pnsystem.state
 
 function symbols(::Type{<:BBH})
-    (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ)
+    return (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ)
 end
 
 function ascii_symbols(::Type{<:BBH})
-    (:M1, :M2, :chi1x, :chi1y, :chi1z, :chi2x, :chi2y, :chi2z, :Rw, :Rx, :Ry, :Rz, :v, :Phi)
+    return (
+        :M1,
+        :M2,
+        :chi1x,
+        :chi1y,
+        :chi1z,
+        :chi2x,
+        :chi2y,
+        :chi2z,
+        :Rw,
+        :Rx,
+        :Ry,
+        :Rz,
+        :v,
+        :Phi,
+    )
 end
 
 @testitem "PNSystem constructors" begin

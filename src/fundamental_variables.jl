@@ -4,7 +4,8 @@ using ..PostNewtonian
 using ..PostNewtonian: PNSystem, BBH, BHNS, NSNS, symbols
 using Quaternionic: Quaternionic, QuatVec, Rotor
 
-export M₁, M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂, M1, M2, chi1, chi2, Phi, Lambda1, Lambda2, symbol_index
+export M₁,
+    M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂, M1, M2, chi1, chi2, Phi, Lambda1, Lambda2, symbol_index
 
 ## NOTE:
 ## This indices used below are intimately bound to choices made in the definitions of
@@ -17,7 +18,7 @@ export M₁, M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂, M1, M2, chi1, chi
 Mass of object 1 in this system.
 """
 function M₁(::T) where {T<:PNSystem}
-    error("M₁ is not (yet) defined for PNSystem subtype `$T`.")
+    return error("M₁ is not (yet) defined for PNSystem subtype `$T`.")
 end
 const M1 = M₁
 
@@ -28,7 +29,7 @@ const M1 = M₁
 Mass of object 2 in this system.
 """
 function M₂(::T) where {T<:PNSystem}
-    error("M₂ is not (yet) defined for PNSystem subtype `$T`.")
+    return error("M₂ is not (yet) defined for PNSystem subtype `$T`.")
 end
 const M2 = M₂
 
@@ -38,7 +39,7 @@ const M2 = M₂
 
 Dimensionless spin vector of object 1 in this system, as a `QuatVec`.
 """
-χ⃗₁(s::T) where {T<:PNSystem} = @inbounds QuatVec(s[ :χ⃗₁ˣ : :χ⃗₁ᶻ ])
+χ⃗₁(s::T) where {T<:PNSystem} = QuatVec(χ⃗₁ˣ(s), χ⃗₁ʸ(s), χ⃗₁ᶻ(s))
 
 const chi1 = χ⃗₁
 
@@ -48,7 +49,7 @@ const chi1 = χ⃗₁
 
 Dimensionless spin vector of object 2 in this system, as a `QuatVec`.
 """
-χ⃗₂(s::T) where {T<:PNSystem} = @inbounds QuatVec(s[ :χ⃗₂ˣ : :χ⃗₂ᶻ ])
+χ⃗₂(s::T) where {T<:PNSystem} = QuatVec(χ⃗₂ˣ(s), χ⃗₂ʸ(s), χ⃗₂ᶻ(s))
 
 const chi2 = χ⃗₂
 
@@ -71,7 +72,7 @@ and ``ϖ`` is the precession angular frequency.
 See also [`n̂`](@ref PostNewtonian.n̂), [`λ̂`](@ref PostNewtonian.λ̂), [`ℓ̂`](@ref
 PostNewtonian.ℓ̂), [`Ω`](@ref PostNewtonian.Ω), and [`𝛡`](@ref PostNewtonian.𝛡)``=ϖ n̂``.
 """
-R(s::T) where {T<:PNSystem} = @inbounds Rotor(s[ :Rʷ : :Rᶻ ])
+R(s::T) where {T<:PNSystem} = Rotor(Rʷ(s), Rˣ(s), Rʸ(s), Rᶻ(s))
 
 @doc raw"""
     v(pnsystem)
@@ -101,7 +102,7 @@ v(; Ω, M=1) = ∛(M * Ω)
 Integrated orbital phase of the system.  It is computed as the integral of [`Ω`](@ref).
 """
 function Φ(::T) where {T<:PNSystem}
-    error("Φ is not (yet) defined for PNSystem subtype `$T`.")
+    return error("Φ is not (yet) defined for PNSystem subtype `$T`.")
 end
 const Phi = Φ
 
