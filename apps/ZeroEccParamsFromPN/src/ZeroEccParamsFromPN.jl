@@ -132,8 +132,8 @@ function julia_main(args=nothing)::Cint
         Dᵣ::Float64OrNothing = parsed_args["DRef"]
         skipud::BoolOrNothing = parsed_args["skip_check_up_down_instability"]
         D0_hack::BoolOrNothing = parsed_args["experimental_D0_hack"]
-        M₁ = q/(1+q)
-        M₂ = 1/(1+q)
+        M₁ = q / (1 + q)
+        M₂ = 1 / (1 + q)
 
         zero_ecc_params_from_pn(M₁, M₂, χ⃗₁, χ⃗₂, Ω₀, r₀, tₘ, Nₒ, Ωᵣ, Dᵣ, skipud, D0_hack)
     catch
@@ -210,7 +210,7 @@ function zero_ecc_params_from_pn(
                     Nₑ = pnevolution[:Φ, end] / 2π
                     Nₒ - Nₑ
                 end,
-                (Ω₀/2, 0.9Ωₑ),
+                (Ω₀ / 2, 0.9Ωₑ),
             )
 
         elseif !isnothing(tₘ)
@@ -233,7 +233,7 @@ function zero_ecc_params_from_pn(
                     )
                     tₘ - pnevolution.t[end]
                 end,
-                (Ω₀/2, 0.9Ωₑ),
+                (Ω₀ / 2, 0.9Ωₑ),
             )
         end
 
@@ -277,7 +277,8 @@ function convert_evolve_and_evaluate(
         γ₀ᴾᴺ = γ₀ᴺᴿ  # Initial guess for γ₀ᴾᴺ
         for i ∈ 1:100  # Had-code limit for number of iterations to avoid infinite loops
             v = PostNewtonian.γₚₙ⁻¹(γ₀ᴾᴺ, pnsystem, r′₀)
-            δγ = v^2 * (v^5 * χₑ + (1/8 * ν * χₑ + 10/3) * v^3 + 3/7 * v * ν - 1/33)
+            δγ =
+                v^2 * (v^5 * χₑ + (1 / 8 * ν * χₑ + 10 / 3) * v^3 + 3 / 7 * v * ν - 1 / 33)
             γ₀ᴾᴺ′ = γ₀ᴺᴿ + δγ
             if abs(γ₀ᴾᴺ′ - γ₀ᴾᴺ) < 10 * eps(γ₀ᴾᴺ)
                 #@info "Breaking at iteration $i with" γ₀ᴾᴺ γ₀ᴺᴿ δγ
@@ -328,7 +329,8 @@ function evolve_and_evaluate(
         v₀ = PostNewtonian.v(; Ω=Ω₀)
         v̇ = -PostNewtonian.𝓕(pnsystem) / PostNewtonian.𝓔′(pnsystem)
         γ₀ᴺᴿ =
-            γ₀ᴾᴺ - v₀^2 * (v₀^5 * χₑ + (1/8 * ν * χₑ + 10/3) * v₀^3 + 3/7 * v₀ * ν - 1/33)
+            γ₀ᴾᴺ -
+            v₀^2 * (v₀^5 * χₑ + (1 / 8 * ν * χₑ + 10 / 3) * v₀^3 + 3 / 7 * v₀ * ν - 1 / 33)
         r₀ᴺᴿ = M / γ₀ᴺᴿ
         # γ = M/r, so γ̇ = -M ṙ₀ / r₀² = -ṙ₀ γ₀² / M, and ṙ = -M γ̇ / γ₀².
         # We can write ȧ = ṙ γ / M = -γ̇/γ.
@@ -337,7 +339,7 @@ function evolve_and_evaluate(
             γ̇₀ᴾᴺ -
             v̇ *
             v₀ *
-            (7 * v₀^5 * χₑ + (1/8 * ν * χₑ + 10/3) * 5 * v₀^3 + 9/7 * v₀ * ν - 2/33)
+            (7 * v₀^5 * χₑ + (1 / 8 * ν * χₑ + 10 / 3) * 5 * v₀^3 + 9 / 7 * v₀ * ν - 2 / 33)
         ȧ₀ᴺᴿ = -γ̇₀ᴺᴿ / γ₀ᴺᴿ
         r₀ᴺᴿ, ȧ₀ᴺᴿ
     else

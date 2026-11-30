@@ -25,28 +25,43 @@ Remove occurrences of [`hold`](@ref) from an `Expr`.
 function unhold end
 
 """
-    SymbolicPNSystem{ST, PNOrder, ET}(state, Λ₁, Λ₂)
+    SymbolicPNSystem(PNType, PNOrder=typemax(Int))
 
-A `PNSystem` that contains information as variables from
-[`Symbolics.jl`](https://symbolics.juliasymbolics.org/).
+Construct a `PNSystem` of type `PNType`, such as `BBH`, whose fundamental variables are
+variables from [`Symbolics.jl`](https://symbolics.juliasymbolics.org/).  This method is
+defined only when `Symbolics` is loaded.
 
 # Examples
 ```jldoctest
 julia> using Symbolics
 
-julia> using PostNewtonian: M₁, M₂, χ⃗₁, χ⃗₂, SymbolicPNSystem
+julia> using PostNewtonian: M₁, M₂, χ⃗₁, χ⃗₂, SymbolicPNSystem, BBH
 
-julia> symbolic_pnsystem = SymbolicPNSystem()
-SymbolicPNSystem{Vector{Num}, 9223372036854775805//2, Num}(Num[M₁, M₂, χ⃗₁ˣ, χ⃗₁ʸ, χ⃗₁ᶻ, χ⃗₂ˣ, χ⃗₂ʸ, χ⃗₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ, v, Φ], Λ₁, Λ₂)
+julia> symbolic_pnsystem = SymbolicPNSystem(BBH)
+14-element BBH{Num, Vector{Num}, 9223372036854775805//2}:
+  M₁
+  M₂
+ χ⃗₁ˣ
+ χ⃗₁ʸ
+ χ⃗₁ᶻ
+ χ⃗₂ˣ
+ χ⃗₂ʸ
+ χ⃗₂ᶻ
+  Rʷ
+  Rˣ
+  Rʸ
+  Rᶻ
+   v
+   Φ
 
 julia> M₁(symbolic_pnsystem), M₂(symbolic_pnsystem)
 (M₁, M₂)
 
 julia> χ⃗₁(symbolic_pnsystem)
-χ⃗₁
+ + χ⃗₁ˣ𝐢 + χ⃗₁ʸ𝐣 + χ⃗₁ᶻ𝐤
 
 julia> χ⃗₂(symbolic_pnsystem)
-χ⃗₂
+ + χ⃗₂ˣ𝐢 + χ⃗₂ʸ𝐣 + χ⃗₂ᶻ𝐤
 ```
 """
 struct SymbolicPNSystem{NT,ST,PNOrder} <: PNSystem{NT,ST,PNOrder}

@@ -254,7 +254,8 @@ This is computed automatically (via `FastDifferentiation`) from [`𝓔`](@ref); 
 function for details of the PN formulas.
 """
 @generated function 𝓔′(
-    pnsystem::PNSystem{NT,ST,PNOrder}; pn_expansion_reducer::Val{PNExpansionReducer}=Val(sum)
+    pnsystem::PNSystem{NT,ST,PNOrder};
+    pn_expansion_reducer::Val{PNExpansionReducer}=Val(sum),
 ) where {NT,ST,PNOrder,PNExpansionReducer}
     𝓔′code(pnsystem, pn_expansion_reducer, NT, NT)
 end

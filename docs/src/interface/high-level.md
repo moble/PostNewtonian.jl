@@ -71,7 +71,7 @@ well as smaller nutations on orbital time scales visible mostly at later times.
 The evolved variables, in order, are
 
 ```@example 1
-join(stdout, PostNewtonian.pnsystem_symbols, ", ")  # hide
+join(stdout, PostNewtonian.symbols(BBH), ", ")  # hide
 ```
 
 They can be accessed by their symbols, like the spins above, or by their number

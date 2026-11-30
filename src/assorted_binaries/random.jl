@@ -56,8 +56,10 @@ function Base.rand(pnclass::Type{P}; v::T=0.2, PNOrder=max_pn_order) where {P<:P
 end
 
 extra_params(rng, ::Type{BBH}, T, Λₘₐₓ) = (;)
-extra_params(rng, ::Type{BHNS}, T, Λₘₐₓ) = (; Λ₂ = Λₘₐₓ * rand(rng, T))
-extra_params(rng, ::Type{NSNS}, T, Λₘₐₓ) = (; Λ₁ = Λₘₐₓ * rand(rng, T), Λ₂ = Λₘₐₓ * rand(rng, T))
+extra_params(rng, ::Type{BHNS}, T, Λₘₐₓ) = (; Λ₂=Λₘₐₓ * rand(rng, T))
+function extra_params(rng, ::Type{NSNS}, T, Λₘₐₓ)
+    return (; Λ₁=Λₘₐₓ * rand(rng, T), Λ₂=Λₘₐₓ * rand(rng, T))
+end
 
 function Base.rand(
     rng::AbstractRNG, pnclass::Type{P}; v::T=0.2, PNOrder=max_pn_order

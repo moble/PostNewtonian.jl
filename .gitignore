@@ -49,3 +49,4 @@ LocalPreferences.toml
 
 # Ignore any built apps
 apps/ZeroEccParamsFromPNApp
+.diffreview

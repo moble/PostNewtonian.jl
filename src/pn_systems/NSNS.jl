@@ -27,13 +27,32 @@ const BNS = NSNS
 # `NSNS` systems.
 
 function pack_state(::Type{NSNS}; M₁, M₂, χ⃗₁, χ⃗₂, R=Rotor(1), v, Φ=0, Λ₁, Λ₂)
-    [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ; Λ₁; Λ₂]
+    return [M₁; M₂; vec(QuatVec(χ⃗₁)); vec(QuatVec(χ⃗₂)); components(Rotor(R)); v; Φ; Λ₁; Λ₂]
 end
 
 state(pnsystem::NSNS) = pnsystem.state
 function symbols(::Type{<:NSNS})
-    (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ, :Λ₁, :Λ₂, )
+    return (
+        :M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ, :Λ₁, :Λ₂
+    )
 end
 function ascii_symbols(::Type{<:NSNS})
-    (:M1, :M2, :chi1x, :chi1y, :chi1z, :chi2x, :chi2y, :chi2z, :Rw, :Rx, :Ry, :Rz, :v, :Phi, :Lambda1, :Lambda2,)
+    return (
+        :M1,
+        :M2,
+        :chi1x,
+        :chi1y,
+        :chi1z,
+        :chi2x,
+        :chi2y,
+        :chi2z,
+        :Rw,
+        :Rx,
+        :Ry,
+        :Rz,
+        :v,
+        :Phi,
+        :Lambda1,
+        :Lambda2,
+    )
 end

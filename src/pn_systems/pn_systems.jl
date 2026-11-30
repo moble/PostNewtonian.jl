@@ -30,7 +30,7 @@ function will just return that vector.  However, that may not always be true for
 user-defined subtypes.
 """
 function state(::T) where {T<:PNSystem}
-    error("`state` is not yet defined for PNSystem subtype `$T`.")
+    return error("`state` is not yet defined for PNSystem subtype `$T`.")
 end
 Base.vec(pnsystem::PNSystem) = state(pnsystem)
 
@@ -43,7 +43,6 @@ Base.zero(::Type{PNT}) where {PNT<:PNSystem} = zero(eltype(PNT))
 Base.zero(x::T) where {T<:PNSystem} = zero(T)
 Base.float(::Type{PNT}) where {PNT<:PNSystem} = float(eltype(PNT))
 Base.float(x::T) where {T<:PNSystem} = float(T)
-
 
 ### Interfaces: https://docs.julialang.org/en/v1/manual/interfaces
 # Iteration
@@ -63,9 +62,12 @@ Base.isdone(pnsystem::PNSystem, iterstate) = Base.isdone(state(pnsystem), iterst
 
 #Base.setindex!(pn::PNSystem, v, i::Int) = Base.@propagate_inbounds setindex!(state(pn), v, i)
 
-Base.@propagate_inbounds Base.getindex(pnsystem::PNSystem, i::Int) = getindex(state(pnsystem), i)
-Base.@propagate_inbounds Base.getindex(pnsystem::PNSystem, s::Symbol) = getindex(state(pnsystem), symbol_index(typeof(pnsystem), Val(s)))
-Base.@propagate_inbounds Base.setindex!(pnsystem::PNSystem, v, s::Symbol) = setindex!(state(pnsystem), v, symbol_index(typeof(pnsystem), Val(s)))
+Base.@propagate_inbounds Base.getindex(pnsystem::PNSystem, i::Int) =
+    getindex(state(pnsystem), i)
+Base.@propagate_inbounds Base.getindex(pnsystem::PNSystem, s::Symbol) =
+    getindex(state(pnsystem), symbol_index(typeof(pnsystem), Val(s)))
+Base.@propagate_inbounds Base.setindex!(pnsystem::PNSystem, v, s::Symbol) =
+    setindex!(state(pnsystem), v, symbol_index(typeof(pnsystem), Val(s)))
 
 Base.firstindex(pnsystem::PNSystem) = firstindex(state(pnsystem))
 Base.lastindex(pnsystem::PNSystem) = lastindex(state(pnsystem))
@@ -78,20 +80,10 @@ Base.axes(pnsystem::PNSystem) = axes(state(pnsystem))
 # Strided Arrays
 Base.strides(pnsystem::PNSystem) = strides(state(pnsystem))
 function Base.unsafe_convert(::Type{Ptr{T}}, A::PNSystem) where {T}
-    Base.unsafe_convert(Ptr{T}, state(A))
+    return Base.unsafe_convert(Ptr{T}, state(A))
 end
 Base.elsize(::Type{<:PNSystem{T}}) where {T} = sizeof(T)
 Base.stride(pnsystem::PNSystem, k::Int) = stride(state(pnsystem), k)
-
-struct SymbolRange
-    start::Symbol
-    stop::Symbol
-end
-
-Base.:(:)(start::Symbol, stop::Symbol) = SymbolRange(start, stop)
-
-Base.@propagate_inbounds Base.getindex(pnsystem::PNSystem, range::SymbolRange) = getindex(state(pnsystem), symbol_index(typeof(pnsystem), Val(range.start)):symbol_index(typeof(pnsystem), Val(range.stop)))
-Base.@propagate_inbounds Base.setindex!(pnsystem::PNSystem, v, range::SymbolRange) = setindex!(state(pnsystem), v, symbol_index(typeof(pnsystem), Val(range.start)):symbol_index(typeof(pnsystem), Val(range.stop)))
 
 """
     pn_order(pnsystem::PNSystem)
@@ -169,5 +161,5 @@ function prepare_pn_order(PNOrder)
 end
 
 function StaticArrays.SVector(pnsystem::P) where {P<:PNSystem}
-    return SVector{length(pnsystem), eltype(pnsystem)}(pnsystem.state)
+    return SVector{length(pnsystem),eltype(pnsystem)}(pnsystem.state)
 end

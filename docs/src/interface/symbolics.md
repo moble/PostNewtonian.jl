@@ -22,8 +22,13 @@ symbols as usual:
 ```julia
 julia> using PostNewtonian, Symbolics
 
-julia> symbolic_pnsystem = PostNewtonian.SymbolicPNSystem()
-PostNewtonian.SymbolicPNSystem{Vector{Num}, 9223372036854775805//2, Num}(Num[M₁, M₂, χ⃗₁ˣ, χ⃗₁ʸ, χ⃗₁ᶻ, χ⃗₂ˣ, χ⃗₂ʸ, χ⃗₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ, v, Φ], Λ₁, Λ₂)
+julia> symbolic_pnsystem = PostNewtonian.SymbolicPNSystem(BBH)
+14-element BBH{Num, Vector{Num}, 9223372036854775805//2}:
+  M₁
+  M₂
+  ⋮
+   v
+   Φ
 
 julia> v = PostNewtonian.v(symbolic_pnsystem)
 v

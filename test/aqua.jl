@@ -23,7 +23,12 @@ end
             # the code until after the macro runs (which comes after ExplicitImports looks
             # at the code).
             :M,
+            :M₁,
+            :M₂,
             :R,
+            :Φ,
+            :Λ₁,
+            :Λ₂,
             :X₁,
             :X₂,
             :q,

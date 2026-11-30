@@ -104,10 +104,10 @@ The default value of `r₀′` is `0`, in which case that entire term is ignored
         # do a few Newton steps to get the value of γ = γ₀ + (v/c)^8 * (22ln(γ) / 3)ν
         a = (v / c)^8 * (22ν / 3)
         Δγ = let γ₀ = sum(γ₀)
-            Δγᵢ = zero(a*ln(γ₀))
+            Δγᵢ = zero(a * ln(γ₀))
             for i ∈ 1:20  # Limit the possible number of steps, just in case things break
                 γᵢ = γ₀ + Δγᵢ
-                δγ = (a*ln(γᵢ) - Δγᵢ) / (1 - a / (γᵢ))
+                δγ = (a * ln(γᵢ) - Δγᵢ) / (1 - a / (γᵢ))
                 Δγᵢ += δγ
                 if abs(δγ) < 10eps(γᵢ)
                     break
@@ -119,7 +119,7 @@ The default value of `r₀′` is `0`, in which case that entire term is ignored
             return γ₀ + Δγ
         else
             # γ₀ will be a `PNExpansion`, and we need to add the `Δγ` to term 7
-            coeffs = Tuple(i==7 ? c + Δγ : c for (i, c) ∈ enumerate(γ₀.coeffs))
+            coeffs = Tuple(i == 7 ? c + Δγ : c for (i, c) ∈ enumerate(γ₀.coeffs))
             return typeof(γ₀)(coeffs)
         end
     else
@@ -163,7 +163,8 @@ This computation uses [`γₚₙ₀`](@ref) along with the following derivation:
         if pn_order(pnsystem) ≥ 3 && !iszero(r₀′)
             γ₀′ = G * M / (r₀′ * c^2)
             let γₚₙ = γₚₙ(pnsystem, r₀′)
-                (γₚₙ₀′ + 8(v / c)^7 * (22ln(γₚₙ/γ₀′) / 3)ν) / (1 - (v / c)^8 * (22 / 3γₚₙ)ν)
+                (γₚₙ₀′ + 8(v / c)^7 * (22ln(γₚₙ / γ₀′) / 3)ν) /
+                (1 - (v / c)^8 * (22 / 3γₚₙ)ν)
             end
         else
             γₚₙ₀′
@@ -181,7 +182,8 @@ from the Newton iterations in [`γₚₙ′`](@ref).
 
 """
 @generated function γₚₙ₀′(
-    pnsystem::PNSystem{NT,ST,PNOrder}; pn_expansion_reducer::Val{PNExpansionReducer}=Val(sum)
+    pnsystem::PNSystem{NT,ST,PNOrder};
+    pn_expansion_reducer::Val{PNExpansionReducer}=Val(sum),
 ) where {NT,ST,PNOrder,PNExpansionReducer}
     # Create a `PNSystem` with `FastDifferentiation` (henceforth FD) variables, using the
     # same PNOrder as the input `pnsystem`.
@@ -379,7 +381,7 @@ function γₚₙ⁻¹(γ, pnsystem, r₀′=0)
         if abs(δvᵢ) < 10eps(vᵢ)
             break
         end
-        if i==maxNsteps
+        if i == maxNsteps
             @error "Failure in γₚₙ⁻¹: Failed to converge after $i iterations" γ pnsystem vᵢ
         end
     end
