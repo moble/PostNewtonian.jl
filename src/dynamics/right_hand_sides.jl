@@ -35,12 +35,24 @@ end
     χ⃗̇₁ = (Ṡ₁ / M₁^2) * χ̂₁ - (2Ṁ₁ / M₁) * χ⃗₁ + Ω⃗ᵪ₁(pnsystem) × χ⃗₁
     χ⃗̇₂ = (Ṡ₂ / M₂^2) * χ̂₂ - (2Ṁ₂ / M₂) * χ⃗₂ + Ω⃗ᵪ₂(pnsystem) × χ⃗₂
     Ṙ = Ω⃗ * R / 2
-    for (sym, rhs) ∈ zip(
-        (:M₁, :M₂, :χ⃗₁ˣ, :χ⃗₁ʸ, :χ⃗₁ᶻ, :χ⃗₂ˣ, :χ⃗₂ʸ, :χ⃗₂ᶻ, :Rʷ, :Rˣ, :Rʸ, :Rᶻ, :v, :Φ),
-        (Ṁ₁, Ṁ₂, χ⃗̇₁.x, χ⃗̇₁.y, χ⃗̇₁.z, χ⃗̇₂.x, χ⃗̇₂.y, χ⃗̇₂.z, Ṙ.w, Ṙ.x, Ṙ.y, Ṙ.z, v̇, Ω),
-    )
-        u̇[symbol_index(typeof(pnsystem), sym)] = rhs
-    end
+    # Each index is looked up with a literal symbol, so that the compiler can resolve it.  A
+    # loop over a tuple of symbols did the same on Julia 1.12, but on Julia 1.11 it looked
+    # up each index at run time, which allocated on every call.
+    PNType = typeof(pnsystem)
+    u̇[symbol_index(PNType, :M₁)] = Ṁ₁
+    u̇[symbol_index(PNType, :M₂)] = Ṁ₂
+    u̇[symbol_index(PNType, :χ⃗₁ˣ)] = χ⃗̇₁.x
+    u̇[symbol_index(PNType, :χ⃗₁ʸ)] = χ⃗̇₁.y
+    u̇[symbol_index(PNType, :χ⃗₁ᶻ)] = χ⃗̇₁.z
+    u̇[symbol_index(PNType, :χ⃗₂ˣ)] = χ⃗̇₂.x
+    u̇[symbol_index(PNType, :χ⃗₂ʸ)] = χ⃗̇₂.y
+    u̇[symbol_index(PNType, :χ⃗₂ᶻ)] = χ⃗̇₂.z
+    u̇[symbol_index(PNType, :Rʷ)] = Ṙ.w
+    u̇[symbol_index(PNType, :Rˣ)] = Ṙ.x
+    u̇[symbol_index(PNType, :Rʸ)] = Ṙ.y
+    u̇[symbol_index(PNType, :Rᶻ)] = Ṙ.z
+    u̇[symbol_index(PNType, :v)] = v̇
+    u̇[symbol_index(PNType, :Φ)] = Ω
     return nothing
 end
 

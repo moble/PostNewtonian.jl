@@ -218,12 +218,22 @@ function 𝓔′code(
     )
     𝓔′statements[end] = 𝓔′return
 
+    # StaticArrays cannot set the elements of an `MVector` whose element type is not a bits
+    # type, such as `BigFloat`, so an ordinary `Vector` holds the result for those types.
+    function result_vector(N)
+        if isbitstype(ScalarType)
+            :(MVector{$N,$(ScalarType)}(undef))
+        else
+            :(Vector{$(ScalarType)}(undef, $N))
+        end
+    end
+
     if PNExpansionReducer === identity
         # When `pn_expansion_reducer=Val(identity)` is passed, we return a PNExpansion
         NMax = Int(2PNOrder + 1)
         return quote
             input_variables = SVector(pnsystem)
-            result = MVector{$(length(𝓔′)),$(ScalarType)}(undef)
+            result = $(result_vector(length(𝓔′)))
             result .= 0
             @fastmath @inbounds begin
                 $(𝓔′statements...)
@@ -234,7 +244,7 @@ function 𝓔′code(
         # Otherwise, FD produces a 1-tuple, so we just extract the value from that.
         return quote
             input_variables = SVector(pnsystem)
-            result = MVector{1,$(ScalarType)}(undef)
+            result = $(result_vector(1))
             result .= 0
             @fastmath @inbounds begin
                 $(𝓔′statements...)

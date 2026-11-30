@@ -97,3 +97,53 @@
     orbital_evolution(rand(BHNS))
     orbital_evolution(rand(NSNS))
 end
+
+@testitem "orbital_evolution reads the saveat keyword" begin
+    # The keyword arguments are keyed by `Symbol`s, but `orbital_evolution` looked for the
+    # string "saveat", which is never a key.  So passing both `saves_per_orbit` and `saveat`
+    # raised no error, and a vector of output times never shortened the time span of the
+    # integration to its last element.
+    M₁, M₂ = 0.4, 0.6
+    χ⃗₁, χ⃗₂ = [0.0, 0.5, 0.8], [0.8, 0.0, 0.5]
+    Ωᵢ = 0.01
+
+    @test_throws ErrorException orbital_evolution(
+        M₁, M₂, χ⃗₁, χ⃗₂, Ωᵢ; saves_per_orbit=3, saveat=1.0
+    )
+
+    saveat = collect(0.0:100.0:5000.0)
+    inspiral = orbital_evolution(M₁, M₂, χ⃗₁, χ⃗₂, Ωᵢ; saveat)
+    @test inspiral.t == saveat
+    @test inspiral.prob.tspan[2] == saveat[end]
+
+    # `GWFrames.PNWaveform` passes an empty `saveat` to mean "save every step", which the
+    # ODE solver accepts, so it must leave the time span alone and give the same evolution.
+    # The type of `saveat` is part of the type of the solver's integrator, so the right-hand
+    # side is compiled into a different specialization of the solver, and on Julia 1.12 the
+    # two round differently.  The solver's steps then drift apart, by as much as 2e-7 of the
+    # whole time span, so the solutions are compared at common times instead, where they
+    # agree to about 4e-13.
+    with_empty = orbital_evolution(M₁, M₂, χ⃗₁, χ⃗₂, Ωᵢ; saveat=[])
+    without = orbital_evolution(M₁, M₂, χ⃗₁, χ⃗₂, Ωᵢ)
+    @test with_empty.prob.tspan == without.prob.tspan
+    tₑ = min(with_empty.t[end], without.t[end])
+    @test all(isapprox(with_empty(t), without(t); rtol=1e-10) for t ∈ range(0, tₑ, 1000))
+end
+
+@testitem "A combined evolution interpolates before its initial time" begin
+    # An evolution with `Ω₁` is made of a backward and a forward solution.  For a single
+    # time before the initial time, the interpolation used the forward solution, so
+    # `inspiral(t)` disagreed with `inspiral([t])`, which was right; the values were
+    # extrapolated from the forward solution, as large as 1e31 in the reference inspiral.
+    M₁, M₂ = 0.8, 0.2
+    χ⃗₁, χ⃗₂ = [0.1, 0.2, 0.3], [0.6, 0.4, 0.1]
+    Ωᵢ = PostNewtonian.Ω(; v=0.3, M=M₁ + M₂)
+    inspiral = orbital_evolution(M₁, M₂, χ⃗₁, χ⃗₂, Ωᵢ; Ω₁=Ωᵢ / 2)
+    for t ∈ (inspiral.t[1], inspiral.t[1] / 3, inspiral.t[2] / 7, 10.0, inspiral.t[end])
+        @test inspiral(t) ≈ inspiral([t])[1] rtol = 1e-14
+    end
+    # At the stored times, the interpolation reproduces the stored states.
+    for i ∈ (1, 5, length(inspiral.t) ÷ 2)
+        @test inspiral(inspiral.t[i]) ≈ inspiral.u[i] rtol = 1e-12
+    end
+end

@@ -30,3 +30,38 @@
         @test iszero(simplify(truncated_series_ratio(cᵦ, cᵦ, v) - 1; expand=true))
     end
 end
+
+@testitem "truncated_series_ratio(a, b) agrees with long division" begin
+    # TaylorT4 and TaylorT5 use the two-argument method for tuples, which evaluates the
+    # truncated ratio at expansion value 1.  It is compared here with series long division,
+    # which is a different algorithm, in exact rational arithmetic, so that equality must be
+    # exact and any error in an index or a limit is detected.  (The method holds the inverse
+    # in an `MVector`, which accepts only bits types, so the rationals are
+    # `Rational{Int128}` rather than `Rational{BigInt}`; an overflow raises an error rather
+    # than giving a wrong answer.)  The numerator may be longer than the divisor, as well as
+    # shorter, which exercises the shorter limit of the inner sum in the inverse.
+    using Random
+    using PostNewtonian: truncated_series_ratio
+    rng = Random.Xoshiro(1234)
+    randq() = Rational{Int128}(rand(rng, -5:5), rand(rng, 1:4))
+    function long_division(a, b)
+        N = max(length(a), length(b))
+        a′ = [i ≤ length(a) ? a[i] : zero(eltype(a)) for i ∈ 1:N]
+        b′ = [i ≤ length(b) ? b[i] : zero(eltype(b)) for i ∈ 1:N]
+        c = similar(a′)
+        for k ∈ 1:N
+            c[k] =
+                (a′[k] - sum(b′[j] * c[k - j + 1] for j ∈ 2:k; init=zero(eltype(a)))) /
+                b′[1]
+        end
+        return sum(c)
+    end
+    for N1 ∈ 1:7, N2 ∈ 1:7
+        a = ntuple(_ -> randq(), N1)
+        b = (
+            Rational{Int128}(rand(rng, 1:5), rand(rng, 1:4)),
+            ntuple(_ -> randq(), N2 - 1)...,
+        )
+        @test truncated_series_ratio(a, b) == long_division(a, b)
+    end
+end

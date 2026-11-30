@@ -50,3 +50,37 @@ end
         end
     end
 end
+
+@testitem "𝓔′ and orbital_evolution work with BigFloat" begin
+    # The generated code of 𝓔′ filled an `MVector`, whose elements StaticArrays cannot set
+    # when the element type is not a bits type, so `𝓔′`, and every evolution, failed for
+    # `BigFloat`.  The values must agree with those for `Double64` to its precision, about
+    # 1e-32.
+    using DoubleFloats: Double64
+    function pnsystem(T)
+        return BBH(;
+            M₁=T(0.4), M₂=T(0.6), χ⃗₁=T[0.0, 0.5, 0.8], χ⃗₂=T[0.8, 0.0, 0.5], v=T(0.2)
+        )
+    end
+    big, double = pnsystem(BigFloat), pnsystem(Double64)
+    @test 𝓔′(big) isa BigFloat
+    @test 𝓔′(big) ≈ 𝓔′(double) rtol = 1e-30
+    @test sum(𝓔′(big; pn_expansion_reducer=Val(identity))) ≈ 𝓔′(big) rtol = 1e-70
+
+    # A short evolution, with tolerances loose enough to take only a few steps, must reach
+    # its final frequency.
+    T = BigFloat
+    inspiral = orbital_evolution(
+        T(0.4),
+        T(0.6),
+        T[0.0, 0.5, 0.8],
+        T[0.8, 0.0, 0.5],
+        T(0.05);
+        Ωₑ=T(0.052),
+        reltol=T(1e-12),
+        abstol=T(1e-12),
+        quiet=true,
+    )
+    @test eltype(inspiral.u[end]) == BigFloat
+    @test inspiral[:v][end] ≈ PostNewtonian.v(; Ω=T(0.052), M=T(1)) rtol = 1e-12
+end

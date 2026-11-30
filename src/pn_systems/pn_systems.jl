@@ -160,6 +160,8 @@ function prepare_pn_order(PNOrder)
     end
 end
 
+# The length comes from the type, through `symbols`, so that it is fixed at compile time;
+# the length of the state is known only at run time, and using it made every call allocate.
 function StaticArrays.SVector(pnsystem::P) where {P<:PNSystem}
-    return SVector{length(pnsystem),eltype(pnsystem)}(pnsystem.state)
+    return SVector{length(symbols(P)),eltype(pnsystem)}(pnsystem.state)
 end

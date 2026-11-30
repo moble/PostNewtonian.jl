@@ -3,10 +3,10 @@
 
 Compute the range of frequencies over which the system is unstable to increasing precession.
 
-The returned value is a pair of dimensionless frequencies giving the lower and upper
-frequencies between which we can expect instability.  If there is no instability expected,
-the returned pair is just ``(1/M, 1/M)`` — where ``M`` is the total mass of the system, and
-``1/M`` is the upper limit of physically reasonable frequencies.
+The returned value is a pair of frequencies giving the lower and upper frequencies between
+which we can expect instability.  If there is no instability expected, the returned pair is
+just ``(1/M, 1/M)`` — where ``M`` is the total mass of the system, and ``1/M`` is the upper
+limit of physically reasonable frequencies.
 
 For compact binaries in which the spins are either aligned or anti-aligned with the orbital
 angular velocity, we do not expect any precession effects — simply by symmetry.  However, if
@@ -39,8 +39,8 @@ relevant quantities.  Neither of these requires any adjustment by users of this 
         # which means that `Ω₊ ≤ Ω₋`!
         r₊ = M * (√abs(χ₁ₗ) + √abs(q * χ₂ₗ))^4 / (1 - q)^2
         r₋ = M * (√abs(χ₁ₗ) - √abs(q * χ₂ₗ))^4 / (1 - q)^2
-        Ω₊ = √(M / r₊)^3
-        Ω₋ = √(M / r₋)^3
+        Ω₊ = √(M / r₊^3)
+        Ω₋ = √(M / r₋^3)
         (clamp(Ω₊, zero(Ωₘₐₓ), Ωₘₐₓ), clamp(Ω₋, zero(Ωₘₐₓ), Ωₘₐₓ))
     else
         (Ωₘₐₓ, Ωₘₐₓ)

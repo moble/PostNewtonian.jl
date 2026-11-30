@@ -94,9 +94,11 @@ function termination_backwards(PNType, v₁, quiet=false)
 end
 
 """
-    dtmin_terminator(T, [quiet])
+    dtmin_terminator(PNType, T, [quiet])
 
-Construct termination criterion to terminate when `dt` drops below `√eps(T)`.
+Construct termination criterion to terminate when `dt` drops below `√eps(T)` times the total
+mass, for a system of type `PNType`.  The threshold is proportional to the total mass so that
+the evolution does not depend on the unit of mass.
 
 Pass `force_dtmin=true` to `solve` when using this callback.  Otherwise, the time-step size
 may decrease too much *within* a single time step, so that the integrator itself will quit
@@ -108,14 +110,17 @@ issued; otherwise an `info` message will be issued only if the `quiet` flag is s
 """
 function dtmin_terminator(PNType, T, quiet=false)
     sqrtϵ::T = √eps(T)  # Tricks for faster closures
-    discrete_condition = let sqrtϵ = sqrtϵ
-        (state, t, integrator) -> abs(integrator.dt) < sqrtϵ
+    M₁index, M₂index = symbol_index(PNType, :M₁), symbol_index(PNType, :M₂)
+    discrete_condition = let sqrtϵ = sqrtϵ, M₁index = M₁index, M₂index = M₂index
+        (state, t, integrator) ->
+            abs(integrator.dt) < sqrtϵ * (integrator.u[M₁index] + integrator.u[M₂index])
     end
     function discrete_terminator!(integrator)
         v = integrator.u[symbol_index(PNType, :v)]
+        M = integrator.u[M₁index] + integrator.u[M₂index]
         message = (
             "Terminating evolution because the time-step size has become very small:\n" *
-            "|dt=$(integrator.dt)| < √ϵ=$(sqrtϵ)\n" *
+            "|dt=$(integrator.dt)| < √ϵ M=$(sqrtϵ * M)\n" *
             "This is only unexpected for 𝑣 ≲ 0.35; the current value is 𝑣=$v."
         )
         if v < 7//20

@@ -24,16 +24,19 @@ end
 
 Compute the "BKL" approximation for the ISCO (Innermost Stable Circular Orbit) frequency.
 
-This is taken from Eq. (5) of [Hanna et al. (2008)](https://arxiv.org/abs/0801.4297).  Note
-that this does not account for the spins of the objects in the binary, so that this returns
-a very crude estimate of a frequency of interest.
+This is taken from Eq. (5) of [Hanna et al. (2008)](https://arxiv.org/abs/0801.4297), which
+is a frequency of the gravitational wave, twice the orbital frequency.  As printed, that
+equation divides by ``\\pi (6M)^{3/2}``, which does not have the dimensions of a frequency;
+the denominator used here is ``\\pi\\, 6^{3/2} M``, which reproduces the frequencies in
+Table 1 of the same paper.  Note that this does not account for the spins of the objects in
+the binary, so that this returns a very crude estimate of a frequency of interest.
 """
 function fISCO(q, M)
     let π = oftype(q, π)
         if q > 1
             q = 1 / q
         end
-        (10 + q * (28 + q * (-26 + q * 8))) / (10π * (6M)^(3//2))
+        (10 + q * (28 + q * (-26 + q * 8))) / (10π * 6^(3//2) * M)
     end
 end
 function fISCO(pnsystem)
@@ -96,7 +99,7 @@ end
 function default_termination_criteria_backwards(pnsystem, v₁, quiet)
     return CallbackSet(
         termination_backwards(typeof(pnsystem), v₁, quiet),
-        dtmin_terminator(pnsystem, eltype(pnsystem), quiet),
+        dtmin_terminator(typeof(pnsystem), eltype(pnsystem), quiet),
         nonfinite_terminator(),
     )
 end
@@ -109,7 +112,7 @@ end
 function default_abstol(pnsystem)
     T = eltype(pnsystem)
     return T[
-        T[eps(T(M₁(pnsystem) + M₂(pnsystem)))^(11//16) for _ ∈ 1:2]
+        T[(M₁(pnsystem) + M₂(pnsystem)) * eps(T)^(11//16) for _ ∈ 1:2]
         T[eps(T)^(11//16) for _ ∈ 3:length(pnsystem.state)]
     ]
 end
@@ -171,9 +174,11 @@ are the same, regardless.
   * `check_up_down_instability=true`: Warn if the "up-down instability" (see below) is
     likely to affect this system.
   * `time_stepper=Vern9()`: Choice of solver in OrdinaryDiffEq to integrate ODE.
-  * `abstol=eps(T)^(11//16)`: Absolute tolerance of ODE solver, where `T` is the common type
-    to which all the positional arguments are promoted.  This is the tolerance on local
-    error estimates, not necessarily the global error.  Note that `11//16` is just chosen to
+  * `abstol`: Absolute tolerance of ODE solver.  The default is `eps(T)^(11//16)` for the
+    dimensionless variables, where `T` is the common type to which all the positional
+    arguments are promoted, and the total mass times that for the two masses, so that the
+    evolution does not depend on the unit of mass.  This is the tolerance on local error
+    estimates, not necessarily the global error.  Note that `11//16` is just chosen to
     suggest that we will have roughly 11 digits of accuracy (locally) for `Float64`
     computations, and a similar accuracy for other float types *relative to* that type's
     epsilon.
@@ -444,7 +449,7 @@ Base.@constprop :aggressive function orbital_evolution(
         )
     end
 
-    if saves_per_orbit != false && "saveat" ∈ keys(solve_kwargs)
+    if saves_per_orbit != false && haskey(solve_kwargs, :saveat)
         error(
             "It doesn't make sense to pass the `saves_per_orbit` argument *and* the " *
             "`saveat` argument; only one may be passed.",
@@ -539,6 +544,16 @@ Base.@constprop :aggressive function orbital_evolution(
 )
     pnsystem = deepcopy(pnsystemᵢ)
 
+    # Unless the caller gives the first time step, it is a hundredth of the initial orbital
+    # period, which scales with the total mass.  The ODE solver's own choice of first step
+    # has absolute floors, so it does not scale, and at large total masses it fell below the
+    # threshold of `dtmin_terminator`, which stopped the evolution after one step.
+    if !haskey(solve_kwargs, :dt)
+        solve_kwargs = merge(
+            (; dt=2eltype(pnsystem)(π) / (100 * Ω(pnsystem))), solve_kwargs
+        )
+    end
+
     if check_up_down_instability
         up_down_instability_warn(pnsystem, v₁, vₑ)
     end
@@ -563,8 +578,10 @@ Base.@constprop :aggressive function orbital_evolution(
     # where PN has broken down.
     tₑ = 4estimated_time_to_merger(pnsystem)
     tᵢ = zero(tₑ)
-    if "saveat" ∈ keys(solve_kwargs) && solve_kwargs["saveat"] isa AbstractVector
-        tₑ = max(tᵢ, min(tₑ, solve_kwargs["saveat"][end]))
+    if haskey(solve_kwargs, :saveat) &&
+        solve_kwargs[:saveat] isa AbstractVector &&
+        !isempty(solve_kwargs[:saveat])
+        tₑ = max(tᵢ, min(tₑ, solve_kwargs[:saveat][end]))
     end
 
     problem_forwards = ODEProblem(
@@ -587,8 +604,10 @@ Base.@constprop :aggressive function orbital_evolution(
         pnsystem[:v] = v₁
         t₁ =
             -4 * (estimated_time_to_merger(pnsystem) - estimated_time_to_merger(pnsystemᵢ))
-        if "saveat" ∈ keys(solve_kwargs) && solve_kwargs["saveat"] isa AbstractVector
-            t₁ = min(tᵢ, max(t₁, solve_kwargs["saveat"][begin]))
+        if haskey(solve_kwargs, :saveat) &&
+            solve_kwargs[:saveat] isa AbstractVector &&
+            !isempty(solve_kwargs[:saveat])
+            t₁ = min(tᵢ, max(t₁, solve_kwargs[:saveat][begin]))
         end
 
         # Reset state to initial conditions

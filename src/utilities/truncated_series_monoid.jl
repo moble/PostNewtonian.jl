@@ -167,22 +167,26 @@ function truncated_series_ratio(a::NTuple{N1,T1}, b::NTuple{N2,T2}) where {N1,N2
     end
     b⁻¹ = MVector{N,T}(undef)
 
+    # The sums are written as loops rather than as `sum` over generators, because a
+    # generator that captures the `MVector` `b⁻¹` forces it onto the heap, so that every call
+    # allocated.
     @inbounds @fastmath begin
         b⁻¹[0 + 1] = inv(b[0 + 1])
-        for i ∈ 0:(N2 - 2)
-            b⁻¹[i + 1 + 1] =
-                -b⁻¹[0 + 1] *
-                sum((b[j + 1] * b⁻¹[i + 1 - j + 1] for j ∈ 1:(i + 1)); init=zero(T))
-        end
-        for i ∈ (N2 - 1):(N - 2)
-            b⁻¹[i + 1 + 1] =
-                -b⁻¹[0 + 1] *
-                sum((b[j + 1] * b⁻¹[i + 1 - j + 1] for j ∈ 1:(N2 - 1)); init=zero(T))
+        for i ∈ 0:(N - 2)
+            s = zero(T)
+            for j ∈ 1:min(i + 1, N2 - 1)
+                s += b[j + 1] * b⁻¹[i + 1 - j + 1]
+            end
+            b⁻¹[i + 1 + 1] = -b⁻¹[0 + 1] * s
         end
 
         a╱b = zero(T)
         for i1 ∈ 1:N1
-            a╱b += a[i1] * sum((b⁻¹[i2] for i2 ∈ 1:(N - i1 + 1)); init=zero(T))
+            s = zero(T)
+            for i2 ∈ 1:(N - i1 + 1)
+                s += b⁻¹[i2]
+            end
+            a╱b += a[i1] * s
         end
         a╱b
     end

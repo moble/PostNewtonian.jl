@@ -232,6 +232,18 @@ function Base.:^(term::PNTerm{T,PNOrder,c⁻¹Exponent}, n::Int) where {T,PNOrde
     return PNTerm{typeof(coeff),PNOrder}(c⁻¹exp(term) * n, coeff)
 end
 
+# A literal power, such as `(v/c)^2`, is lowered to `literal_pow` with the exponent as a type
+# parameter.  Computing the new exponent from type parameters keeps the result's type known to
+# the compiler; the method above computes it from a run-time `Int`, which Julia 1.12 does not
+# propagate as a constant, so every expression that raised a `PNTerm` to a literal power
+# returned `Any`.
+@inline function Base.literal_pow(
+    ::typeof(^), term::PNTerm{T,PNOrder,c⁻¹Exponent}, ::Val{n}
+) where {T,PNOrder,c⁻¹Exponent,n}
+    coeff = term.coeff^n
+    return PNTerm{typeof(coeff),PNOrder,c⁻¹Exponent * n}(coeff)
+end
+
 function Base.:*(
     x::Number, term::PNTerm{T,PNOrder,c⁻¹Exponent}
 ) where {T,PNOrder,c⁻¹Exponent}

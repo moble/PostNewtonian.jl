@@ -10,7 +10,7 @@ function (interp::CombinedInterpolationData)(
     if tvals ≥ interp.tᵢ
         interp.sol₊.interp(tvals, idxs, deriv, p, continuity)
     else
-        interp.sol₊.interp(tvals, idxs, deriv, p, continuity)
+        interp.sol₋.interp(tvals, idxs, deriv, p, continuity)
     end
 end
 function (interp::CombinedInterpolationData)(
@@ -19,7 +19,7 @@ function (interp::CombinedInterpolationData)(
     if tvals ≥ interp.tᵢ
         interp.sol₊.interp(val, tvals, idxs, deriv, p, continuity)
     else
-        interp.sol₊.interp(val, tvals, idxs, deriv, p, continuity)
+        interp.sol₋.interp(val, tvals, idxs, deriv, p, continuity)
     end
 end
 function (interp::CombinedInterpolationData)(
