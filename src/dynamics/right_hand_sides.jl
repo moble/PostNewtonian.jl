@@ -26,6 +26,10 @@ end
     # know that this was a bad step and try again.
     causes_domain_error!(u̇, pnsystem) && return nothing
 
+    # The state of a `BHNS` or `NSNS` also holds its tidal-coupling parameters, which are
+    # constant.  Every entry that is not set below therefore has zero derivative.
+    fill!(u̇, zero(eltype(u̇)))
+
     v̇ = TaylorTn_v̇(pnsystem)
 
     Ω⃗ = Ω⃗ₚ(pnsystem) + Ω * ℓ̂

@@ -147,3 +147,26 @@ end
         @test inspiral(inspiral.t[i]) ≈ inspiral.u[i] rtol = 1e-12
     end
 end
+
+@testitem "The right-hand side sets every entry of its output" begin
+    # The state of a `BHNS` or `NSNS` also holds its tidal-coupling parameters, which the
+    # right-hand side never set, so their entries of `u̇` kept whatever was in memory.
+    # `orbital_evolution` checks the right-hand side for NaNs on a vector made with
+    # `similar`, so it sometimes failed with "Found NaN" for no reason; about one random
+    # `NSNS` in twenty did.  Here `u̇` starts as NaNs, so any entry that is not set stays
+    # NaN, and the derivatives of the tidal-coupling parameters must be exactly zero.
+    using Random: Xoshiro
+    rng = Xoshiro(97)
+    P = PostNewtonian
+    for PN ∈ (BBH, BHNS, NSNS), RHS! ∈ (P.TaylorT1!, P.TaylorT4!, P.TaylorT5!)
+        for _ ∈ 1:10
+            s = rand(rng, PN)
+            u̇ = fill(NaN, length(s.state))
+            RHS!(u̇, copy(s.state), s, 0.0)
+            @test !any(isnan, u̇)
+            for Λ ∈ intersect((:Λ₁, :Λ₂), P.symbols(PN))
+                @test u̇[P.symbol_index(PN, Λ)] == 0
+            end
+        end
+    end
+end
