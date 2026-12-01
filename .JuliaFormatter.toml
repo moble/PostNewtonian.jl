@@ -1,6 +1,5 @@
-# Use Blue style by default, but set some customizations
+always_for_in = true
 for_in_replacement = "∈"
-ignore = ["src/pn_expressions/mode_weights.jl"]
+ignore = ["src/pn_expressions/mode_weights.jl"] # Kept until the old code is removed
 import_to_using = false
-normalize_line_endings = "unix"
 style = "blue"

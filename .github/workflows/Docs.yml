@@ -12,11 +12,11 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - "docs/**"
-      - "src/**"
-      - "*.toml"
-    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: write
 
 concurrency:
   # Skip intermediate builds: always.
@@ -26,23 +26,23 @@ concurrency:
 
 jobs:
   docs:
-    if: >-
-      !contains(github.event.head_commit.message, '[skip ci]')
     name: Documentation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: julia-actions/setup-julia@v2
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
         with:
           version: "1"
       - name: Use Julia cache
-        uses: julia-actions/cache@v2
+        uses: julia-actions/cache@v3
       - name: Instantiate environment with development version of the package
         run: |
           julia --project=docs -e '
             using Pkg
             Pkg.develop(PackageSpec(path=pwd()))
             Pkg.instantiate()'
+      - name: Remove broken symlinks in docs/src
+        run: find docs/src -xtype l -delete
       - name: Run doctest
         run: |
           julia --project=docs -e '
@@ -56,4 +56,4 @@ jobs:
           JULIA_PKG_SERVER: ""
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}
-          GKSwstype: "100" # Search discourse to see why this is here
+          GKSwstype: "100" # https://discourse.julialang.org/t/generation-of-documentation-fails-qt-qpa-xcb-could-not-connect-to-display/60988
