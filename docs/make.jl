@@ -9,7 +9,6 @@ println("\n")
 start = time()  # We'll display the total after everything has finished
 
 using PostNewtonian
-using Symbolics  # To document the extension
 using Documenter
 using DocumenterCitations
 using DocumenterInterLinks
@@ -88,45 +87,8 @@ function list_pages()
     return ["index.md"; pages_list]
 end
 
-# The pages of the old documentation are listed by hand, followed by the private notes when
-# they are present.  The old pages will be replaced by numbered pages, which `list_pages()`
-# finds without a list, the notes among them.
-old_pages = [
-    "Introduction" => "index.md",
-    "Interface" => [
-        "interface/high-level.md",
-        "Units" => "interface/units.md",
-        #"interface/symbolics.md",
-        "interface/differentiation.md",
-        "interface/assorted_binaries.md",
-        "Python" => "interface/python.md",
-        "GWFrames" => "interface/gwframes.md",
-    ],
-    "Internals" => [
-        "Code structure" => "internals/code_structure.md",
-        "internals/pn_systems.md",
-        "internals/fundamental_variables.md",
-        "internals/derived_variables.md",
-        "internals/pn_expressions.md",
-        "internals/dynamics.md",
-        "Waveforms" => "internals/waveforms.md",
-        "internals/utilities.md",
-    ],
-    "Adding terms" => "adding_terms.md",
-    "apps_and_scripts.md",
-]
-notes_pages = if isdir(notes_src)
-    recursively_list_pages(notes_src; path_prefix="99-local_notes")
-else
-    []
-end
-pages =
-    isempty(notes_pages) ? old_pages : [old_pages; titles["99-local_notes"] => notes_pages]
-
 makedocs(;
-    modules=[
-        PostNewtonian, PostNewtonian.FundamentalVariables, PostNewtonian.DerivedVariables
-    ],
+    modules=[PostNewtonian],
     authors="Michael Boyle <michael.oliver.boyle@gmail.com> and contributors",
     repo=Documenter.Remotes.GitHub("moble", "PostNewtonian.jl"),
     sitename="PostNewtonian.jl",
@@ -141,7 +103,7 @@ makedocs(;
         search_size_threshold_warn=1 * 2^20, # 1 MiB
     ),
     remotes=notes_remotes,
-    pages=pages,
+    pages=list_pages(),
     plugins=[bibliography, links],
 )
 

@@ -1,5 +1,4 @@
 always_for_in = true
 for_in_replacement = "∈"
-ignore = ["src/pn_expressions/mode_weights.jl"] # Kept until the old code is removed
 import_to_using = false
 style = "blue"
