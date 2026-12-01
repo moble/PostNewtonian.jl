@@ -14,7 +14,7 @@ See also [`R`](@ref PostNewtonian.R).
 Ω⃗ₚ(pnsystem) = 𝛡(pnsystem)
 const Omega_p = Ω⃗ₚ
 
-"""
+@doc raw"""
     𝛡(pnsystem)
 
 Compute the angular velocity of orbital precession according to Bohé et al.
@@ -31,10 +31,33 @@ The spin-squared terms (by which we mean both spin-spin and spin-orbit squared t
 energy are known to 3pN order, and given in [Eq. (3.32) of Bohé et al.
 (2015)](https://arxiv.org/abs/1501.01529).
 
+The leading spin-spin term comes from [Racine (2008)](https://arxiv.org/abs/0803.1820).  His
+Eq. (2.10), which follows from the conservation of ``\vec{L}_N + \vec{S}_1 + \vec{S}_2``,
+gives the precession of the Newtonian orbital angular momentum ``\vec{L}_N``.  Its second
+term is the counterpart of the spin-spin and quadrupole-monopole terms of his Eq. (2.8),
+which [`Ω⃗ᵪ`](@ref) follows.  Those terms add
+``(3\mu / M r^3) (\hat{n} \cdot \vec{S}_0)\, \hat{n} \times \vec{S}_0`` to
+``d(\vec{S}_1 + \vec{S}_2)/dt``, where ``\vec{S}_0`` is Damour's effective spin, his Eq.
+(2.9), so conservation requires the same term with a minus sign in ``d\vec{L}_N/dt``.
+Eq. (2.10) of arXiv:0803.1820v3 prints it with a plus sign; the sign used here is the one
+that conservation requires.  The part of that term perpendicular to ``\hat{\ell}`` adds
+``-3\mu (\hat{n} \cdot \vec{S}_0) (\hat{\ell} \cdot \vec{S}_0) / (M r^3 L_N)`` to
+``\varpi``.
+With the leading-order values ``r = M/v^2`` and ``L_N = \mu M / v``, that is
+``-3 v^7 (\hat{n} \cdot \vec{S}_0) (\hat{\ell} \cdot \vec{S}_0) / M^5``.
+
 See also [`R`](@ref PostNewtonian.R).
 """
 @pn_expression function 𝛡(pnsystem)
-    return (γₚₙ(pnsystem) * aₗ(pnsystem) / (v / c)^3) * n̂
+    # Damour's effective spin S⃗₀, Eq. (2.9) of Racine (2008), projected on n̂ and ℓ̂
+    S₀ₙ = M / M₁ * S₁ₙ + M / M₂ * S₂ₙ
+    S₀ₗ = M / M₁ * S₁ₗ + M / M₂ * S₂ₗ
+    return (
+        γₚₙ(pnsystem) * aₗ(pnsystem) / (v / c)^3 +
+        # Spin-spin term from the second term of Eq. (2.10) of Racine (2008), with the
+        # sign that conservation of L⃗_N + S⃗₁ + S⃗₂ requires; see the docstring
+        (v / c)^6 / M^5 * @pn_expansion((v / c) * -3S₀ₙ * S₀ₗ)
+    ) * n̂
 end
 
 """

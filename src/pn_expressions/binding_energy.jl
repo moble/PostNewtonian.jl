@@ -1,9 +1,3 @@
-# Variable names refer to as-yet-unknown coefficients from v2 of Bini and Damour (2013b)
-const a₆ᶜ¹ = 0
-const a₆₅ᶜ¹ = 0
-const a₇ˡⁿ¹ = 0
-const a₇ᶜ¹ = 0
-
 """
     𝓔(pnsystem)
     binding_energy(pnsystem)
@@ -18,9 +12,24 @@ here come from Eq. (233) of [Blanchet (2014)](https://doi.org/10.12942/lrr-2014-
 
 The 4pN term from Eq. (5.2d) of [Jaranowski and Schäfer](https://arxiv.org/abs/1303.3225v1)
 is known exactly, now that the ``ν``-linear piece is given as Eq. (32) of [Bini and Damour
-(2013a)](https://arxiv.org/abs/1305.4884v1).  The remaining terms are not known exactly, but
-[Bini and Damour (2013b)](https://arxiv.org/abs/1312.2503v2) have derived some terms, though
-there is incomplete information, which are noted as the constants in this code.
+(2013a)](https://arxiv.org/abs/1305.4884v1).
+
+The 5pN, 5.5pN, and 6pN terms come from Eq. (74) of [Bini and Damour
+(2013b)](https://arxiv.org/abs/1312.2503v2), which is written in terms of four constants
+that they could not determine.  Three of them are now known, and the comments in the code
+give their sources.  The fourth, ``a_7^{c1}``, is unknown and set to zero, so the 6pN
+coefficients of ``ν^2`` and ``ν^3`` that do not multiply a logarithm are incomplete.
+
+The value of ``a_6^{c1}`` is not settled.  It is ``C + 4ν``, where ``C`` depends on how
+certain nonlinear radiation-reaction effects are divided between the conservative and the
+dissipative dynamics at 5pN.  This code uses ``C ≈ -246.84``, which follows from the
+Feynman prescription of [Porto and Riva (2026)](https://arxiv.org/abs/2604.09545v3).  The
+"γ-3" prescription of [Driesse et al. (2026)](https://arxiv.org/abs/2601.16256), as given
+in Eq. (6.8) of Porto and Riva, leads to ``C ≈ -239.13``, and the earlier result of
+[Blümlein et al. (2021)](https://arxiv.org/abs/2110.13822) to ``C ≈ -266.17``.  The three
+values are close to one another and far from zero, the value used before: the 5pN
+coefficient of ``ν^2`` is about ``-812`` with this code's choice, whereas zero made it about
+``-71``.
 
 The spin-orbit terms in the energy are now complete to 4.0pN (the last term is zero).  These
 terms come from Eq. (4.6) of [Bohé et al. (2012)](https://arxiv.org/abs/1212.5520v2).
@@ -41,6 +50,25 @@ terms again with ``1 ↔ 2``.  Finally, note the normalization difference, where
 overall factor is used, leading to a sign difference.
 """
 @pn_expression function 𝓔(pnsystem)
+    # Eq. (74) of Bini and Damour (2013b) is written in terms of four constants that they
+    # could not determine: the parts of order ν² of the coefficients of u⁶, u^(13/2),
+    # u⁷ ln u, and u⁷ in their effective-one-body potential.  Each may depend on ν, so they
+    # are defined here, where ν is known.  The 5.5PN coefficient is exactly linear in ν
+    # (Eq. (12.14) of Bini et al. 2020, arXiv:2003.11891), so a₆₅ᶜ¹ is exactly zero.  The
+    # coefficient of u⁷ ln u is −2522ν/405 + 50636ν²/315 + 16ν³ (Table VI of Bini et al.
+    # 2020, arXiv:2004.05407), which gives a₇ˡⁿ¹.  The coefficient of u⁶ is the sum of a
+    # local part, from Eq. (6.6) of Porto and Riva (2026), arXiv:2604.09545v3, and a
+    # nonlocal part, from Table IV of Bini et al. (2020), arXiv:2003.11891; their terms of
+    # order ν² and the local 4ν³ give a₆ᶜ¹.  The docstring explains why this value is not
+    # settled.
+    a₆ᶜ¹ =
+        (-1718599//1575 + 25911π^2 / 256) +
+        (64//5 - 288γₑ / 5 + 928ln2 / 35 - 972ln3 / 7) +
+        4ν
+    a₆₅ᶜ¹ = 0
+    a₇ˡⁿ¹ = 50636//315 + 16ν
+    a₇ᶜ¹ = 0
+
     return -μ * c^2 * (v / c)^2 / 2 * @pn_expansion(
         # Non-spinning terms; Eq. (233) of Blanchet (2014)
         1 +

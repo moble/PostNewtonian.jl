@@ -11,7 +11,6 @@ Once the interface is finished, this could be done more elegantly with `@testset
 
 """
 
-using PostNewtonian: a₆ᶜ¹, a₆₅ᶜ¹, a₇ˡⁿ¹, a₇ᶜ¹
 function be(pnsystem, deriv)
     let M₁ = PostNewtonian.M₁(pnsystem),
         M₂ = PostNewtonian.M₂(pnsystem),
@@ -41,6 +40,13 @@ function be(pnsystem, deriv)
         γₑ = PostNewtonian.type_converter(pnsystem, PostNewtonian.γₑ),
         ln = (x -> log(PostNewtonian.type_converter(pnsystem, x))),
         pn_order = PostNewtonian.pn_order(pnsystem)
+
+        # The four constants of Bini and Damour (2013b), written here independently of the
+        # package's own values
+        a₆ᶜ¹ = -1698439//1575 + 25911π^2 / 256 - 288γₑ / 5 + 928ln2 / 35 - 972ln3 / 7 + 4ν
+        a₆₅ᶜ¹ = 0
+        a₇ˡⁿ¹ = 50636//315 + 16ν
+        a₇ᶜ¹ = 0
 
         e = Dict()
         eˡⁿ = Dict()
