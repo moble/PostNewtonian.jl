@@ -27,13 +27,21 @@ end
     # specialize the function on its arguments; without them, Julia 1.11 boxes the result
     # and reports an allocation that the measured function does not make.
     allocated(f::F, args::Vararg{Any,N}) where {F,N} = (f(args...); @allocated f(args...))
-    @test allocated(PostNewtonian.𝓔′, pnsystem) == 0
-    @test allocated(PostNewtonian.γₚₙ′, pnsystem) == 0
-    @test allocated(PostNewtonian.TaylorT1!, similar(pnsystem.state), pnsystem) == 0
+
+    # Code coverage, which CI measures, instruments every line, and with it the written
+    # formulas allocate: on Julia 1.13, `𝓕` allocates 1792 bytes and `TaylorT1!` about 3 kB
+    # per call, where neither allocates without it.  So the checks are skipped then.
+    coverage = Base.JLOptions().code_coverage != 0
+    @test allocated(PostNewtonian.𝓔′, pnsystem) == 0 skip = coverage
+    @test allocated(PostNewtonian.γₚₙ′, pnsystem) == 0 skip = coverage
+    @test allocated(PostNewtonian.TaylorT1!, similar(pnsystem.state), pnsystem) == 0 skip =
+        coverage
 
     # TaylorT4 and TaylorT5 divide one truncated series by another with
     # `truncated_series_ratio`, whose sums over generators captured a mutable vector and
     # allocated on every call.
-    @test allocated(PostNewtonian.TaylorT4!, similar(pnsystem.state), pnsystem) == 0
-    @test allocated(PostNewtonian.TaylorT5!, similar(pnsystem.state), pnsystem) == 0
+    @test allocated(PostNewtonian.TaylorT4!, similar(pnsystem.state), pnsystem) == 0 skip =
+        coverage
+    @test allocated(PostNewtonian.TaylorT5!, similar(pnsystem.state), pnsystem) == 0 skip =
+        coverage
 end
