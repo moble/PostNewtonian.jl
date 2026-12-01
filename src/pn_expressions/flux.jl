@@ -5,7 +5,8 @@
 Compute the gravitational-wave energy flux to infinity
 
 The nonspinning flux terms are complete to 4.5pN order, and are given in Eq. (6.11) of
-[Blanchet et al. (2023)](https://arxiv.org/abs/2304.11186).
+[Blanchet et al. (2023)](https://arxiv.org/abs/2304.11186), and identically in Eq. (483) of
+[Blanchet (2024)](https://arxiv.org/abs/1310.1528v6), which the comment in the code cites.
 
 The spin-orbit terms in the flux are now known to 4.0pN.  These terms come from Eq. (4.9) of
 [Marsat et al. (2013)](https://arxiv.org/abs/1307.6793v1)
@@ -15,7 +16,14 @@ flux are known to 3pN order, and given most conveniently in Eq. (4.14) of [Bohé
 (2015)](https://arxiv.org/abs/1501.01529).
 
 The spin-cubed terms are known to 3.5pN order, and come from Eq. (6.19) of [Marsat
-(2014)](https://arxiv.org/abs/1411.4118).
+(2015)](https://arxiv.org/abs/1411.4118).
+
+Both the spin-squared and the spin-cubed terms are results for spins aligned with the
+orbital angular momentum.  They are applied to precessing binaries through `sₗ` and `σₗ`,
+the projections of the spins onto ``ℓ̂``, so the spin components perpendicular to ``ℓ̂``
+contribute nothing to them.  The leading orbit-averaged contributions of those components,
+at 2pN, are given by Eq. (68) of [Khalil et al. (2023)](https://arxiv.org/abs/2303.18143),
+but they are not included here.
 
 Beyond 4.5pN, terms are only known in the extreme-mass-ratio limit.  These terms are given
 in Appendix A of [Fujita (2012)](https://arxiv.org/abs/1211.5535v1).  He computed them up to
@@ -105,7 +113,7 @@ overall factor is used, leading to a sign difference.
                        )
                    )
 
-                   # Spin-cubed; Eq. (6.19) of Marsat (2014)
+                   # Spin-cubed; Eq. (6.19) of Marsat (2015)
                    +
                    (v / c)^7 * (
                        sₗ^3 * (-16κ₊ / 3 - 4λ₊ + 40//3) +

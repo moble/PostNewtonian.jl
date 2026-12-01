@@ -353,21 +353,22 @@ solution.  The default values for forwards- and backwards-in-time evolution, res
 are
 ```julia
 CallbackSet(
-    termination_forwards(v(Ω=Ωₑ, M=M₁+M₂)),
-    dtmin_terminator(T),
-    decreasing_v_terminator(),
+    termination_forwards(PNType, v(Ω=Ωₑ, M=M₁+M₂), quiet),
+    dtmin_terminator(PNType, T, quiet),
+    decreasing_v_terminator(PNType, quiet),
     nonfinite_terminator()
 )
 ```
 and
 ```julia
 CallbackSet(
-    termination_backwards(v(Ω=Ω₁, M=M₁+M₂)),
-    dtmin_terminator(T),
+    termination_backwards(PNType, v(Ω=Ω₁, M=M₁+M₂), quiet),
+    dtmin_terminator(PNType, T, quiet),
     nonfinite_terminator()
 )
 ```
-where `T` is the common float type of the input arguments.  If any additional termination
+where `PNType` is the type of the system being evolved, such as `BBH{T, Vector{T}, 7//2}`,
+and `T` is the common float type of the input arguments.  If any additional termination
 criteria are needed, they could be added as additional elements of the `CallbackSet`s.  See
 the [callback documentation](https://diffeq.sciml.ai/stable/features/callback_functions/)
 for details.

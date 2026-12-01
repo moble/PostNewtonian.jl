@@ -20,8 +20,14 @@ or as keyword arguments.
     We do *not* expect the result of this function to be identical to the result from the
     `GWFrames` Python package.  In particular, this package uses more general expressions
     for the tidal-heating terms, fixes an error in the 2PN quadratic-spin terms for the
-    waveform modes, uses more accurate (and efficient) ODE integration, and uses a more
-    accurate method to compute the number of steps per orbit (by default).
+    waveform modes, corrects two errors in the 3.5PN terms of the waveform modes, uses more
+    accurate (and efficient) ODE integration, and uses a more accurate method to compute the
+    number of steps per orbit (by default).  The two errors at 3.5PN are in `hHat_2_2_7`
+    and `hHat_3_3_lnv_7` of the notebook from which `GWFrames` takes its modes: a
+    coefficient of the (2,±2) mode is ``-2459`` where it should be ``-2495``, and the
+    (3,±3) mode has a product `ln2 * ln(v)` where its source has a sum.  They change
+    the (2,2) mode by about ``10^{-4}`` of its amplitude at ``v = 0.4``, and the (3,3) mode
+    by 1.5% at ``v = 0.3`` and 8% at ``v = 0.4``, for equal masses.
 
     Also note that there are differences in the order of operations for computing
     intermediate variables.  Cancellation and roundoff error caused by these differences can

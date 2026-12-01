@@ -100,6 +100,9 @@ v(; Ω, M=1) = ∛(M * Ω)
     Phi(pnsystem)
 
 Integrated orbital phase of the system.  It is computed as the integral of [`Ω`](@ref).
+
+Strictly, it is the phase ``ψ`` relative to which the waveform modes are given, whose rate
+differs from the orbital frequency at 4pN order; see [`h!`](@ref) for details.
 """
 function Φ(::T) where {T<:PNSystem}
     return error("Φ is not (yet) defined for PNSystem subtype `$T`.")
@@ -110,7 +113,7 @@ const Phi = Φ
     Λ₁(pnsystem)
     Lambda1(pnsystem)
 
-Quadrupolar tidal-coupling parameter of object 1 in this system.
+Quadrupolar tidal-coupling parameter (dimensionless Love number) of object 1 in this system.
 
 We imagine object 1 begin placed in an (adiabatic) external field with Newtonian potential
 ``\phi``, resulting in a tidal field measured by ``\partial_i \partial_j \phi`` evaluated at
@@ -126,8 +129,10 @@ for the ``\ell=2`` quadrupole, rather than object 2) as
 \Lambda_1 = \frac{2}{3} \frac{c^{10}}{G^5} \frac{R_1^5}{M_1^5} k_2,
 ```
 where ``R_1`` is the radius of object 1.  Note that ``\Lambda_1`` is dimensionless.  For
-black holes, it is precisely zero; for neutron stars it may range up to 1; more exotic
-objects may have significantly larger values.
+black holes, it is precisely zero.  For neutron stars of about 1.4 solar masses it is
+typically a few hundred, and it is larger for lighter stars; the observation of GW170817
+bounded the binary's combined parameter [`Λ̃`](@ref) at roughly 800.  More exotic objects
+may have significantly larger values.
 
 Note that — as of this writing — only `NSNS` systems can have a nonzero value for this
 quantity.  (`BHNS` systems can only have a nonzero value for ``\Lambda_2``.)  All other
@@ -144,7 +149,7 @@ const Lambda1 = Λ₁
     Λ₂(pnsystem)
     Lambda2(pnsystem)
 
-Quadrupolar tidal coupling parameter of object 2 in this system.
+Quadrupolar tidal coupling parameter (dimensionless Love number) of object 2 in this system.
 
 See [`Λ₁`](@ref) for details about the definition, swapping "object 1" with "object 2".
 

@@ -13,6 +13,23 @@ These modes are computed in the "co-orbital" frame, in which the larger object l
 positive ``x`` axis, the smaller lies on the negative ``x`` axis, and the instantaneous
 angular velocity is in the positive ``z`` direction.
 
+These modes are given relative to a phase ``\psi`` that is not quite the orbital phase.
+Blanchet's reviews and [Blanchet et al. (2023)](https://arxiv.org/abs/2304.11186) write each
+mode as an amplitude times ``e^{-i m \psi}``, with ``\psi = \phi - 2 M \omega
+\ln(\omega/\omega_0)``, where ``\phi`` is the orbital phase, ``\omega = \dot{\phi}`` is the
+orbital frequency, and ``\omega_0`` is an arbitrary constant.  The frequency ``\dot{\psi}``
+differs from ``\omega`` at 4PN.  Blanchet et al. express the flux and the 4PN term of the
+(2,2) mode in terms of ``\dot{\psi}``, and [Trestini
+(2025)](https://arxiv.org/abs/2504.13245) showed that the energy balancing that flux is the
+usual binding energy with ``\dot{\psi}`` in place of ``\omega``.  Those are the expressions
+used in [`𝓕`](@ref) and [`𝓔`](@ref), so through 4.5PN ``v`` is the frequency parameter of
+``\psi``: ``\Omega = v^3/M = \dot{\psi}``, and [`Φ`](@ref), the integral of ``\Omega``, is
+``\psi`` itself.  The frame integrated from ``\Omega`` is therefore the frame in which these
+modes are given, and no tail logarithm should be added to its phase.  In that frame the
+separation vector makes the angle ``2 M \omega \ln(\omega/\omega_0)`` with the ``x`` axis,
+so the description above holds only up to that angle, which is of 1.5PN size and depends on
+the arbitrary ``\omega_0``.
+
 The modes are stored in `h` in order of increasing ``ℓ`` and increasing ``m``, with ``m``
 iterating fastest, all the way up to the highest available mode, ``(8,8)``.
 
@@ -22,13 +39,19 @@ included in `h`.  If that is not the case, set `ℓₘᵢₙ` to the smallest ``
 should be present in the output data — `ℓₘᵢₙ=2` being the most reasonable alternative.
 
 These results come most directly from Eqs. (A5) of [Boyle et al.
-(2014)](https://arxiv.org/abs/1409.4431), with the exception of errors in the 2PN spin-spin
-terms, in which cases we must multiply by ``\nu/2`` and make the substitutions $S_1 \mapsto
-S_0^+$ and $S_2 \mapsto S_0^-$.  In turn, those expressions are synthesized from the
-following:  Non-spinning terms are taken from [Blanchet
+(2014)](https://arxiv.org/abs/1409.4431), except for the 2PN spin-spin terms.  Those of Eq.
+(A5) are only the cross terms between ``S_1`` and ``S_2``, as in Eq. (3.22h) of Kidder
+(1995), and lack the ``S_1^2`` and ``S_2^2`` terms that come from the spin-induced
+quadrupoles.  The complete terms are obtained by multiplying by ``\nu/2`` and making the
+substitutions ``S_1 \mapsto S_0^+`` and ``S_2 \mapsto S_0^-``; they agree with the
+``h_{ij}`` of Eq. (4.15) of Buonanno, Faye, and Hinderer (2013).  In turn, those
+expressions are synthesized from the following:  Non-spinning terms are taken from [Blanchet
 (2014)](https://doi.org/10.12942/lrr-2014-2), except for the highest-pN term in the (2,±2)
 mode, which are taken from [Blanchet et al.  (2023)](https://arxiv.org/abs/2304.11186), and
-the ``m=0`` modes, which are taken from [Favata (2008)](https://arxiv.org/abs/0812.0069).
+the ``m=0`` modes, which are taken from [Favata (2009)](https://arxiv.org/abs/0812.0069).
+Blanchet (2014) collects the 3.5pN term of the (2,±2) mode from [Faye et al.
+(2012)](https://arxiv.org/abs/1204.1043), and those of the (3,±3) and (3,±1) modes from
+[Faye, Blanchet, and Iyer (2015)](https://arxiv.org/abs/1409.3546).
 The 1PN spin-orbit term is from Eq. (3.22d) of [Kidder
 (1995)](https://link.aps.org/doi/10.1103/PhysRevD.52.821).  The 1.5PN spin-orbit term is
 from Eq. (3.22f) of Kidder (1995) and Eq. (F15b) of [Will and Wiseman
@@ -45,7 +68,7 @@ is from Eq. (4.15) of that reference.
     # ell=2
     if ℓₘₐₓ ≥ 2
         h[Yindex(2,0,ℓₘᵢₙ)] = h₀ * (-5/(14√6)) * @pn_expansion(
-            # Eq. (4.3a) of Favata (2008)
+            # Eq. (4.3a) of Favata (2009)
             1
             + (v/c)^2 * (-4075//4032 + 67ν/48)
             + (v/c)^4 * (-151877213//67060224 - 123815ν/44352 + 205ν^2/352)
@@ -131,7 +154,7 @@ is from Eq. (4.15) of that reference.
     # ell=4
     if ℓₘₐₓ ≥ 4
         h[Yindex(4,0,ℓₘᵢₙ)] = h₀ * (-1 / 504√2) * @pn_expansion(
-            # Eq. (4.3b) of Favata (2008)
+            # Eq. (4.3b) of Favata (2009)
             1
             + (v/c)^2 * (-180101//29568 + 27227ν/1056)
             + (v/c)^4 * (2201411267//158505984 - 34829479ν/432432 + 844951ν^2/27456)
@@ -197,7 +220,7 @@ is from Eq. (4.15) of that reference.
     # ell=6
     if ℓₘₐₓ ≥ 6
         h[Yindex(6,0,ℓₘᵢₙ)] = h₀ * (4195/(1419264√273)) * @pn_expansion(
-            # Eq. (4.3c) of Favata (2008)
+            # Eq. (4.3c) of Favata (2009)
             + (v/c)^2 * (1 - 3612ν/839)
             + (v/c)^4 * (-45661561//6342840 + 101414ν/2517 - 48118ν^2/839)
             + (v/c)^5 * (1248//839 - 4992ν/839)π
@@ -259,7 +282,7 @@ is from Eq. (4.15) of that reference.
     # ell=8
     if ℓₘₐₓ ≥ 8
         h[Yindex(8,0,ℓₘᵢₙ)] = h₀ * (-75601/(213497856√119)) * @pn_expansion(
-            # Eq. (4.3d) of Favata (2008)
+            # Eq. (4.3d) of Favata (2009)
             + (v/c)^4 * (1 - 452070ν/75601 + 733320ν^2/75601)
             + (v/c)^6 * (
                 - 265361599//33869248

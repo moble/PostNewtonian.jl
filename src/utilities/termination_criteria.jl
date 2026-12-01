@@ -1,7 +1,8 @@
 """
-    termination_forwards(vₑ, [quiet])
+    termination_forwards(PNType, vₑ, [quiet])
 
-Construct termination criteria of solving PN evolution forwards in time
+Construct termination criteria of solving PN evolution forwards in time, for a system of
+type `PNType`
 
 These criteria include checking that the masses are positive and the dimensionless spins are
 less than 1, as well as ensuring that the evolution will terminate at `vₑ`.
@@ -49,9 +50,10 @@ function termination_forwards(PNType, vₑ, quiet=false)
 end
 
 """
-    termination_backwards(v₁, [quiet])
+    termination_backwards(PNType, v₁, [quiet])
 
-Construct termination criteria of solving PN evolution backwards in time
+Construct termination criteria of solving PN evolution backwards in time, for a system of
+type `PNType`
 
 These criteria include checking that the masses are positive and the dimensionless spins are
 less than 1, as well as ensuring that the evolution will terminate at `v₁`.
@@ -136,9 +138,10 @@ function dtmin_terminator(PNType, T, quiet=false)
 end
 
 """
-    decreasing_v_terminator([quiet])
+    decreasing_v_terminator(PNType, [quiet])
 
-Construct termination criterion to stop integration when `v` is decreasing.
+Construct termination criterion to stop integration when `v` is decreasing, for a system of
+type `PNType`.
 
 Note that some systems may truly have decreasing `v` as physical solutions — including
 eccentric systems and possibly precessing systems.  You may prefer to implement another

@@ -82,7 +82,9 @@ where ``r`` is the magnitude of the orbital separation.  This quantity has PN or
 is given by Eq. (4.3) of [Bohé et al. (2013)](https://arxiv.org/abs/1212.5520), with
 spin-squared terms from Eq.  (3.32) of [Bohé et al.
 (2015)](https://arxiv.org/abs/1501.01529) and spin-cubed terms from [Marsat
-(2014)](https://arxiv.org/abs/1411.4118).
+(2015)](https://arxiv.org/abs/1411.4118).  The spin-squared and spin-cubed terms are results
+for spins aligned with the orbital angular momentum, applied to precessing binaries through
+`sₗ` and `σₗ`, the projections of the spins onto ``\hat{\ell}``.
 
 Note that there is a 3PN gauge term of ``-22ν\ln(r/r₀')/3``.  While this value should cancel
 out of any physical quantity, it is optionally included here for completeness.  Computing it

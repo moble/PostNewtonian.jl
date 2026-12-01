@@ -153,7 +153,7 @@ The "quadrupolar polarisability" of object 1 used by [Bohé et al.
 (2015)](https://arxiv.org/abs/1501.01529).
 
 Note that Bohé et al. refer to the closely related (and co-authored) [Marsat
-(2014)](https://arxiv.org/abs/1411.4118), who notes above Eq. (4.7) that this is denoted
+(2015)](https://arxiv.org/abs/1411.4118), who notes above Eq. (4.7) that this is denoted
 ``C_{\mathrm{ES}^2}`` in [Levi and Steinhoff (2014)](https://arxiv.org/abs/1410.2601), who
 in turn notes that "we can set ... the Wilson coefficients ``C_{\mathrm{ES}^2} =
 C_{\mathrm{BS}^3} = 1`` for the black hole case."
@@ -211,7 +211,7 @@ end
     λ₁(s)
 
 The "quadrupolar polarisability" of object 1 used by [Marsat
-(2014)](https://arxiv.org/abs/1411.4118), who notes above Eq. (4.11) that this is denoted
+(2015)](https://arxiv.org/abs/1411.4118), who notes above Eq. (4.11) that this is denoted
 ``C_{\mathrm{BS}^2}`` in [Levi and Steinhoff (2014)](https://arxiv.org/abs/1410.2601), who
 in turn notes that "we can set ... the Wilson coefficients ``C_{\mathrm{ES}^2} =
 C_{\mathrm{BS}^3} = 1`` for the black hole case."

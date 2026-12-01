@@ -32,14 +32,21 @@ coefficient of ``ν^2`` is about ``-812`` with this code's choice, whereas zero 
 ``-71``.
 
 The spin-orbit terms in the energy are now complete to 4.0pN (the last term is zero).  These
-terms come from Eq. (4.6) of [Bohé et al. (2012)](https://arxiv.org/abs/1212.5520v2).
+terms come from Eq. (4.6) of [Bohé et al. (2013)](https://arxiv.org/abs/1212.5520v2).
 
 The spin-squared terms (by which we mean both spin-spin and spin-orbit squared terms) in the
 energy are known to 3pN order, and given in Eq. (3.33) of [Bohé et al.
 (2015)](https://arxiv.org/abs/1501.01529).
 
 The spin-cubed terms are known to 3.5pN order, and come from Eq. (6.17) of [Marsat
-(2014)](https://arxiv.org/abs/1411.4118).
+(2015)](https://arxiv.org/abs/1411.4118).
+
+Both the spin-squared and the spin-cubed terms are results for spins aligned with the
+orbital angular momentum.  They are applied to precessing binaries through `sₗ` and `σₗ`,
+the projections of the spins onto ``ℓ̂``, so the spin components perpendicular to ``ℓ̂``
+contribute nothing to them.  The leading orbit-averaged contributions of those components,
+at 2pN, are given by Eq. (67) of [Khalil et al. (2023)](https://arxiv.org/abs/2303.18143),
+but they are not included here.
 
 The tidal-coupling terms come in to the binding energy at relative 5pN order, and are known
 to 6pN order.  These terms come from Eq. (2.11) of [Vines et al.
@@ -129,7 +136,7 @@ overall factor is used, leading to a sign difference.
                 (-1967284ν / 8505 + 24464ν^3 / 135 + (39754//105 + a₇ˡⁿ¹ * 11//3)ν^2)
             )
 
-            # Spin-orbit; Eq. (4.6) of Bohé et al. (2012)
+            # Spin-orbit; Eq. (4.6) of Bohé et al. (2013)
             +
             (v / c)^3 * (14sₗ / 3 + 2δ * σₗ) +
             (v / c)^5 * ((11 - 61ν / 9) * sₗ + (3 - 10ν / 3)δ * σₗ) +
@@ -161,7 +168,7 @@ overall factor is used, leading to a sign difference.
                 )
             )
 
-            # Spin-cubed; Eq. (6.17) of Marsat (2014)
+            # Spin-cubed; Eq. (6.17) of Marsat (2015)
             +
             (v / c)^7 * (
                 sₗ^3 * (2κ₊ + 4λ₊ - 20) +

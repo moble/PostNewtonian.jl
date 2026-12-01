@@ -27,9 +27,10 @@ Then, they define the PN parameter γₚₙ≔M/r and we have Mω = v³ so that 
 parameters γₚₙ and aₗ are given by Eqs. (4.3) and (4.4), and given here by the functions
 [`γₚₙ`](@ref) and [`aₗ`](@ref).
 
-The spin-squared terms (by which we mean both spin-spin and spin-orbit squared terms) in the
-energy are known to 3pN order, and given in [Eq. (3.32) of Bohé et al.
-(2015)](https://arxiv.org/abs/1501.01529).
+The spin-squared terms (by which we mean both spin-spin and spin-orbit squared terms) of
+``\gamma_{\mathrm{PN}}`` are known to 3pN order, and given in [Eq. (3.32) of Bohé et al.
+(2015)](https://arxiv.org/abs/1501.01529).  They enter here only through
+[`γₚₙ`](@ref), because [`aₗ`](@ref) has only spin-orbit terms.
 
 The leading spin-spin term comes from [Racine (2008)](https://arxiv.org/abs/0803.1820).  His
 Eq. (2.10), which follows from the conservation of ``\vec{L}_N + \vec{S}_1 + \vec{S}_2``,
