@@ -36,7 +36,14 @@ links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
 # Titles for the numbered section directories under `docs/src`, such as `"10-Usage" =>
 # "Usage"`, and overrides for page titles.  Every directory needs an entry here, or the
 # build reports an error.
-const titles = Dict("99-local_notes" => "Local Notes")
+const titles = Dict(
+    "10-Usage" => "Usage",
+    "20-Conventions" => "Conventions",
+    "30-Design" => "Design",
+    "40-References" => "References",
+    "45-Physics_tests" => "Physics tests",
+    "99-local_notes" => "Local Notes",
+)
 
 function recursively_list_pages(folder; path_prefix="")
     pages_list = Any[]
@@ -48,7 +55,7 @@ function recursively_list_pages(folder; path_prefix="")
         # this is the relative path according to our prefix, not @__DIR__, i.e., relative to `src`
         relpath = joinpath(path_prefix, file)
         # full path of the file
-        fullpath = joinpath(folder, relpath)
+        fullpath = joinpath(folder, file)
 
         if isdir(fullpath)
             # If this is a folder, enter the recursion case
