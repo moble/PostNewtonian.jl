@@ -354,3 +354,72 @@ end
     # The same reading finds a mistake where there is one.
     @test occursin("an index of `t`", problem(() -> Definition((:(t[k + 1] = 1),))))
 end
+
+@testmodule Homogeneity begin
+    # The test of homogeneity of section 3.4 of the plan.  In a correct series that is typed
+    # in `v` or `x`, the coefficient of the power `k` of `1/c` scales with the speed as
+    # `v^(p + k)`, where `p` is one number for the whole series.  A power that was counted
+    # twice, not counted, or placed wrongly breaks that scaling where it occurs.  The test
+    # needs no reference value, and it does not see a wrong coefficient.  Where the caller
+    # knows the power of `v` in front of the series, `p` has to be that number as well.
+    using PostNewtonian: NoTerm
+
+    # The number `p` of the series that `series_at(v)` gives at the speed `v`, or `nothing`
+    # where the coefficients do not scale with one `p`.  Each coefficient is compared at `v`
+    # and at `λ v`, and a series with a logarithm in it needs a looser tolerance.
+    function scaling(series_at, v; λ=1.1, tolerance=1e-9)
+        a, b = series_at(v).coefficients, series_at(λ * v).coefficients
+        length(a) == length(b) || return nothing
+        present = [k for k ∈ eachindex(a) if !(a[k] isa NoTerm)]
+        exponents = [log(abs(b[k] / a[k])) / log(λ) - (k - 1) for k ∈ present]
+        p = first(exponents)
+        return all(q -> abs(q - p) ≤ tolerance, exponents) ? p : nothing
+    end
+end
+
+@testitem "A series whose powers are counted wrongly is not homogeneous" setup = [
+    ToyFormulas, Homogeneity
+] begin
+    # Section 3.4 of the plan names three mistakes that stay silent when a formula runs:
+    # dividing the vocabulary's `v` by `c`, which counts each power twice; a small quantity
+    # without a declared power, whose powers are then not counted; and a contribution with a
+    # factor of its own that is not placed at its power.  This item writes each mistake
+    # beside its correct form, and shows that the test of homogeneity passes the correct
+    # series and fails the mistaken one.  The correct series scale with `v^(p + k)` to
+    # within 1e-9 in the exponent, and each mistake changes an exponent by more than 1e-6.
+    # The test will be applied to every series of the pages when they load.
+    using .ToyFormulas: Orbit, Paper, at
+    using .Homogeneity: scaling
+    using PostNewtonian: PostNewtonian, @pn_reference, expansion
+
+    @pn_reference module Mistakes
+    import ..ToyFormulas.Vocabulary: c, v, x
+    iscompatible(binary, approximation) = true
+    @pn_expression right = x^5 * @pn_expansion(1 + v^2 + v^3)
+    @pn_expression twice_counted = x^5 * @pn_expansion(1 + (v / c)^2 + (v / c)^3)
+
+    @variable small = v^2
+    @pn_expression uncounted = @pn_expansion(1 + small + x^2)
+
+    @pn_expression tidal = x^5 * @pn_expansion(1 + 2x)
+    @pn_expression placed = @pn_expansion(1 + x + tidal / c^10)
+    @pn_expression unplaced = @pn_expansion(1 + x + tidal)
+    end
+
+    pn = at(6; replacements=(Paper.a₆ => -239,))
+    series(q) = v -> expansion(q, Binary(Orbit(0.6, 0.4, v)), pn)
+    close(p, expected) = p !== nothing && abs(p - expected) < 1e-9
+
+    # The toy paper's flux has `v¹⁰` in front, its energy `v²`, and its separation `v⁻²`.
+    @test close(scaling(series(Paper.ℱ), 0.23), 10)
+    @test close(scaling(series(Paper.E), 0.23), 2)
+    @test close(scaling(series(Paper.r), 0.23), -2)
+
+    @test close(scaling(series(Mistakes.right), 0.23), 10)
+    @test scaling(series(Mistakes.twice_counted), 0.23) === nothing
+
+    @test scaling(series(Mistakes.uncounted), 0.23) === nothing
+
+    @test close(scaling(series(Mistakes.placed), 0.23), 0)
+    @test scaling(series(Mistakes.unplaced), 0.23) === nothing
+end
