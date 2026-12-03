@@ -201,3 +201,102 @@ end
     @test Edited.second(binary, pn) === 3.0
     @test Edited.third === 1//3
 end
+
+@testitem "The forms that the pages use give what their papers mean" setup = [ToyFormulas] begin
+    # The pages of stage 2 were written before the macros existed, and they use forms that
+    # the toy modules of the other items do not.  This item copies those forms onto the toy
+    # vocabulary: the direction of a spin that may vanish, from Alvi (2001); the general
+    # member of the modes of Blanchet (2013), which chooses a branch by the indices and has
+    # an index in an exponent; a variable that states its power and has a label, as Eq. (19)
+    # of Alvi (2001) does, here the `x` of Eq. (375) of Blanchet (2024), whose power of 2/3
+    # is of a product, as on the page of Vines et al. (2011); and a quantity on the binary
+    # with its bodies exchanged, outside an expansion as on the page of Racine (2008) and
+    # inside one as on the page of Alvi (2001).  Each value is compared with the printed
+    # formula evaluated by hand, exactly where the numbers are whole and to a few rounding
+    # errors otherwise.
+    using .ToyFormulas: at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm, swapped
+    using PostNewtonian: PNExpansionVariable
+    using StaticArrays: SVector
+
+    # The formatter is turned off, as it is for the pages, so that each form stays as typed.
+    #! format: off
+    @pn_reference module Copied
+    import ..ToyFormulas.Vocabulary: c, G, M, M₁, M₂, ν, v, x
+    import PostNewtonian: swapped
+    import StaticArrays: SVector
+    iscompatible(binary, approximation) = true
+
+    @variable L̂ = SVector(0, 0, 1)
+    @variable χ₁ = M₁ - 3/5
+    @variable χ₂ = M₂
+    @variable χ⃗₁ = χ₁ * SVector(1, 0, 0)
+    @variable χ⃗₂ = χ₂ * SVector(1, 0, 0)
+    @variable Ŝ₁ = χ₁ == 0 ? L̂ : χ⃗₁/χ₁
+    @variable Ŝ₂ = χ₂ == 0 ? L̂ : χ⃗₂/χ₂
+
+    @variable σ[ℓ] = 1 - ℓ * ν
+    @pn_expression ℋ[2, 2] = @pn_expansion(1 + x)
+    @pn_expression ℋ[ℓ, m] =
+        if m < 0
+            @pn_expansion((-1)^ℓ * conj(ℋ[ℓ, -m]))
+        elseif m == 0
+            0
+        elseif iseven(ℓ + m)
+            (-1)^((ℓ - m + 2) ÷ 2) / (
+                2^(ℓ + 1) * factorial((ℓ + m) ÷ 2) * factorial((ℓ - m) ÷ 2) *
+                doublefactorial(2ℓ - 1)
+            ) *
+            (
+                5(ℓ + 1) * (ℓ + 2) * factorial(ℓ + m) * factorial(ℓ - m) /
+                (ℓ * (ℓ - 1) * (2ℓ + 1))
+            )^(1/2) *
+            @pn_expansion(σ[ℓ] * (im * m)^ℓ * x^(ℓ/2 - 1))
+        else
+            0
+        end
+
+    @variable eq="375" x₃₇₅::PNExpansionVariable{2} = (G * M * v^3 / c^3)^(2/3)
+
+    @pn_expression first_body = M₁ * @pn_expansion(1 + x)
+    @pn_expression second_body = first_body(swapped(binary))
+    @pn_expression second_series = @pn_expansion(first_body(swapped(binary)))
+    end
+    #! format: on
+
+    binary, pn = orbit(), at(2)
+    ν, v = 0.6 * 0.4, 0.23
+    x = v^2
+    close(a, b) = isapprox(a, b; rtol=8eps())
+
+    # The first spin vanishes, so its direction is that of the orbit.
+    @test Copied.χ₁(binary) === 0.0
+    @test Copied.Ŝ₁(binary) == SVector(0, 0, 1)
+    @test Copied.Ŝ₂(binary) === SVector(1.0, 0.0, 0.0)
+
+    # The first of Eqs. (330) for `ℓ = 4, m = 2` and for `ℓ = 5, m = 3`, with the numbers
+    # worked out: the factorials give 1/20160 and √2000, and 1/1451520 and √(16934400/220).
+    H42 = sqrt(2000) / 20160 * (1 - 4ν) * 16 * x
+    H53 = sqrt(16934400 / 220) / 1451520 * (1 - 5ν) * 243im * v^3
+    @test close(Copied.ℋ[4, 2](binary, pn), H42)
+    @test close(Copied.ℋ[5, 3](binary, pn), H53)
+    @test expansion(Copied.ℋ[4, 2], binary, pn).coefficients[1:2] === (NoTerm(), NoTerm())
+    @test expansion(Copied.ℋ[5, 3], binary, pn).coefficients[1:3] ===
+        (NoTerm(), NoTerm(), NoTerm())
+    @test close(Copied.ℋ[4, -2](binary, pn), H42)
+    @test close(Copied.ℋ[5, -3](binary, pn), -conj(H53))
+    @test Copied.ℋ[4, 0](binary, pn) === 0.0
+    @test Copied.ℋ[4, 1](binary, pn) === 0.0
+    @test Copied.ℋ[2, 2](binary, pn) === 1 + x
+    @inferred Copied.ℋ[5, -3](binary, pn)
+
+    @test Copied.x₃₇₅ isa PNExpansionVariable{2}
+    @test Copied.Eq_375 === Copied.x₃₇₅
+    @test close(Copied.x₃₇₅(binary), x)
+
+    # On the exchanged binary the first body has the mass 0.4.  Outside an expansion the
+    # quantity is its value, and inside one it is its series.
+    @test close(Copied.second_body(binary, pn), 0.4 * (1 + x))
+    @test length(expansion(Copied.second_body, binary, pn).coefficients) == 1
+    @test expansion(Copied.second_series, binary, pn).coefficients === (0.4, NoTerm(), 0.4x)
+end
