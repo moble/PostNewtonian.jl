@@ -560,6 +560,84 @@ function called_name(f, reading::Reading)
     return as_named(f, reading)
 end
 
+# The ratio that an expression writes out in whole numbers, as in `3 / 2`, or `nothing`.
+written_ratio(x) = nothing
+written_ratio(x::Integer) = Rational{Int}(x)
+function written_ratio(ex::Expr)
+    if Meta.isexpr(ex, :call, 2) && ex.args[1] === :-
+        ratio = written_ratio(ex.args[2])
+        return ratio === nothing ? nothing : -ratio
+    elseif Meta.isexpr(ex, :call, 3) && ex.args[1] ∈ (:/, ://)
+        ratios = written_ratio(ex.args[2]), written_ratio(ex.args[3])
+        return any(isnothing, ratios) ? nothing : ratios[1] // ratios[2]
+    end
+    return nothing
+end
+
+# `a^(n / 2)` is the whole power `n` of the square root of `a`, and `a^(n / 3)` that of its
+# cube root, so that the exponent of a term stays a whole number.  An exponent that divides
+# by 2 and has a name in it, as in `x^(ℓ/2 - 1)`, is multiplied through as it would be by
+# hand, where the base has declared its root: that one is `v^(ℓ - 2)`.  Every other power
+# is left to the arithmetic, which takes a root only where the exponent needs one.
+function translated_power(base, exponent, reading::Reading)
+    ratio = written_ratio(exponent)
+    raised(x, n) = n == 1 ? x : Expr(:call, :^, x, Int(n))
+    if ratio !== nothing && denominator(ratio) == 2
+        return raised(translated_root(base, reading), numerator(ratio))
+    elseif ratio !== nothing && denominator(ratio) == 3
+        return raised(Expr(:call, :∛, translated(base, reading)), numerator(ratio))
+    elseif divisor(exponent) == 2 && declares_root(base, reading)
+        doubled = translated(multiplied(exponent, 2), reading)
+        return Expr(:call, :^, translated_root(base, reading), doubled)
+    end
+    return Expr(:call, :^, translated(base, reading), translated(exponent, reading))
+end
+
+# Whether `base` is the bare name of a quantity that has declared its square root.  Only
+# then is the root certain to be a term of the series, whatever the exponent is.
+function declares_root(base, reading::Reading)
+    q = base isa Symbol ? quantity(reading, base) : nothing
+    return q !== nothing && PNBase.:√(q) !== nothing
+end
+
+# The whole number that an exponent divides by, where the exponent is a sum of whole
+# numbers and of terms such as `ℓ/2`, as `ℓ/2 - 1` and `(ℓ - 1)/2` are, or `nothing`.
+divisor(x) = nothing
+function divisor(ex::Expr)
+    Meta.isexpr(ex, :call) || return nothing
+    f, arguments = ex.args[1], ex.args[2:end]
+    if f === :/ && length(arguments) == 2 && arguments[2] isa Integer
+        return arguments[2]
+    elseif f ∈ (:+, :-)
+        found = filter(!isnothing, map(divisor, arguments))
+        return (!isempty(found) && allequal(found)) ? first(found) : nothing
+    end
+    return nothing
+end
+
+# Such an exponent times the number `d` that it divides by, written in whole numbers:
+# `ℓ/2 - 1` times 2 is `ℓ - 2`.
+multiplied(x, d) = Expr(:call, :*, d, x)
+multiplied(x::Integer, d) = d * x
+function multiplied(ex::Expr, d)
+    f = Meta.isexpr(ex, :call) ? ex.args[1] : nothing
+    if f === :/ && length(ex.args) == 3 && ex.args[3] === d
+        return ex.args[2]
+    elseif f ∈ (:+, :-)
+        return Expr(:call, f, map(x -> multiplied(x, d), ex.args[2:end])...)
+    end
+    return Expr(:call, :*, d, ex)
+end
+
+# The square root of a quantity is the root that it declares, so that none is computed.
+# Whether a name with a dot or an index is a quantity is found when the code runs.
+function translated_root(base, reading::Reading)
+    isself(reading, base) && throw(circular(base))
+    name = as_named(base, reading)
+    name === nothing && return Expr(:call, :√, translated(base, reading))
+    return Expr(:call, rooted, reading.kind, name, :binary, reading.approximation, :√)
+end
+
 # Whether an expression is a call of the macro `name`, with or without a module in front.
 function ismacro(ex, name::Symbol)
     Meta.isexpr(ex, :macrocall) || return false
@@ -589,4 +667,14 @@ end
 @inline called(kind, f::F, argument, approximation) where {F} = f(argument)
 function called(kind::Type{Variable}, q::PNExpression, other, approximation)
     return named(kind, q, other, approximation)
+end
+
+# The square root of what a formula names: of a quantity, the root that it declares, and
+# of anything else, what the module's own `√` gives.
+@inline function rooted(kind, q::PNFunction, binary, approximation, root)
+    return square_root(q, binary, approximation)
+end
+@inline rooted(kind, x, binary, approximation, root) = root(x)
+function rooted(kind::Type{Variable}, q::PNExpression, binary, approximation, root)
+    return named(kind, q, binary, approximation)
 end
