@@ -479,3 +479,46 @@ end
     @test_throws "names only variables" named(Variable, Paper.E, orbit(), at(1))
     @test_throws "names only variables" called(Variable, Modes.H[2, 2], orbit(), at(1))
 end
+
+@testitem "Outside a reference module, a number that Julia would round is an error" setup = [
+    ToyFormulas
+] begin
+    # The file of a state gives the variables that are supplied from what the state stores,
+    # and it is not a reference module, so its arithmetic is Julia's own.  The same macros
+    # work there.  They raise an error for a ratio of two whole numbers, for an irrational
+    # constant, and for a decimal, each of which Julia's arithmetic would round to a
+    # `Float64` before it met the numbers of the binary.  The formula below, of the kind
+    # that such a file holds, gives the toy vocabulary's `Λ` for one kind of binary, and no
+    # domain is checked, because the module has none.  The state is this item's own, so
+    # that the formula reaches no other item.
+    using .ToyFormulas: Vocabulary, at, orbit
+    using PostNewtonian: PostNewtonian, @variable, @pn_expression, BinaryState
+    using PostNewtonian: MissingVariable
+
+    struct Stretched{T} <: BinaryState{3,T}
+        M₁::T
+        M₂::T
+        v::T
+    end
+    PostNewtonian.vocabulary(::Type{<:Stretched}) = Vocabulary
+
+    module StateFile
+    using PostNewtonian: @variable, Binary
+    import ..Stretched, ..Vocabulary
+    import ..Vocabulary: Λ, M₁
+    @variable Λ(binary::Binary{<:Stretched}) = 3 * binary.state.M₂ + M₁
+    end
+
+    @test Vocabulary.Λ(Binary(Stretched(0.6, 0.4, 0.23))) === 3 * 0.4 + 0.6
+    @test_throws MissingVariable Vocabulary.Λ(orbit(), at(1))
+
+    refused = [
+        :(@variable t = M₁ / 3 + 1 / 3) => "the ratio `1 / 3` would be rounded",
+        :(@variable t = 2π * M₁) => "the constant `π` would be rounded",
+        :(@variable t = 0.5 * M₁) => "the decimal literal `0.5`",
+    ]
+    for (definition, message) ∈ refused
+        @test_throws message macroexpand(StateFile, definition)
+    end
+    @test macroexpand(StateFile, :(@variable t = M₁ / 3)) isa Expr
+end
