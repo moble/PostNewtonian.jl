@@ -99,7 +99,9 @@ A decimal literal anywhere else in a reference module is an error, so that nobod
 `12.0` for `12`.  This is for a formula given with decimals, such as the coefficients of a
 fit.
 """
-macro decimals end
+macro decimals(expression)
+    return esc(exact(expression, __source__, true))
+end
 
 # The parts of one definition.  It is `target` or `target = formula`, with the label of an
 # equation in front as the keyword `eq`.  The target is `name`, `name::Kind`,
@@ -722,4 +724,61 @@ end
 @inline rooted(kind, x, binary, approximation, root) = root(x)
 function rooted(kind::Type{Variable}, q::PNExpression, binary, approximation, root)
     return named(kind, q, binary, approximation)
+end
+
+# A floating-point literal in a formula is an error, so that nobody writes `12.0` for `12`.
+# Inside `@decimals`, and everywhere if `allowed`, it is the decimal that is written, as a
+# ratio.  `line` is where the expression stands, for the message.
+exact(x, line, allowed::Bool) = x
+function exact(x::AbstractFloat, line, allowed::Bool)
+    allowed || throw(ArgumentError(refusal(x, line)))
+    return written_decimal(x)
+end
+function exact(ex::Expr, line, allowed::Bool)
+    ex.head ∈ (:quote, :inert) && return ex
+    if ismacro(ex, Symbol("@decimals")) && length(ex.args) == 3
+        return exact(ex.args[3], ex.args[2], true)
+    end
+    arguments = map(ex.args) do argument
+        argument isa LineNumberNode && (line = argument)
+        return exact(argument, line, allowed)
+    end
+    return Expr(ex.head, arguments...)
+end
+
+# The ratio that a decimal literal spells, as in `53//10` for `5.3`.
+function written_decimal(x::AbstractFloat)
+    x isa Float64 || throw(
+        ArgumentError("the literal `$(repr(x))` is not a decimal; write it as a ratio")
+    )
+    # The shortest decimal that gives `x` back is the one that was typed, if it has no
+    # more digits than a `Float64` holds.
+    text = string(abs(x))
+    mantissa, exponent = occursin('e', text) ? split(text, 'e') : (text, "0")
+    whole, fraction = split(mantissa, '.')
+    digits = whole * fraction
+    length(strip(digits, '0')) ≤ 15 || throw(
+        ArgumentError(
+            "the decimal literal `$x` has more than 15 significant digits, so it was " *
+            "rounded when it was read; write it as a ratio of whole numbers",
+        ),
+    )
+    power = parse(Int, exponent) - length(fraction)
+    ratio = parse(BigInt, digits) * big(10)^max(power, 0)//big(10)^max(-power, 0)
+    max(numerator(ratio), denominator(ratio)) ≤ typemax(Int) || throw(
+        ArgumentError(
+            "the decimal literal `$x` is not a ratio of whole numbers that fit in an " *
+            "`Int`; write it as a smaller decimal times a power of ten",
+        ),
+    )
+    return Rational{Int}(x < 0 ? -ratio : ratio)
+end
+
+# The message that refuses a decimal, with where it stands and what to write.
+function refusal(x::AbstractFloat, line)
+    place = line isa LineNumberNode ? " at $(basename(string(line.file))):$(line.line)" : ""
+    return "the decimal literal `$(repr(x))`$place is not allowed in a formula, where a " *
+           "number is written exactly: write a whole number or a ratio of whole " *
+           "numbers, as in `53 / 10` for `5.3`, or put `@decimals` in front of a formula " *
+           "that its paper prints with decimals"
 end
