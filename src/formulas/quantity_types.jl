@@ -220,6 +220,108 @@ end
     return formula(q, binary, approximation, reducer)
 end
 
+# The PN order at which the series of `q` are truncated on this binary.
+@inline function truncation(q::PNExpression, binary::Binary, approximation::Approximation)
+    return truncation(incomplete(approximation), order(approximation, q), q, binary)
+end
+@inline truncation(::KeepIncomplete, O, q, binary) = O
+@inline function truncation(::TruncateIncomplete, O, q, binary)
+    complete = complete_order(q, spin_trait(binary), orbit_trait(binary))
+    return min(O, Rational{Int}(complete))
+end
+
+# A PN expression that replaces another stands where the formula of that one would, so its
+# series are truncated at the order of the one that it replaces.
+@inline function substituted(
+    other::PNExpression, q::PNExpression, binary, approximation, reducer::R
+) where {R}
+    O = Val(truncation(q, binary, approximation))
+    return value(other, binary, atorder(approximation, O), reducer)
+end
+
+"""
+    complete_order(q, spin_trait, orbit_trait)
+
+The PN order through which the package's expression `q` is completely known, for binaries
+of the given traits, counted from the leading term as [`order`](@ref) is.
+
+It is declared beside the assembly of each of the package's expressions, as in
+`complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 4`, and a
+declaration for a trait holds for every narrower trait that has none of its own.  Under
+[`TruncateIncomplete`](@ref), an expression stops at this order.  An expression with no
+declaration has no such limit, which is the order `1//0`.
+"""
+function complete_order end
+complete_order(::PNExpression, ::Type, ::Type) = typemax(Rational{Int})
+
+"""
+    c⁻¹exponent(q)
+
+The power of `1/c` that the quantity `q` stands for, or `nothing` where it declares none.
+
+A [`PNExpansionVariable`](@ref) declares its power in its type.  A PN expression that papers
+use as an expansion parameter declares it with a method of this function, as in
+`c⁻¹exponent(::typeof(γₚₙ)) = 2`, because `γₚₙ` stands for `G M / (r c^2)`.  A quantity that
+declares a power is counted with it inside [`@pn_expansion`](@ref).
+"""
+function c⁻¹exponent end
+c⁻¹exponent(::PNFunction) = nothing
+c⁻¹exponent(::PNExpansionVariable{N}) where {N} = N
+
+"""
+    Expanding(q, binary, approximation)
+
+What takes the place of the approximation inside an [`@pn_expansion`](@ref) of the formula
+of `q`.  Its type is `Expanding{O}`, where `O` is the PN order at which the series of `q`
+are truncated.
+
+A quantity that is called with it gives its counted value.  One that declares a power of
+`1/c` gives its value as a [`PNTerm`](@ref) of that power.  Without a declared power, a PN
+expression gives its series, and a variable gives its value, as a plain number.  Each is
+evaluated under the approximation set to the one order `O`, by [`atorder`](@ref), so a
+series that is formed inside another is truncated at the order of the outer one.
+"""
+struct Expanding{O,A<:Approximation}
+    approximation::A
+end
+@inline function Expanding(q::PNExpression, binary::Binary, approximation::Approximation)
+    return Expanding(approximation, Val(truncation(q, binary, approximation)))
+end
+@inline function Expanding(approximation::Approximation, ::Val{O}) where {O}
+    inside = atorder(approximation, Val(O))
+    return Expanding{O,typeof(inside)}(inside)
+end
+
+@inline function (q::PNFunction)(binary::Binary, context::Expanding)
+    return counted(q, binary, context, Val(c⁻¹exponent(q)))
+end
+@inline function counted(q, binary, context::Expanding{O}, ::Val{k}) where {O,k}
+    return PNTerm{O,k}(q(binary, context.approximation))
+end
+@inline function counted(q::Variable, binary, context::Expanding, ::Val{nothing})
+    return q(binary, context.approximation)
+end
+@inline function counted(
+    q::PNExpression, binary, context::Expanding{O}, ::Val{nothing}
+) where {O}
+    return series(value(q, binary, context.approximation, LinearSeries), Val(O))
+end
+
+# The end of an `@pn_expansion`: the series is truncated, and then summed or kept.
+@inline function reduced(reducer::R, series::Series, ::Expanding{O}) where {R,O}
+    return reducer(PNExpansion(series, Val(O)))
+end
+function reduced(reducer, number, ::Expanding)
+    return throw(
+        ArgumentError(
+            "nothing inside this `@pn_expansion` is counted, so nothing in it could " *
+            "ever be truncated; the orders are counted by `c`, by every quantity that " *
+            "declares a power of `1/c`, such as `v` and `x`, and by every PN " *
+            "expression that is named there",
+        ),
+    )
+end
+
 """
     expansion(q, binary, approximation)
 
@@ -245,28 +347,3 @@ module `Paper` takes the 5PN, 5.5PN, and 6PN terms.  A half-integer order is wri
 ratio, as in `terms(q, 3 / 2, 5 / 2)`.
 """
 function terms end
-
-"""
-    c⁻¹exponent(q)
-
-The power of `1/c` that the quantity `q` stands for, where it declares one.
-
-A [`PNExpansionVariable`](@ref) declares its power in its type.  A PN expression that papers
-use as an expansion parameter declares it with a method of this function, as in
-`c⁻¹exponent(::typeof(γₚₙ)) = 2`, because `γₚₙ` stands for `G M / (r c^2)`.  A quantity that
-declares a power is counted with it inside [`@pn_expansion`](@ref).
-"""
-function c⁻¹exponent end
-
-"""
-    complete_order(q, spin_trait, orbit_trait)
-
-The PN order through which the package's expression `q` is completely known, for binaries
-of the given traits, counted from the leading term as [`order`](@ref) is.
-
-It is declared beside the assembly of each of the package's expressions, as in
-`complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 4`, and a
-declaration for a trait holds for every narrower trait that has none of its own.  Under
-[`TruncateIncomplete`](@ref), an expression stops at this order.
-"""
-function complete_order end
