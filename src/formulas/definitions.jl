@@ -89,3 +89,87 @@ A decimal literal anywhere else in a reference module is an error, so that nobod
 fit.
 """
 macro decimals end
+
+# The parts of one definition.  It is `target` or `target = formula`, with the label of an
+# equation in front as the keyword `eq`.  The target is `name`, `name::Kind`,
+# `name[indices...]`, or `name(binary::SomeBinary)`, alone or followed by a second name.
+struct Definition
+    name::Symbol
+    kind::Any                         # the kind written in the target, or `nothing`
+    indices::Union{Vector{Any},Nothing}
+    binary::Any                       # the kind of binary that the formula is for
+    spelling::Union{Symbol,Nothing}
+    label::Union{Symbol,Nothing}
+    formula::Union{Some{Any},Nothing}
+end
+
+function Definition(arguments)
+    1 ≤ length(arguments) ≤ 2 || throw(
+        ArgumentError(
+            "a definition is `name = formula`, with at most the keyword `eq` in front " *
+            "of it; got $(length(arguments)) arguments",
+        ),
+    )
+    label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
+    statement = arguments[end]
+    target, formula = if Meta.isexpr(statement, :(=), 2)
+        statement.args[1], Some{Any}(statement.args[2])
+    else
+        statement, nothing
+    end
+    spelling = nothing
+    if Meta.isexpr(target, :tuple, 2)
+        target, spelling = target.args
+        (spelling isa Symbol && isascii(String(spelling))) || throw(
+            ArgumentError(
+                "the second name of a definition is the ASCII spelling of the first; " *
+                "got `$spelling`",
+            ),
+        )
+    end
+    if target isa Symbol
+        return Definition(target, nothing, nothing, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :(::), 2) && target.args[1] isa Symbol
+        name, kind = target.args
+        return Definition(name, kind, nothing, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :ref) && target.args[1] isa Symbol && length(target.args) > 1
+        name, indices = target.args[1], target.args[2:end]
+        all(index -> index isa Union{Symbol,Integer}, indices) || throw(
+            ArgumentError(
+                "an index of `$name` in a definition is a name or a whole number; got " *
+                "`$target`",
+            ),
+        )
+        return Definition(name, nothing, indices, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :call, 2) &&
+        target.args[1] isa Symbol &&
+        Meta.isexpr(target.args[2], :(::), 2) &&
+        target.args[2].args[1] === :binary
+        name, binary = target.args[1], target.args[2].args[2]
+        return Definition(name, nothing, nothing, binary, spelling, label, formula)
+    end
+    return throw(
+        ArgumentError(
+            "the target of a definition is `name`, `name::Kind`, `name[indices...]`, " *
+            "or `name(binary::SomeBinary)`; got `$target`",
+        ),
+    )
+end
+
+# The name that a label binds, as in `Eq_4_6` for `eq="4_6"`.
+function label_name(keyword)
+    (Meta.isexpr(keyword, :(=), 2) && keyword.args[1] === :eq) || throw(
+        ArgumentError(
+            "the one keyword of a definition is `eq`, as in `eq=\"4_6\"`; got `$keyword`",
+        ),
+    )
+    label = keyword.args[2]
+    (label isa String && !isempty(label) && Base.isidentifier("Eq_" * label)) || throw(
+        ArgumentError(
+            "a label is a string that makes a valid name after `Eq_`, as in " *
+            "`eq=\"4_6\"`, because Julia reads `4_6` as 46 and `4.6` as a decimal; got " *
+            "`$(repr(label))`",
+        ),
+    )
+    return Symbol("Eq_", label)
+end
