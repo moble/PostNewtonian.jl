@@ -61,7 +61,7 @@ public ascii_name, unicode_name
 # The language in which a formula is written; formulas are not actually written here.
 include("formulas/quantity_types.jl")
 public PNFunction, Variable, PNExpansionVariable, PNExpression
-public expansion, terms, c⁻¹exponent, complete_order
+public expansion, terms, c⁻¹exponent, complete_order, vocabulary
 
 include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals

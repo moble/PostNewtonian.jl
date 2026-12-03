@@ -79,10 +79,146 @@ anything computed from one.
 
 A PN expression is defined with [`@pn_expression`](@ref) and called as `ℱ(binary,
 approximation)`, which gives its value.  [`expansion`](@ref) gives its series.  Called with
-no approximation, it returns the value that the binary stores for it, if there is one, and
-raises [`MissingApproximation`](@ref) otherwise, because no approximation is assumed.
+no approximation, it gives its value wherever none is needed, as a variable does: where the
+binary stores the value, or where nothing in its formula is truncated.  Anywhere else it
+raises [`MissingApproximation`](@ref), because no approximation is assumed.
 """
 abstract type PNExpression <: PNFunction end
+
+# Every quantity is called in the same ways.  A state by itself is a binary with no
+# parameters, and a call with no approximation is a call with `NoApproximation`.
+@inline function (q::PNFunction)(binary::Binary, approximation::Approximation)
+    return value(q, binary, approximation, sum)
+end
+@inline (q::PNFunction)(binary::Binary) = q(binary, NoApproximation(q))
+@inline (q::PNFunction)(state::BinaryState, context...) = q(Binary(state), context...)
+
+"""
+    NoApproximation(q)
+
+What stands in for the approximation when the quantity `q` is called without one, as in
+`q(binary)`.
+
+It does not replace any quantity, so a quantity that the binary stores, or that a formula
+gives from such quantities, still has its value.  Asking it for anything else, such as an
+order, raises [`MissingApproximation`](@ref) with the name of `q`.
+"""
+struct NoApproximation{Q<:PNFunction} <: Approximation
+    quantity::Q
+end
+
+replacements(::NoApproximation) = ()
+for part ∈ (:orders, :coordinates, :spin_variables, :incomplete)
+    @eval $part(none::NoApproximation) = throw(MissingApproximation(Symbol(none.quantity)))
+end
+
+# The rule that gives a quantity its value, in the order of the docstring of `PNFunction`.
+# `reducer` is applied to the series of each `@pn_expansion` of a formula: `sum` for the
+# value of the quantity, and `LinearSeries` for its series.
+@inline function value(
+    q::PNFunction, binary::Binary, approximation::Approximation, reducer::R
+) where {R}
+    held = stored(q, binary)
+    replaced = replacement(approximation, q)
+    if held !== nothing
+        replaced === nothing || throw(
+            ArgumentError(
+                "the binary stores `$q`, so the approximation cannot replace it; the " *
+                "two would contradict each other",
+            ),
+        )
+        return held
+    end
+    result = if replaced !== nothing
+        substituted(replaced, q, binary, approximation, reducer)
+    else
+        formulated(q, binary, approximation, reducer)
+    end
+    return PNBase.inexact(numbertype(binary), result)
+end
+
+"""
+    vocabulary(S)
+
+The module whose quantities the fields of the state type `S` store, which is `PNVariables`
+unless `S` declares another.
+
+A field of a state, or of the parameters of a binary, stores the quantity of the field's
+name in this module.  It does not store any other quantity of that name, because a paper's
+module may use the name for a quantity that it defines differently.  For a state type whose
+fields are the quantities of another module, define a method, as in
+`vocabulary(::Type{<:MyState}) = MyVariables`.  The argument may also be a [`Binary`](@ref)
+or its type.
+"""
+function vocabulary end
+vocabulary(::Type{<:Binary{S}}) where {S} = vocabulary(S)
+vocabulary(binary::Binary) = vocabulary(typeof(binary))
+
+# The value that a binary stores for a quantity, in its state or in its parameters, or
+# `nothing`.  The quantity is found by its name and its module, which the compiler reads
+# from its type, and a member of a family is never stored.
+@inline function stored(q::PNFunction, binary::Binary{S,P}) where {S,P}
+    name = nameof(q)
+    isempty(typeof(q).parameters) || return nothing
+    parentmodule(q) === vocabulary(S) || return nothing
+    hasfield(S, name) && return getfield(binary.state, name)
+    hasfield(P, name) && return getfield(binary.parameters, name)
+    return nothing
+end
+
+# What an approximation gives in place of the formula of a quantity, or `nothing`.
+@inline function replacement(approximation::Approximation, q::PNFunction)
+    return replacement(q, replacements(approximation)...)
+end
+@inline replacement(::PNFunction) = nothing
+@inline function replacement(q::PNFunction, pair::Pair, rest::Pair...)
+    return pair.first === q ? pair.second : replacement(q, rest...)
+end
+
+# A replacement is a number or another quantity, which is evaluated by the same rule.  A
+# variable is not replaced by a PN expression, which would make it depend on an order.
+@inline substituted(number, q, binary, approximation, reducer) = number
+@inline function substituted(
+    other::PNFunction, q, binary, approximation, reducer::R
+) where {R}
+    return value(other, binary, approximation, reducer)
+end
+function substituted(other::PNExpression, q::Variable, binary, approximation, reducer)
+    return throw(
+        ArgumentError(
+            "the approximation replaces the variable `$q` by the PN expression " *
+            "`$other`, whose value depends on where a series is truncated; a variable " *
+            "is replaced by a number or by another variable",
+        ),
+    )
+end
+
+"""
+    formula(q, binary, approximation)
+    formula(q, binary, approximation, reducer)
+
+The formula of the quantity `q`, which [`@variable`](@ref) and [`@pn_expression`](@ref)
+write as a method of this function: the first form for a variable, and the second for a PN
+expression.  Nothing else evaluates a formula, and a quantity is never called through this
+function, because the value of a quantity is its formula only where the binary does not
+store it and the approximation does not replace it.
+"""
+function formula end
+
+# A quantity with no formula for this kind of binary.  Without an approximation the error
+# is the lack of one, which could have supplied the quantity.
+function formula(q::PNFunction, binary::Binary, approximation, reducer...)
+    approximation isa NoApproximation &&
+        throw(MissingApproximation(Symbol(approximation.quantity)))
+    return throw(MissingVariable(Symbol(q), typeof(binary)))
+end
+
+# The formula of a variable cannot contain an expansion, so it does not take a reducer.
+@inline formulated(q::Variable, binary, approximation, reducer) =
+    formula(q, binary, approximation)
+@inline function formulated(q::PNExpression, binary, approximation, reducer::R) where {R}
+    return formula(q, binary, approximation, reducer)
+end
 
 """
     expansion(q, binary, approximation)
