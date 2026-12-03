@@ -323,16 +323,87 @@ function reduced(reducer, number, ::Expanding)
 end
 
 """
+    LinearSeries(series)
+
+The series of one [`@pn_expansion`](@ref), while the series of the expression that has it
+is being formed.
+
+It accepts the operations under which the sum of the series stays the value of the
+expression: the sum and the difference of two of them, a number added or subtracted, the
+negative, the conjugate, a product with a number or a vector, and division by a number.  A
+number that is added becomes part of the term of the power 0.  Every other operation is an
+error, because the expression then has a value but does not have a series.
+"""
+struct LinearSeries{S<:PNExpansion}
+    series::S
+end
+
+numbertype(::Type{LinearSeries{S}}) where {S} = numbertype(S)
+
+Base.:+(a::LinearSeries) = a
+Base.:-(a::LinearSeries) = LinearSeries(-a.series)
+Base.conj(a::LinearSeries) = LinearSeries(conj(a.series))
+Base.:/(a::LinearSeries, b::Number) = LinearSeries(a.series / b)
+for operation ∈ (:+, :-)
+    @eval begin
+        function Base.$operation(a::LinearSeries, b::LinearSeries)
+            return LinearSeries($operation(a.series, b.series))
+        end
+        Base.$operation(a::LinearSeries, b::Coefficient) =
+            LinearSeries($operation(a.series, b))
+        Base.$operation(a::Coefficient, b::LinearSeries) =
+            LinearSeries($operation(a, b.series))
+    end
+end
+for product ∈ (:(Base.:*), :(LinearAlgebra.dot), :(LinearAlgebra.cross))
+    @eval begin
+        $product(a::LinearSeries, b::Coefficient) = LinearSeries($product(a.series, b))
+        $product(a::Coefficient, b::LinearSeries) = LinearSeries($product(a, b.series))
+    end
+end
+
+# The error for any other operation that a formula applies to the series of an expansion.
+function nonlinear()
+    return throw(
+        ArgumentError(
+            "this expression has a value but does not have a series, because its " *
+            "formula does more to an `@pn_expansion` than add to it and multiply it by a " *
+            "number; to give it a series, write the whole formula inside one " *
+            "`@pn_expansion`",
+        ),
+    )
+end
+for product ∈ (:(Base.:*), :(LinearAlgebra.dot), :(LinearAlgebra.cross))
+    @eval $product(::LinearSeries, ::LinearSeries) = nonlinear()
+end
+Base.:/(::Union{Coefficient,LinearSeries}, ::LinearSeries) = nonlinear()
+Base.:^(::LinearSeries, ::Number) = nonlinear()
+Base.literal_pow(::typeof(^), ::LinearSeries, ::Val) = nonlinear()
+for f ∈ (:inv, :sqrt, :cbrt, :log, :exp)
+    @eval Base.$f(::LinearSeries) = nonlinear()
+end
+
+# What a PN expression gave, with its expansions left as series, as one series of the
+# order `O`.  A plain value, from a formula with no expansion, is the term of the power 0.
+@inline series(result::LinearSeries, O::Val) = PNExpansion(result.series, O)
+@inline series(result, ::Val{O}) where {O} = PNTerm{O,0}(result)
+
+"""
     expansion(q, binary, approximation)
 
 The series of the PN expression `q`, as a truncated series in `1/c` whose sum is the value
 `q(binary, approximation)`.
 
 A series exists only where the formula of `q` is linear in its expansions, as a factor times
-one [`@pn_expansion`](@ref) is.  For any other formula, such as one over an expansion, this
-raises an error, because no series has that sum.
+one [`@pn_expansion`](@ref) is, or such a product plus a number.  For any other formula,
+such as one over an expansion, this raises an error, because no series has that sum.  A PN
+expression with a plain value, which the binary stores or which a formula with no expansion
+gives, has the series whose one term is that value.
 """
-function expansion end
+function expansion(q::PNExpression, binary::Binary, approximation::Approximation)
+    O = Val(truncation(q, binary, approximation))
+    return PNExpansion(series(value(q, binary, approximation, LinearSeries), O), O)
+end
 
 """
     terms(q, first, last)
