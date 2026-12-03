@@ -1,5 +1,9 @@
 [deps]
+DoubleFloats = "497a8b3b-efae-58df-a0af-a86822472b78"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 PostNewtonian = "377afc40-5642-4616-8613-b7ebca523866"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
@@ -9,6 +13,10 @@ TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 PostNewtonian = {path = ".."}
 
 [compat]
+DoubleFloats = "1"
+ForwardDiff = "1"
+LinearAlgebra = "1"
+StaticArrays = "1.9"
 TOML = "1"
 Test = "1"
 TestItemRunner = "1"
