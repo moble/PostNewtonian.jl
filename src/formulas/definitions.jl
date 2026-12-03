@@ -365,3 +365,75 @@ end
 # Whether the arithmetic of a module is the package's own, which is what makes it a
 # reference module: its numbers are exact, and its formulas check its domain first.
 isreference(mod::Module) = isdefined(mod, :/) && getglobal(mod, :/) === PNBase.:/
+
+# The names that a formula assigns, or binds as the arguments of a function or as the
+# variables of a loop.  They are local to the formula, and hide a quantity of the same name.
+assigned!(names, x) = names
+function assigned!(names, ex::Expr)
+    ex.head ∈ (:quote, :inert) && return names
+    if ex.head ∈ (:(=), :->, :function) && !isempty(ex.args)
+        bound!(names, ex.args[1])
+    end
+    # A field of a named tuple, as in `(a=1, b=2)`, is not an assignment.
+    field(x) = (ex.head === :tuple && Meta.isexpr(x, :(=), 2)) ? x.args[2] : x
+    foreach(arg -> assigned!(names, field(arg)), ex.args)
+    return names
+end
+bound!(names, x) = names
+bound!(names, name::Symbol) = push!(names, name)
+function bound!(names, ex::Expr)
+    if ex.head ∈ (:(::), :kw, :<:)
+        # `x::T`, `x = 4`, and `T <: Real` bind the name in front, and `::T` binds none.
+        length(ex.args) == 2 && bound!(names, ex.args[1])
+    elseif ex.head ∈ (:tuple, :call, :parameters, :where, :...)
+        foreach(arg -> bound!(names, arg), ex.args)
+    end
+    return names
+end
+
+# What is known while a formula is read.  A formula is read once outside every
+# `@pn_expansion`, and the inside of each expansion is a reading of its own.
+struct Reading
+    mod::Module
+    kind::Type                      # of the quantity that is being defined
+    name::Union{Symbol,Nothing}     # its name, unless it is a member of a family
+    self::Symbol                    # the argument of the formula that is the quantity
+    locals::Set{Symbol}             # the names that hide quantities
+    approximation::Symbol           # the name of the approximation, or of a context
+    reducer::Union{Symbol,Nothing}  # the name of the reducer, outside an expansion
+    inside::Bool                    # whether this is the inside of an expansion
+    named::Set{Symbol}              # the quantities that the formula has named so far
+end
+
+# The quantity that a bare name stands for in a formula, or `nothing`.  This is settled
+# when the macro is expanded, which is why a formula stands below what it names.
+function quantity(reading::Reading, name::Symbol)
+    (name ∉ reading.locals && isdefined(reading.mod, name)) || return nothing
+    value = getglobal(reading.mod, name)
+    (value isa AbstractIrrational && !isreference(reading.mod)) && throw(
+        ArgumentError(
+            "the constant `$name` would be rounded by Julia's arithmetic; a formula " *
+            "with such a number is written in a module made by `@pn_reference`",
+        ),
+    )
+    value isa PNFunction || return nothing
+    (reading.kind === Variable && value isa PNExpression) && throw(
+        ArgumentError(
+            "the formula of a variable names only variables, so that its value does " *
+            "not depend on any order, and `$name` is a PN expression",
+        ),
+    )
+    return value
+end
+
+# Each quantity that a reading named, bound to its value, or inside an expansion to its
+# counted value.
+function bindings(reading::Reading)
+    names = sort!(collect(reading.named))
+    values = [getglobal(reading.mod, name) for name ∈ names]
+    approximation = reading.approximation
+    return Expr(
+        :block,
+        (:($name = $q(binary, $approximation)) for (name, q) ∈ zip(names, values))...,
+    )
+end
