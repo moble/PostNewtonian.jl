@@ -300,3 +300,57 @@ end
     @test length(expansion(Copied.second_body, binary, pn).coefficients) == 1
     @test expansion(Copied.second_series, binary, pn).coefficients === (0.4, NoTerm(), 0.4x)
 end
+
+@testitem "Every definition on the pages is one that the macros can read" begin
+    # The pages of stage 2 cannot load until the vocabulary is written, so this item reads
+    # them without evaluating anything.  Each page is expanded one level by
+    # `@pn_reference`, which checks its statements for decimals and for test items, and
+    # each `@variable` and `@pn_expression` on it is parsed as the macros parse a
+    # definition, which checks its target and its label.  A failure lists the page, the
+    # line, and the message, and the last test shows that a mistaken target is found.  The
+    # formulas themselves are not read, because that needs the quantities that they name;
+    # loading the pages will do that, and will take the place of this item.
+    using PostNewtonian: PostNewtonian, @pn_reference, Definition, ismacro
+
+    # Every `@variable` and `@pn_expression` inside an expression.
+    definitions!(found, x) = found
+    function definitions!(found, ex::Expr)
+        macros = (Symbol("@variable"), Symbol("@pn_expression"))
+        any(name -> ismacro(ex, name), macros) && push!(found, ex)
+        foreach(argument -> definitions!(found, argument), ex.args)
+        return found
+    end
+
+    # What went wrong when `f` was called, or `nothing`.
+    function problem(f)
+        try
+            f()
+            return nothing
+        catch e
+            return sprint(showerror, e)
+        end
+    end
+
+    pages = readdir(joinpath(pkgdir(PostNewtonian), "src", "references"); join=true)
+    problems = String[]
+    for page ∈ pages
+        found = Expr[]
+        for statement ∈ Meta.parseall(read(page, String); filename=page).args
+            ismacro(statement, Symbol("@pn_reference")) || continue
+            message = problem(() -> macroexpand(@__MODULE__, statement; recursive=false))
+            message === nothing || push!(problems, "$(basename(page)): $message")
+            definitions!(found, statement)
+        end
+        isempty(found) && push!(problems, "$(basename(page)): no definition was found")
+        for definition ∈ found
+            line = definition.args[2].line
+            message = problem(() -> Definition(definition.args[3:end]))
+            message === nothing || push!(problems, "$(basename(page)):$line: $message")
+        end
+    end
+    @test length(pages) ≥ 26
+    @test problems == String[]
+
+    # The same reading finds a mistake where there is one.
+    @test occursin("an index of `t`", problem(() -> Definition((:(t[k + 1] = 1),))))
+end
