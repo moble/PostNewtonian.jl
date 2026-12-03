@@ -259,3 +259,62 @@ end
 
 macro_name(::Type{Variable}) = :variable
 macro_name(::Type{PNExpression}) = :pn_expression
+
+# The declaration of a quantity: a type of which the quantity is the one instance, or for a
+# family, a type with a parameter for each index.  The type is named `#name`, as Julia names
+# the type of a function, so that `nameof` gives the name of the quantity.
+function declaration(source::LineNumberNode, d::Definition, kind::Type)
+    name, T = d.name, Symbol("#", d.name)
+    supertype = something(d.kind, kind)
+    if d.indices === nothing
+        type, quantity = T, :($T())
+    else
+        parameters = [Symbol(:index, i) for i ∈ eachindex(d.indices)]
+        family = :($Family{$(QuoteNode(name)),$(length(parameters)),$T}())
+        type, quantity = :($T{$(parameters...)}), family
+    end
+    return Any[
+        Expr(:struct, false, :($type <: $supertype), Expr(:block, source)),
+        :(const $name = $quantity),
+    ]
+end
+
+# A kind that is stated again, for a quantity that exists, has to be the kind that it has.
+function same_kind(d::Definition)
+    message =
+        "`$(d.name)` was not defined as a `$(d.kind)`, and the kind of a quantity is " *
+        "stated where the quantity is first defined"
+    return :(
+        $supertype($typeof($(d.name))) === $(d.kind) || $throw($ArgumentError($message))
+    )
+end
+
+# Where a docstring in front of a definition is attached, which is the name.
+function documented(source::LineNumberNode, name::Symbol)
+    return Expr(:macrocall, GlobalRef(Core, Symbol("@__doc__")), source, name)
+end
+
+# The second name of a quantity, with the two methods that record the pair.
+function second_name(source::LineNumberNode, d::Definition)
+    name, spelling, here = QuoteNode(d.name), QuoteNode(d.spelling), @__MODULE__
+    recorded(f, from, to) =
+        Expr(:function, :($here.$f(::$Val{$from})), Expr(:block, source, to))
+    return Any[
+        :(const $(d.spelling) = $(d.name)),
+        documented(source, d.spelling),
+        recorded(:ascii_name, name, spelling),
+        recorded(:unicode_name, spelling, name),
+    ]
+end
+
+# What the label of a definition is bound to: the quantity, or the member of a family.
+function labeled(d::Definition)
+    d.indices === nothing && return d.name
+    all(index -> index isa Integer, d.indices) || throw(
+        ArgumentError(
+            "a label belongs to one quantity, and `$(d.name)[$(join(d.indices, ", "))]` " *
+            "is the formula of every member that has none of its own",
+        ),
+    )
+    return :($(d.name)[$(d.indices...)])
+end
