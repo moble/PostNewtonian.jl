@@ -49,3 +49,84 @@
     @test_throws "the decimal literal `0.1`" Bare.include(identity, unsound)
     @test !isdefined(Bare, :tenth)
 end
+
+@testitem "Every formula of a reference module checks the module's domain first" setup = [
+    ToyFormulas, ToyStates
+] begin
+    # A reference module defines where its formulas are correct with `iscompatible`, and
+    # each of its formulas checks that before anything else, so that a formula is never
+    # evaluated silently outside its domain.  The toy paper requires a circular orbit and
+    # harmonic coordinates.  This item calls it outside each requirement and reads the
+    # error, which has to name the quantity, the module whose `iscompatible` to consult,
+    # the type of the binary, and the convention of the approximation.  The eccentric
+    # binary is of a state that stores nothing the formula names, so an error other than
+    # `IncompatibleBinary` would mean that the check did not come first.
+    #
+    # A module inside a reference module is a reference module too.  It states a domain of
+    # its own or imports its parent's, and a module that does neither is an error when it
+    # is made.
+    using .ToyFormulas: Paper, at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, IncompatibleBinary, NoSpins, Bound
+
+    binary = orbit()
+    @test Paper.ℱ(binary, at(1)) isa Float64
+
+    message = try
+        Paper.ℱ(binary, at(1; coordinates=ADM()))
+    catch e
+        e isa IncompatibleBinary ? sprint(showerror, e) : rethrow()
+    end
+    @test occursin("ToyFormulas.Paper.ℱ`", message)
+    @test occursin("ToyFormulas.Paper.iscompatible`", message)
+    @test occursin("Orbit{Float64}", message) && occursin("ADM", message)
+
+    eccentric = Binary(ToyStates.Toy{NoSpins,Bound}(0.25, 1.5))
+    @test_throws IncompatibleBinary Paper.ℱ(eccentric, at(1))
+    @test_throws IncompatibleBinary Paper.r(eccentric, at(1))
+
+    "A paper for binaries with spins."
+    @pn_reference module Narrow
+    import ..ToyFormulas.Vocabulary: M
+    iscompatible(binary, approximation) = !isnonspinning(binary)
+    @variable twice = 2M
+
+    "A part with a wider domain."
+    module Wide
+        iscompatible(binary, approximation) = true
+        const half = 1 / 2
+        @variable thrice = 3
+    end
+
+    module Same
+        import ..Narrow: iscompatible
+        @variable once = 1
+    end
+    end
+
+    # A variable checks the domain as a PN expression does, and without an approximation.
+    @test_throws IncompatibleBinary Narrow.twice(binary)
+    @test Narrow.Wide.thrice(binary) === 3.0
+    @test Narrow.Wide.half === 1//2
+    @test Narrow.Wide.iscompatible !== Narrow.iscompatible
+    @test Narrow.Same.iscompatible === Narrow.iscompatible
+    @test_throws "Narrow.Same.iscompatible` specifies" Narrow.Same.once(binary)
+    @test Base.ispublic(Narrow, :Wide) && Base.ispublic(Narrow, :Same)
+
+    # Julia keeps the docstring of a module in the module itself.
+    function docstring(mod)
+        binding = Base.Docs.Binding(parentmodule(mod), nameof(mod))
+        return Base.Docs.meta(mod)[binding].docs[Union{}].text[1]
+    end
+    @test docstring(Narrow) == "A paper for binaries with spins."
+    @test docstring(Narrow.Wide) == "A part with a wider domain."
+
+    # A module that states no domain, at the top or inside another.
+    page(text) = Meta.parse("@pn_reference module $text\nend")
+    here = @__MODULE__
+    @test_throws "`NoDomain` does not define `iscompatible`" Core.eval(
+        here, page("NoDomain\nconst a = 1")
+    )
+    @test_throws "`Inner` does not define `iscompatible`" Core.eval(
+        here, page("Outer\niscompatible(binary, approximation) = true\nmodule Inner\nend")
+    )
+end
