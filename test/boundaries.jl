@@ -1,11 +1,11 @@
 @testmodule Boundaries begin
     # The rules of the layout of `src/` that can be checked by reading the source, without
-    # loading it.  `problems(src)` reads the package whose main file is `src/PostNewtonian.jl`
-    # and returns one line of text for each breach, so that an empty list means that every
-    # rule holds.
+    # loading it.  `problems(src)` reads the package whose main file is
+    # `src/PostNewtonian.jl` and returns one line of text for each breach of the contract,
+    # so that an empty list means that every rule holds.
     #
-    # A *part* of the source is a directory directly under `src/`, written with a slash, as in
-    # `"arithmetic/"`, or a file directly under it, as in `"GWFrames.jl"`.  The parts are
+    # A *part* of the source is a directory directly under `src/`, written with a slash, as
+    # in `"arithmetic/"`, or a file directly under it, as in `"GWFrames.jl"`.  The parts are
     # ranked by the order in which the main file first includes them.
 
     const MAIN = "PostNewtonian.jl"
@@ -106,6 +106,14 @@
         return ex.head ∈ (:(::), :ref, :call) ? quantity_name(ex.args[1]) : nothing
     end
 
+    # The second name that the label of an equation gives a quantity: `Eq_4_6` for the
+    # keyword `eq="4_6"` in front of a definition.
+    label_name(ex) = nothing
+    function label_name(ex::Expr)
+        is_label = ex.head === :(=) && ex.args[1] === :eq && ex.args[2] isa String
+        return is_label ? Symbol("Eq_", ex.args[2]) : nothing
+    end
+
     # The names that the statements at the top level of a file define, including those at
     # the top level of a module inside it.  A name may be defined in several parts, as a
     # function is extended; the earliest part owns it.
@@ -146,9 +154,14 @@
             arguments = filter(arg -> !(arg isa LineNumberNode), ex.args[2:end])
             if macro_name ∈ (Symbol("@variable"), Symbol("@pn_expression")) &&
                 !isempty(arguments)
-                lhs = Meta.isexpr(arguments[1], :(=)) ? arguments[1].args[1] : arguments[1]
+                # The definition is the last argument, and a label may stand in front of it.
+                definition = arguments[end]
+                lhs = Meta.isexpr(definition, :(=)) ? definition.args[1] : definition
                 for item ∈ (Meta.isexpr(lhs, :tuple) ? lhs.args : [lhs])
                     add_name!(names, quantity_name(item))
+                end
+                for keyword ∈ arguments[1:(end - 1)]
+                    add_name!(names, label_name(keyword))
                 end
             else
                 # A docstring, `@pn_reference`, or another macro around a definition.
@@ -213,20 +226,33 @@
         return nothing
     end
 
-    # The names that a file brings in from another module, as in `import Random: rand` or
+    # The names that a file brings in from another package, as in `import Random: rand` or
     # `import Random.rand`.  A method added to such a name does not define it.
     function imported_names(ast)
         names = Set{Symbol}()
         walk(ast) do ex
             Meta.isexpr(ex, (:using, :import)) || return nothing
             if Meta.isexpr(ex.args[1], :(:))
+                from_this_package(ex.args[1].args[1]) && return nothing
                 foreach(item -> add_imported_name!(names, item), ex.args[1].args[2:end])
             elseif ex.head === :import
-                foreach(item -> add_imported_name!(names, item), ex.args)
+                foreach(ex.args) do item
+                    from_this_package(item) || add_imported_name!(names, item)
+                end
             end
             return nothing
         end
         return names
+    end
+
+    # Whether the path of an `import` begins in this package: with a dot, as in
+    # `import ..Paper: E`, or with the package's own name.  Such an import names something
+    # that a part of this package defines, so it is a use, and the name keeps its owner.
+    from_this_package(path) = false
+    function from_this_package(path::Expr)
+        path.head === :as && return from_this_package(path.args[1])
+        path.head === :. || return false
+        return path.args[1] === :. || path.args[1] === Symbol(splitext(MAIN)[1])
     end
 
     add_imported_name!(names, item) = names
@@ -311,11 +337,12 @@
                 push!(found, "$path does not begin with a comment that says what it holds")
         end
 
-        # Each name belongs to the earliest part that defines it.  A name that is imported
-        # anywhere in the package belongs to the module it comes from, because an import holds
-        # in the whole module and a method added to it defines nothing new.  A function of
-        # `Base` that is extended with its module in front, as in `Base.show(…) = …`, is not a
-        # definition either; one defined without its module is a new function of the package.
+        # Each name belongs to the earliest part that defines it.  A name that any file
+        # imports from another package belongs to that package, because an import holds in
+        # the whole module and a method added to it defines nothing new.  A function of
+        # `Base` that is extended with its module in front, as in `Base.show(…) = …`, is not
+        # a definition either; one defined without its module is a new function of the
+        # package.
         imported = union(Set{Symbol}(), (imported_names(asts[path]) for path ∈ files)...)
         owner = Dict{Symbol,String}()
         for path ∈ files, name ∈ defined_names(asts[path])
@@ -354,7 +381,7 @@
     end
 end
 
-@testitem "The source keeps the boundaries of its layout" setup = [Boundaries] begin
+@testitem "Source keeps the boundaries of its layout" setup = [Boundaries] begin
     # Each part of `src/` has a boundary, which the main file states above its `include`s,
     # and the parts are included in an order in which each uses only the parts before it.
     # This item checks every rule of the layout that can be checked by reading the source:
@@ -370,15 +397,15 @@ end
     @test Boundaries.problems(joinpath(pkgdir(PostNewtonian), "src")) == String[]
 end
 
-@testitem "The checks of the boundaries detect each kind of breach" setup = [Boundaries] begin
+@testitem "Check that boundaries detect each kind of breach" setup = [Boundaries] begin
     # Each check is run on a small source tree that keeps every rule, and then on copies
     # with one breach each.  A check that missed its breach would let the layout decay with
     # no error, so each breach is the smallest of its kind: one file, one name, or one call.
     #
-    # The checks read the source as text and do not load it, so what they cannot see is
-    # what only the loaded code reveals.  A name is collected only where a local variable
-    # would rarely stand: as the function of a call, as a macro, in a type, before a dot, and
-    # in an `import`.  A quantity named bare in a formula, as `ℰ` is inside a formula of
+    # The checks read the source as text and do not load it, so what they cannot see is what
+    # only the loaded code reveals.  A name is collected only where a local variable would
+    # rarely stand: as the function of a call, as a macro, in a type, before a dot, and in
+    # an `import`.  A quantity named bare in a formula, as `ℰ` is inside a formula of
     # `pn_expressions/`, is therefore not checked, and neither is a name that code builds
     # when it runs.  Names are compared without their modules, so two parts that define the
     # same name in different modules are treated as one owner, the earlier.
@@ -515,6 +542,21 @@ end
         ),
     ) == String[]
 
+    # The label of an equation is given with the keyword `eq`, in front of the definition.
+    # The quantity is defined under its own name, the label gives it the second name
+    # `Eq_4_6`, and `eq` itself is not taken for a name.
+    labeled(line) = breach(
+        Dict(
+            "variables/masses.jl" => "# Masses.\n@variable eq=\"4_6\" M = M₁ + M₂\n",
+            "core/types.jl" => types(line),
+        ),
+    )
+    @test labeled("f(t) = M(t)") ==
+        ["core/types.jl uses `M`, which belongs to variables/, a later part"]
+    @test labeled("f(t) = Eq_4_6(t)") ==
+        ["core/types.jl uses `Eq_4_6`, which belongs to variables/, a later part"]
+    @test labeled("f(t) = eq(t)") == String[]
+
     # A test item runs after the package has loaded, so it may use any part.
     @test breach(
         Dict("core/types.jl" => types("@testitem \"Things\" begin\n    mass(1)\nend"))
@@ -548,4 +590,34 @@ end
     # The solver named before `evolution/`.
     @test breach(Dict("core/types.jl" => types("import SciMLBase"))) ==
         ["core/types.jl names the solver's package SciMLBase, before evolution/"]
+
+    # A reference module imports its symbols from the package itself.  Such an import is a
+    # use of the name, so it does not hide a breach elsewhere, and it is a breach itself
+    # where the name belongs to a later part.
+    with_references = """
+        module PostNewtonian
+        include("core/types.jl")
+        include("variables/Variables.jl")
+        include("references/Paper.jl")
+        include("evolution/solve.jl")
+        end
+        """
+    page(line) = "# A paper.\n@pn_reference module Paper\n$line\nend\n"
+    with_page(line, changes=Dict()) = breach(
+        merge(
+            Dict(
+                "PostNewtonian.jl" => with_references,
+                "references/Paper.jl" => page(line),
+            ),
+            changes,
+        ),
+    )
+    @test with_page("import PostNewtonian: M as m") == String[]
+    @test with_page(
+        "import PostNewtonian: mass", Dict("core/types.jl" => types("f() = mass()"))
+    ) == ["core/types.jl uses `mass`, which belongs to variables/, a later part"]
+    @test with_page("import PostNewtonian: run") ==
+        ["references/Paper.jl uses `run`, which belongs to evolution/, a later part"]
+    @test with_page("import ..PostNewtonian.run") ==
+        ["references/Paper.jl uses `run`, which belongs to evolution/, a later part"]
 end
