@@ -673,3 +673,76 @@ end
     @test derivative(flux, 0.23) ≈ by_hand(0.23) rtol = 16eps()
     @test derivative(flux, 0.4) ≈ by_hand(0.4) rtol = 16eps()
 end
+
+@testitem "Evaluating a quantity is compiled to plain arithmetic" setup = [
+    ToyFormulas, Allocations
+] begin
+    # Everything that the machinery decides, it decides from types: where a value comes
+    # from, whether a domain holds, which terms are kept, and which member of a family is
+    # meant.  So the compiler can settle all of it, and a call must have a type that it can
+    # infer and must allocate nothing.  This item checks both for every quantity of the toy
+    # modules, as a value and as a series, including one that is stored, one that is
+    # replaced, and one evaluated on a `BigFloat`, where only the inference is checked,
+    # because a `BigFloat` allocates.  A failure means that some step has become a dynamic
+    # call, which would slow every formula by orders of magnitude.
+    using .ToyFormulas: Separated, Vocabulary, Paper, Orders, Modes, Vectors, at, orbit
+    using PostNewtonian: expansion, PNExpression
+
+    binary = orbit()
+    pn = at(3; replacements=(Paper.a₆ => -239,))
+    mixed = at(
+        (default=1, flux=3, energy=2);
+        incomplete=TruncateIncomplete(),
+        replacements=(Paper.a₆ => -239,),
+    )
+    quantities = (
+        Vocabulary.M,
+        Vocabulary.ν,
+        Vocabulary.x,
+        Vocabulary.a₆,
+        Paper.ℱ,
+        Paper.E,
+        Paper.r,
+        Paper.with_c,
+        Paper.potential,
+        Paper.logarithm,
+        Paper.counted_zero,
+        Paper.affine,
+        Paper.difference,
+        Paper.ratio,
+        Paper.outer,
+        Orders.ℱ,
+        Orders.ratio_of_values,
+        Orders.ratio_of_series,
+        Orders.factor_outside,
+        Orders.nested,
+        Orders.called,
+        Modes.H[2, 2],
+        Modes.H[2, 1],
+        Modes.H[2, 0],
+        Modes.H[2, -1],
+        Modes.H[3, -1],
+        Modes.total,
+        Vectors.n̂,
+        Vectors.P⃗,
+        Vectors.in_front,
+        Vectors.projected,
+    )
+    for q ∈ quantities, approximation ∈ (pn, mixed)
+        @inferred q(binary, approximation)
+        @test allocations(q, binary, approximation) == 0
+        @inferred q(orbit(BigFloat), approximation)
+    end
+    for q ∈ quantities
+        (q isa PNExpression && q !== Paper.ratio) || continue
+        @inferred expansion(q, binary, pn)
+        @test allocations(expansion, q, binary, pn) == 0
+    end
+
+    separated = Binary(Separated(0.6, 0.4, 0.23, 20.0))
+    @inferred Paper.r(separated, pn)
+    @inferred Paper.potential(separated, pn)
+    @test allocations(Paper.potential, separated, pn) == 0
+    @inferred Vocabulary.ν(binary)
+    @test allocations(Vocabulary.ν, binary) == 0
+end
