@@ -7,6 +7,8 @@ include("arithmetic/numbers.jl")
 public numbertype, primal
 
 include("arithmetic/PNBase.jl")
+public PNBase
+
 include("arithmetic/math_constants.jl")
 include("arithmetic/PNTerm.jl")
 include("arithmetic/PNExpansion.jl")
