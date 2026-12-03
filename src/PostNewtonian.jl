@@ -20,6 +20,7 @@ include("arithmetic/truncated_series.jl")
 public NoTerm
 
 include("arithmetic/PNExpansion.jl")
+public PNExpansion
 
 # The objects that the rest of the package passes around; nothing here is physics.
 include("core/errors.jl")
