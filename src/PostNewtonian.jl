@@ -16,8 +16,10 @@ public γₑ, ζ
 include("arithmetic/PNTerm.jl")
 public PNTerm
 
-include("arithmetic/PNExpansion.jl")
 include("arithmetic/truncated_series.jl")
+public NoTerm
+
+include("arithmetic/PNExpansion.jl")
 
 # The objects that the rest of the package passes around; nothing here is physics.
 include("core/errors.jl")
