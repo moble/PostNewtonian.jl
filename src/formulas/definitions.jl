@@ -504,6 +504,62 @@ function as_named(ex, reading::Reading)
     return nothing
 end
 
+# A call.  A power and a square root are rewritten, the orders of `terms` are put where
+# the compiler reads them, and a name in call position may be a quantity, which is then
+# called on its one argument under the approximation.
+function translated_call(f, arguments, reading::Reading)
+    again(x) = translated(x, reading)
+    if f === :^ && length(arguments) == 2
+        return translated_power(arguments..., reading)
+    elseif f === :√ && length(arguments) == 1
+        return translated_root(arguments[1], reading)
+    elseif f === :/ && all(x -> x isa Integer, arguments) && !isreference(reading.mod)
+        throw(
+            ArgumentError(
+                "the ratio `$(join(arguments, " / "))` would be rounded by Julia's " *
+                "arithmetic; a formula with such a number is written in a module made " *
+                "by `@pn_reference`",
+            ),
+        )
+    elseif f === :terms && length(arguments) > 1
+        return Expr(:call, f, again(arguments[1]), map(chosen_orders, arguments[2:end])...)
+    elseif isself(reading, f) && get(arguments, 1, nothing) === :binary
+        throw(circular(f))
+    elseif length(arguments) == 1 && !Meta.isexpr(arguments[1], (:parameters, :kw, :...))
+        callee = called_name(f, reading)
+        callee === nothing || return Expr(
+            :call,
+            called,
+            reading.kind,
+            callee,
+            again(arguments[1]),
+            reading.approximation,
+        )
+    end
+    return written_call(f, arguments, reading)
+end
+
+# A call as it is written, which is how a quantity is called in any other way, as in
+# `E(other, approximation)`.  What is called is taken as it is named, and not for its
+# value, because the name of a quantity may be bound to its value here.
+function written_call(f, arguments, reading::Reading)
+    again(x) = translated(x, reading)
+    head = as_named(f, reading)
+    head === nothing && (head = again(f))
+    return Expr(:call, head, map(again, arguments)...)
+end
+
+# What stands in call position, where it may be a quantity: a name that the module does
+# not have yet, or has as a quantity; a name with a module in front; and a member of a
+# family.  `nothing` means an ordinary function, whose call is left as it is.
+function called_name(f, reading::Reading)
+    if f isa Symbol
+        (Base.isoperator(f) || f ∈ reading.locals) && return nothing
+        isdefined(reading.mod, f) || return GlobalRef(reading.mod, f)
+    end
+    return as_named(f, reading)
+end
+
 # Whether an expression is a call of the macro `name`, with or without a module in front.
 function ismacro(ex, name::Symbol)
     Meta.isexpr(ex, :macrocall) || return false
@@ -525,4 +581,12 @@ function named(::Type{Variable}, q::PNExpression, binary, approximation)
             "not depend on any order, and `$q` is a PN expression",
         ),
     )
+end
+
+# A name in call position with one argument, as in `ℱ(aligned(binary))`: a quantity is
+# evaluated on the other binary under the same approximation, and anything else is called.
+@inline called(kind, q::PNFunction, other, approximation) = q(other, approximation)
+@inline called(kind, f::F, argument, approximation) where {F} = f(argument)
+function called(kind::Type{Variable}, q::PNExpression, other, approximation)
+    return named(kind, q, other, approximation)
 end
