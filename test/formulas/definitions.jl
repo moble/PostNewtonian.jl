@@ -168,3 +168,103 @@ end
     @test imported.y === library.y
     @test library.y(orbit()) === 3.0
 end
+
+@testitem "A name in a formula is a quantity, unless the formula makes it local" setup = [
+    ToyFormulas
+] begin
+    # Section 3.2 of the plan lists what each thing written in a formula means, and this
+    # item has one formula for each line of that table.  The state stores `M₁ = 0.6`,
+    # `M₂ = 0.4`, and `v = 0.23`, and each expected value is the same arithmetic done by
+    # hand, so the comparisons are exact.  A failure means that a name was read as
+    # something other than what the table gives, which would change the value of a formula
+    # with no error.
+    #
+    # Which bare names are quantities is settled when a definition is expanded.  A bare
+    # name that is defined below the formula is therefore not a quantity there, and the
+    # formula raises an error at its first call.  A name in call position, or with a module
+    # in front, is found when the code runs, and may be defined below.
+    using .ToyFormulas: ToyFormulas, Separated, at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, swapped
+
+    @pn_reference module Names
+    import ..ToyFormulas: ToyFormulas, Vocabulary, Vectors, Orbit, Separated
+    import ..ToyFormulas.Vocabulary: M₁, M₂, M, ν, v, x
+    import ..ToyFormulas.Vectors: λ̂
+    import PostNewtonian: swapped
+    import Base: sum, (:)
+    iscompatible(binary, approximation) = true
+
+    @variable bare = M₁ - M₂
+    @variable assigned = (ν=5; ν + 1)
+    @variable looped = sum(v * k for k ∈ 1:3) + sum(x for x ∈ 1:3)
+    @variable closed = (twice(M) = 2M; twice(3))
+    @pn_expression index[ν] = ν + 1
+    @variable with_module = Vocabulary.M₂ + ToyFormulas.Vocabulary.M₁
+    @variable the_binary = binary.state.v
+    @variable the_approximation = coordinates(approximation) isa Harmonic ? 1 : 2
+    @variable component = λ̂.y + Vectors.n̂.x + (2λ̂).y
+    @variable elsewhere = M₁(swapped(binary))
+    @pn_expression as_function = M₁(binary, approximation) + M₂(binary)
+    @pn_expression larger = M₁ < M₂ ? larger(swapped(binary)) : M₁ + 0
+    @pn_expression smaller = M₁ + 0
+    @pn_expression smaller(binary::Binary{<:Separated}) = smaller(swapped(orbit(binary)))
+    orbit(binary) = Binary(Orbit(binary.state.M₁, binary.state.M₂, binary.state.v))
+
+    # Names that a formula binds in other ways, and a call that has a block.
+    @variable field = (ν=1,).ν + ν
+    @variable default = (root(x=4) = x^(1 / 2); root())
+    @variable block = sum(
+        each(1:3) do k
+            k * ν
+        end,
+    )
+    each(f, range) = Base.map(f, range)
+
+    # A quantity that is named with a module or with an index, called on another binary.
+    @pn_expression module_call = Vocabulary.M₁(swapped(binary), approximation) + 0
+    @pn_expression member_call = lower[2](swapped(binary), approximation) + 1
+
+    @pn_expression called_above = below(swapped(binary)) + 1
+    @pn_expression module_above = Names.below + 1
+    @pn_expression member_above = lower[2] + 1
+    @pn_expression bare_above = below + 1
+    @pn_expression below = M₁
+    @pn_expression lower[n] = n
+    end
+
+    binary, pn = orbit(), at(1)
+    value(q) = q(binary, pn)
+
+    @test value(Names.bare) === 0.6 - 0.4
+    @test value(Names.assigned) === 6.0
+    @test value(Names.looped) === (0.23 * 1 + 0.23 * 2 + 0.23 * 3) + 6
+    @test value(Names.closed) === 6.0
+    @test value(Names.index[3]) === 4.0
+    @test value(Names.with_module) === 0.4 + 0.6
+    @test value(Names.the_binary) === 0.23
+    @test value(Names.the_approximation) === 1.0
+    @test Names.the_approximation(binary, at(1; coordinates=ADM())) === 2.0
+    @test value(Names.component) === 4.0
+    @test value(Names.elsewhere) === 0.4
+    @test value(Names.as_function) === 0.6 + 0.4
+
+    # The field of a named tuple hides nothing, so the `ν` outside it is the quantity.  A
+    # default value binds its name, so the root is that of 4, and not the declared root of
+    # the quantity `x`.  A call with a block stays a call of the function that is written.
+    ν = 0.6 * 0.4
+    @test value(Names.field) === 1 + ν
+    @test value(Names.default) === 2.0
+    @test value(Names.block) === ν + 2ν + 3ν
+    @test value(Names.module_call) === 0.4
+    @test value(Names.member_call) === 3.0
+
+    # A formula may call its own quantity on another binary, whether the quantity is being
+    # declared by that definition or exists already.
+    @test Names.larger(swapped(binary), pn) === 0.6
+    @test Names.smaller(Binary(Separated(0.6, 0.4, 0.23, 20.0)), pn) === 0.4
+
+    @test value(Names.called_above) === 0.4 + 1
+    @test value(Names.module_above) === 0.6 + 1
+    @test value(Names.member_above) === 3.0
+    @test_throws MethodError value(Names.bare_above)
+end
