@@ -268,3 +268,109 @@ end
     @test value(Names.member_above) === 3.0
     @test_throws MethodError value(Names.bare_above)
 end
+
+@testitem "A power that is a ratio is a whole power of a root" setup = [ToyFormulas] begin
+    # `x^(3 / 2)` is the cube of the square root of `x`.  For a quantity that declares its
+    # square root, as `x` declares `v`, the root is that quantity, so that no root is
+    # computed and the term has the power of the declared root.  For one without a declared
+    # root, the root is computed.  A power with the denominator 3 is a power of the cube
+    # root, as Kidder (1995) writes `(mω)^(2/3)` for a quantity of the power 3.
+    #
+    # An exponent that divides by 2 and has an index in it, as in `x^(ℓ/2 - 1)`, is
+    # multiplied through as it would be by hand, so it is the power `ℓ - 2` of the declared
+    # root.  That is done only for a bare name of a quantity with a declared root.  Any
+    # other base is left to the arithmetic, which takes a root only where the exponent is
+    # not whole, so `v^(ℓ/2)` is `v^2` for `ℓ = 4` and an error for `ℓ = 3`.
+    #
+    # The declared root is compared exactly with powers of `v`, and a computed root to a
+    # few rounding errors.  The position of each coefficient in its series shows the power
+    # of `1/c` that the term was given.  The rule for an exponent is also checked on the
+    # expressions themselves, so that each shape of exponent is seen to be read rightly.
+    using .ToyFormulas: at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm
+    using PostNewtonian: divisor, multiplied
+
+    @pn_reference module Powers
+    import ..ToyFormulas: Vocabulary
+    import ..ToyFormulas.Vocabulary: ν, v, x
+    iscompatible(binary, approximation) = true
+    @variable outside = x^(3 / 2) + √x + x^(-1 / 2)
+    @pn_expression inside = @pn_expansion(x^(3 / 2) + √x)
+    @pn_expression with_module = @pn_expansion(1 + Vocabulary.x^(3 / 2))
+    @variable of_a_field = √(binary.state.v)
+    @variable computed = ν^(3 / 2)
+    @variable mω::PNExpansionVariable{3} = v^3
+    @pn_expression cube_root = @pn_expansion(1 + (mω)^(2 / 3) + mω^(1 / 3))
+    @pn_expression general[ℓ] = @pn_expansion(1 + x^(ℓ / 2 - 1))
+    @pn_expression shifted[ℓ] = @pn_expansion(1 + x^((ℓ - 1) / 2))
+    @pn_expression undeclared[ℓ] = @pn_expansion(1 + v^(ℓ / 2))
+    @pn_expression qualified[ℓ] = @pn_expansion(1 + Vocabulary.x^(ℓ / 2 - 1))
+    @pn_expression odd = @pn_expansion(1 + √v)
+    end
+
+    binary, pn = orbit(), at(2)
+    ν, v = 0.6 * 0.4, 0.23
+
+    @test Powers.outside(binary) === v^3 + v + 1 / v
+    @test expansion(Powers.inside, binary, pn).coefficients === (NoTerm(), v, NoTerm(), v^3)
+
+    # A quantity that is named with its module has its declared root as well, which is
+    # found when the code runs, and what is not a quantity has the root of its value.
+    @test expansion(Powers.with_module, binary, pn).coefficients ===
+        (1.0, NoTerm(), NoTerm(), v^3)
+    @test Powers.of_a_field(binary) === sqrt(v)
+    @test Powers.computed(binary) ≈ sqrt(ν)^3 rtol = 4eps()
+
+    cube_root = expansion(Powers.cube_root, binary, pn).coefficients
+    @test cube_root[1] === 1.0
+    @test cube_root[2] ≈ v rtol = 4eps()
+    @test cube_root[3] ≈ v^2 rtol = 4eps()
+    @test length(cube_root) == 3
+
+    # `x^(ℓ/2 - 1)` is `v^(ℓ - 2)`: `v^2` for `ℓ = 4`, with the power 2, and `v^3` for
+    # `ℓ = 5`, with the power 3.  `x^((ℓ - 1)/2)` is `v^(ℓ - 1)`.  No root is computed, so
+    # the comparisons are exact, and the index is in the type, so each call is inferred.
+    fourth = @inferred expansion(Powers.general[4], binary, pn)
+    fifth = @inferred expansion(Powers.general[5], binary, pn)
+    shifted = @inferred expansion(Powers.shifted[4], binary, pn)
+    @test fourth.coefficients === (1.0, NoTerm(), v^2)
+    @test fifth.coefficients === (1.0, NoTerm(), NoTerm(), v^3)
+    @test shifted.coefficients === (1.0, NoTerm(), NoTerm(), v^3)
+
+    # `v` has no declared root, so `v^(ℓ/2)` is left to the arithmetic: `v^2` for `ℓ = 4`,
+    # and for `ℓ = 3` an error, because `v^(3/2)` is not a term of a series in `1/c`.  A
+    # name with its module is left to the arithmetic as well, which computes one root for
+    # `ℓ = 5` and puts the term at the same power.
+    undeclared = @inferred expansion(Powers.undeclared[4], binary, pn)
+    @test undeclared.coefficients === (1.0, NoTerm(), v^2)
+    @test_throws "square root of a term in 1/c^1" Powers.undeclared[3](binary, pn)
+    @test expansion(Powers.qualified[4], binary, pn).coefficients === (1.0, NoTerm(), v^2)
+    qualified = @inferred expansion(Powers.qualified[5], binary, pn)
+    @test qualified.coefficients[4] ≈ v^3 rtol = 4eps()
+    @test length(qualified.coefficients) == 4
+
+    # The rule on the expressions: the number that an exponent divides by, and the
+    # exponent times that number.  A sum divides by a number if each of its terms that is
+    # divided is divided by that number.
+    for (exponent, doubled) ∈ (
+        (:(ℓ / 2 - 1), :(ℓ - 2)),
+        (:((ℓ - 1) / 2), :(ℓ - 1)),
+        (:(ℓ / 2), :ℓ),
+        (:(-ℓ / 2), :(-ℓ)),
+        (:(-(ℓ / 2)), :(-ℓ)),
+        (:(1 / 2 - ℓ), :(1 - 2 * ℓ)),
+        (:(ℓ * m / 2), :(ℓ * m)),
+        (:(ℓ / 2 + m / 2 - 3), :(ℓ + m - 6)),
+        (:(ℓ / 2 - (m - 1)), :(ℓ - (2 * m - 2))),
+    )
+        @test divisor(exponent) == 2
+        @test multiplied(exponent, 2) == doubled
+    end
+    @test divisor(:(ℓ / 3 - 1)) == 3
+    for exponent ∈ (:(ℓ / 2 + m / 3), :(ℓ / 2 * m), :(ℓ - 1), :(2ℓ), :(ℓ / n), :ℓ, 2)
+        @test divisor(exponent) === nothing
+    end
+
+    # A term of an odd power has no square root that is a term of a series in `1/c`.
+    @test_throws ArgumentError Powers.odd(binary, pn)
+end
