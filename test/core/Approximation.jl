@@ -190,3 +190,44 @@ end
     @test chosen.replacements === (1 => 2.5, 2 => -239)
     @test isbits(chosen)
 end
+
+@testitem "An approximation can be read part by part, and set to one order" setup = [
+    Approximations
+] begin
+    # The machinery reads an approximation through functions, so that an approximation
+    # from outside the package can supply the same parts, and it sets one to a single order
+    # with `atorder` when it enters an expansion.  This item checks that `incomplete` and
+    # `replacements` return what was given, and that `atorder` changes the orders and
+    # nothing else: every name that had an order of its own has been dropped, so every
+    # quantity is then truncated at the one order.  The comparisons are exact.  The last
+    # two tests show that the result has a concrete type that the compiler can infer, when
+    # the order is taken from the approximation itself, as the machinery takes it; a failure
+    # there would make every formula with an expansion slow.
+    using PostNewtonian: incomplete, replacements, atorder, orders, order, coordinates
+    using PostNewtonian: spin_variables
+
+    given = approximation_with(
+        (default=3, waveform=7//2);
+        coordinates=ADM(),
+        spin_variables=CanonicalNewtonWigner(),
+        incomplete=TruncateIncomplete(),
+        replacements=(1 => 2.5,),
+    )
+    @test incomplete(given) === TruncateIncomplete()
+    @test replacements(given) === (1 => 2.5,)
+    @test incomplete(approximation_with((default=4,))) === KeepIncomplete()
+    @test replacements(approximation_with((default=4,))) === ()
+
+    set = atorder(given, Val(2//1))
+    @test orders(set) === (default=2//1,)
+    @test order(set, :waveform) === 2//1
+    @test coordinates(set) === ADM()
+    @test spin_variables(set) === CanonicalNewtonWigner()
+    @test incomplete(set) === TruncateIncomplete()
+    @test replacements(set) === (1 => 2.5,)
+    @test orders(atorder(given, Val(1//0))) === (default=1//0,)
+
+    at_its_own(approximation) = atorder(approximation, Val(order(approximation, :waveform)))
+    @test (@inferred at_its_own(given)) === atorder(given, Val(7//2))
+    @test isconcretetype(typeof(set))
+end
