@@ -79,7 +79,14 @@ power that is present in its operands.  When the value of the formula is used, t
 is the sum of the truncated series, and when called with [`expansion`](@ref), it is the
 series itself.
 """
-macro pn_expansion end
+macro pn_expansion(series)
+    return throw(
+        ArgumentError(
+            "`@pn_expansion` marks a series inside the formula of `@pn_expression`, " *
+            "and has no meaning anywhere else",
+        ),
+    )
+end
 
 """
     @decimals definition
@@ -653,6 +660,36 @@ function ismacro(ex, name::Symbol)
     called isa GlobalRef && (called = called.name)
     isqualified(called) && (called = called.args[2].value)
     return called === name
+end
+
+# An expansion: each quantity that is named inside is counted, and the series is truncated
+# and then summed or kept, as the caller of the formula asked.
+function translated_expansion(ex::Expr, reading::Reading)
+    reading.kind === Variable && throw(
+        ArgumentError(
+            "the formula of a variable cannot have an `@pn_expansion`, because its " *
+            "value does not depend on where a series is truncated; define a PN expression",
+        ),
+    )
+    reading.inside && throw(ArgumentError("an `@pn_expansion` cannot stand inside another"))
+    length(ex.args) == 3 ||
+        throw(ArgumentError("`@pn_expansion` takes one series; got `$ex`"))
+    context = gensym(:context)
+    inside = Reading(
+        reading.mod,
+        reading.kind,
+        reading.name,
+        reading.self,
+        reading.locals,
+        context,
+        nothing,
+        true,
+        Set{Symbol}(),
+    )
+    series = translated(ex.args[3], inside)
+    counted = Expr(:block, :($reduced($(reading.reducer), $series, $context)))
+    made = :($context = $Expanding($(reading.self), binary, approximation))
+    return Expr(:let, made, Expr(:let, bindings(inside), counted))
 end
 
 # What a name with a module in front, or a member of a family, stands for in a formula: the
