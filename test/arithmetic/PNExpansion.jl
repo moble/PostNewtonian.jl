@@ -249,6 +249,84 @@ end
     @test_throws MethodError (1 + v) / (n + v * λ)
 end
 
+@testitem "The value of a series has the same type at every order" setup = [
+    SeriesFormulas, Allocations
+] begin
+    # A term that is dropped must not take its type with it.  The modes of the waveform
+    # have their first imaginary terms at 2.5PN, and a vector such as a precession rate has
+    # its first term above the lowest order, so without this rule a mode would be real at
+    # low orders and complex at high ones, and a vector would be the number zero where it
+    # has no term.  Code that is written for one order would then fail at another.
+    #
+    # Each formula below has a term whose type differs from that of its leading term: a
+    # complex term, a vector, a dual number, or a `BigFloat`.  Each is evaluated at six
+    # orders, of which the lowest drop that term.  The type of the sum must be the same at
+    # every order, and it is compared with `===`, so any dependence on the order fails.
+    # The formulas cover the sum of terms, the three products, the ratio, the reciprocal,
+    # a power, and a number or a vector beside a series.  Where no term is left, the sum
+    # must be the zero of that type, which is compared exactly.
+    using PostNewtonian: PNExpansion, PNTerm
+    using ForwardDiff: Dual
+    using StaticArrays: SVector
+
+    # These are constants so that the formulas below, which name them, can be inferred.
+    const n = SVector(0.6, 0.0, 0.8)
+    const λ = SVector(0.0, 1.0, 0.0)
+    const ẑ = SVector(0, 0, 1)
+    const d = Dual(0.3, 1.0)
+    D = typeof(d)
+    V = SVector{3,Float64}
+
+    formulas = (
+        (v -> 1 + v + im * v^5, ComplexF64),
+        (v -> (1 + v) * (1 + im * v^5), ComplexF64),
+        (v -> (1 + v) / (1 + im * v^5), ComplexF64),
+        (v -> inv(1 + im * v^5), ComplexF64),
+        (v -> (1 + v + im * v^5)^2, ComplexF64),
+        (v -> im * v^5 * (1 + v), ComplexF64),
+        (v -> (2 + 3im) * (v + v^2), ComplexF64),
+        (v -> (v + v^2) / (2 + 3im), ComplexF64),
+        (v -> v * n + v^2 * (n × λ), V),
+        (v -> (v + v^2) * n, V),
+        (v -> (v * n) × (λ + v * n), V),
+        (v -> (v * n) / (1 + v), V),
+        (v -> ẑ + v * n, V),
+        (v -> ẑ × (v * n + v^2 * λ), V),
+        (v -> (v * n) ⋅ (v * λ + v^2 * n), Float64),
+        (v -> ẑ ⋅ (v * n + v^2 * λ), Float64),
+        (v -> 1 + v + d * v^5, D),
+        (v -> (1 + v) * (1 + d * v^5), D),
+        (v -> 1 + v + big"0.5" * v^5, BigFloat),
+    )
+
+    for (formula, type) ∈ formulas, O ∈ ORDERS
+        v = PNTerm{O,1}(0.3)
+        series = @inferred formula(v)
+        @test series isa PNExpansion{O,type}
+        @test typeof(@inferred sum(series)) === type
+        type === BigFloat || @test allocations(sum ∘ formula, v) == 0
+    end
+
+    # At the lowest order each of these has no term left, and its sum is the zero of its
+    # type: a vector for a vector, and a complex zero for a complex series.
+    v = PNTerm{0//1,1}(0.3)
+    @test sum(v * n + v^2 * (n × λ)) === SVector(0.0, 0.0, 0.0)
+    @test sum((v * n) × (λ + v * n)) === SVector(0.0, 0.0, 0.0)
+    @test sum((v * n) ⋅ (v * λ + v^2 * n)) === 0.0
+    @test sum(im * v^5 * (1 + v)) === 0.0 + 0.0im
+    @test sum(d * v^5 * (1 + v)) === zero(D)
+
+    # Where a term is left, the sum is that term in the type of the whole series.
+    @test sum(1 + v + im * v^5) === 1.0 + 0.0im
+    @test sum(ẑ + v * n) === SVector(0.0, 0.0, 1.0)
+    @test sum(1 + v + d * v^5) === Dual(1.0, 0.0)
+
+    # A series in a `Float32` keeps that type through whole numbers and `im`.
+    w = PNTerm{0//1,1}(0.3f0)
+    @test sum(1 + w + im * w^5) === 1.0f0 + 0.0f0im
+    @test sum(2 * (w + w^2)) === 0.0f0
+end
+
 @testitem "A dual number passes through a series with its derivative" setup = [
     SeriesFormulas
 ] begin
