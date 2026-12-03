@@ -458,3 +458,15 @@ function Base.show(io::IO, q::PNFunction)
 end
 Base.show(io::IO, ::MIME"text/plain", q::PNFunction) = show(io, q)
 Base.print(io::IO, q::PNFunction) = show(io, q)
+
+# A quantity declares its square root with a method, as in `√(::typeof(x)) = v`.  Its root
+# is then the declared quantity, counted as that one is.  Without a declaration, it is the
+# root of the value.
+PNBase.:√(::PNFunction) = nothing
+@inline function square_root(q::PNFunction, binary, approximation)
+    return square_root(PNBase.:√(q), q, binary, approximation)
+end
+@inline square_root(::Nothing, q, binary, approximation) =
+    PNBase.:√(q(binary, approximation))
+@inline square_root(declared::PNFunction, q, binary, approximation) =
+    declared(binary, approximation)
