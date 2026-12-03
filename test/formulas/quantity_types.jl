@@ -469,3 +469,60 @@ end
         @test_throws "has a value but does not have a series" f(a)
     end
 end
+
+@testitem "A member of a family is the quantity with those indices" setup = [ToyFormulas] begin
+    # `H[2, 2]` is a quantity whose type has the indices as parameters, so a formula written
+    # for particular indices takes precedence over the one written with general indices.
+    # The module `Modes` prints two modes, gives one as a plain number, and gives every
+    # other by a rule: a mode with negative `m` is `(-1)^ℓ` times the conjugate of the mode
+    # with positive `m`, and the rest are zero.  Each value is compared with its formula
+    # evaluated by hand, to a few rounding errors.  So is the conjugate relation, because
+    # the rule multiplies the factor in front into each term of the series that it names.
+    #
+    # The family names the order `waveform`, for every member.  Under an approximation
+    # whose default order is 1PN and whose waveform order is 1.5PN, each mode must keep its
+    # 1.5PN term, and the sum `total`, which names the default order, must drop it.
+    using .ToyFormulas: Modes, at, orbit
+    using .Modes: H
+    using PostNewtonian: expansion, order, PNExpression, Family, NoTerm
+
+    binary = orbit()
+    ν, δ, v = 0.6 * 0.4, 0.6 - 0.4, 0.23
+    x = v^2
+    pn = at(3)
+    close(a, b) = isapprox(a, b; rtol=8eps())
+
+    H22 = 1 + x * (-107 / 42 + 55 / 42 * ν) + 2π * v^3
+    H21 = im / 3 * δ * (v + v^3 * (-17 / 28 + 5ν / 7))
+    @test close(H[2, 2](binary, pn), H22)
+    @test close(H[2, 1](binary, pn), H21)
+    @test close(H[2, 0](binary, pn), -5 / (14 * sqrt(6)))
+    @test close(H[2, -1](binary, pn), conj(H21))
+    @test H[2, -2](binary, pn) === H[2, 2](binary, pn)
+    @test H[3, -1](binary, pn) === -conj(H[3, 1](binary, pn))
+    @test H[3, 1](binary, pn) === 0.0
+    @test H[4, 0](binary, pn) === 0.0
+
+    # The rule keeps the series of the mode that it names, with its powers.
+    @test expansion(H[2, -1], binary, pn).coefficients[[2, 4]] ==
+        conj.(expansion(H[2, 1], binary, pn).coefficients[[2, 4]])
+
+    # What a member and a family are.
+    @test H isa Family
+    @test H[2, 2] isa eltype(H){2,2}
+    @test eltype(H) <: PNExpression
+    @test H[2, 2] === Modes.Eq_2
+    @test H[Int8(2), 0x01] === H[2, 1]
+    @test string(H[2, -1]) == "H[2, -1]" && string(H) == "H"
+    @test_throws "a member of `H` has 2 indices; got 3" H[2, 2, 0]
+    @test_throws "a member of `H` has 2 indices; got 1" H[2]
+
+    # A declaration for `eltype(H)` holds for every member.
+    waveform = at((default=1, waveform=3//2))
+    @test order(waveform, H[5, -3]) === 3//2
+    @test close(H[2, 2](binary, waveform), H22)
+    @test close(H[2, 2](binary, at(1)), H22 - 2π * v^3)
+    total = expansion(Modes.total, binary, waveform)
+    @test length(total.coefficients) == 3
+    @test close(sum(total), H22 - 2π * v^3 - 5 / (14 * sqrt(6)))
+end
