@@ -130,3 +130,40 @@ end
         here, page("Outer\niscompatible(binary, approximation) = true\nmodule Inner\nend")
     )
 end
+
+@testitem "What does not belong in a reference module is an error" begin
+    # `@pn_reference` reads every statement of its module before any of them is evaluated.
+    # A decimal literal anywhere in it is an error, in a formula or out of one, unless
+    # `@decimals` allows it.  So is a test item, because the test runner does not look
+    # inside the module and the item would never run.  So is a `using`, bare or with names,
+    # because a definition under a name that it brought in would not give that quantity a
+    # formula; `import` is the one way in.  The message for a decimal has to give the place
+    # of the decimal, and the item reads the line from it.  Nothing is evaluated here
+    # except the last module, whose decimal is inside a module of its own and is found when
+    # that module is made.
+    using PostNewtonian: PostNewtonian, @pn_reference
+
+    page(text) = Meta.parse("@pn_reference module Page\n$text\nend")
+    refused = [
+        "const half = 0.5" => "the decimal literal `0.5`",
+        "f() = (1, 2.0)" => "the decimal literal `2.0`",
+        "iscompatible(binary, approximation) = true\n\nconst late = 1.5" => "none:4",
+        "@testitem \"inside\" begin\nend" => "the test item \"inside\" is inside",
+        "f() = @testsnippet Inside begin\nend" => "is inside a reference module",
+        "using ..Vocabulary" => "`using ..Vocabulary` is inside a reference module",
+        "using ..Vocabulary: x" => "is brought in with `import`",
+        "begin\nusing LinearAlgebra: dot\nend" => "`using LinearAlgebra: dot` is inside",
+    ]
+    for (text, message) ∈ refused
+        @test_throws message macroexpand(@__MODULE__, page(text))
+    end
+    @test_throws "applies to a module" macroexpand(@__MODULE__, :(@pn_reference f(x) = 1))
+    @test macroexpand(@__MODULE__, page("@decimals const half = 0.5")) isa Expr
+    @test macroexpand(@__MODULE__, page("import LinearAlgebra: dot")) isa Expr
+    @test macroexpand(@__MODULE__, page("f() = :(using LinearAlgebra)")) isa Expr
+
+    nested = page(
+        "iscompatible(binary, approximation) = true\nmodule Inside\nf() = 0.25\nend"
+    )
+    @test_throws "the decimal literal `0.25`" Core.eval(@__MODULE__, nested)
+end
