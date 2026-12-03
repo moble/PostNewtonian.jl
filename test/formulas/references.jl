@@ -167,3 +167,37 @@ end
     )
     @test_throws "the decimal literal `0.25`" Core.eval(@__MODULE__, nested)
 end
+
+@testitem "A reference module that exists is evaluated into" setup = [ToyFormulas] begin
+    # When a file is edited, Revise evaluates the changed text again.  A module made by
+    # `@pn_reference` is one statement to it, so the whole module arrives again while the
+    # module exists.  The statements are then evaluated in the module that exists, which
+    # stays the same object, so that whatever imported a quantity from it still has the
+    # quantity.  This item makes a module, makes it again with one formula changed and one
+    # added, and checks that the module and the quantity are the same objects and that the
+    # values are the new ones.  The comparisons are exact.
+    using .ToyFormulas: at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference
+
+    @pn_reference module Edited
+    iscompatible(binary, approximation) = true
+    @pn_expression first = 1
+    @pn_expression modes[1] = 1
+    end
+    binary, pn = orbit(), at(1)
+    before = (Edited, Edited.first, Edited.modes, typeof(Edited.first))
+    @test Edited.first(binary, pn) === 1.0
+
+    @pn_reference module Edited
+    iscompatible(binary, approximation) = true
+    @pn_expression first = 2
+    @pn_expression modes[1] = 3
+    @pn_expression second = 1 + first
+    const third = 1 / 3
+    end
+    @test (Edited, Edited.first, Edited.modes, typeof(Edited.first)) === before
+    @test Edited.first(binary, pn) === 2.0
+    @test Edited.modes[1](binary, pn) === 3.0
+    @test Edited.second(binary, pn) === 3.0
+    @test Edited.third === 1//3
+end
