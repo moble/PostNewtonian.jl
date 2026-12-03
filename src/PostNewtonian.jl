@@ -10,6 +10,8 @@ include("arithmetic/PNBase.jl")
 public PNBase
 
 include("arithmetic/math_constants.jl")
+public γₑ, ζ
+
 include("arithmetic/PNTerm.jl")
 include("arithmetic/PNExpansion.jl")
 include("arithmetic/truncated_series.jl")
