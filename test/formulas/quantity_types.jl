@@ -618,3 +618,58 @@ end
         end
     end
 end
+
+@testitem "A formula gives the same number in every number type, and rounds nothing" setup = [
+    ToyFormulas, SymbolicNumbers
+] begin
+    # A formula is typed once and evaluated in whatever number type the binary has.  This
+    # item evaluates the flux and the energy of `Paper` in `Float32`, `Float64`, and
+    # `BigFloat`, and on the symbolic number of the tests, which records the arithmetic
+    # done on it and combines with nothing but whole numbers and irrational constants.  A
+    # formula that succeeds on it has therefore brought in no float of its own, and the
+    # recorded arithmetic, carried out in `BigFloat`, has to agree with the `BigFloat`
+    # result to 70 digits.  The floats have to agree with it to a few of their own rounding
+    # errors, so a constant that was rounded to `Float64` on the way would show in the
+    # `BigFloat` comparison at the sixteenth digit.
+    #
+    # The recorded arithmetic is also read: `x^(3/2)` has to be the cube of `v`, the square
+    # root that `x` declares, so no square root appears in it.
+    using .ToyFormulas: Orbit, Paper, at, orbit
+    using .SymbolicNumbers: Symbolic, value
+
+    pn = at(3; replacements=(Paper.a₆ => -239,))
+    symbols = Binary(Orbit(Symbolic(:M₁), Symbolic(:M₂), Symbolic(:v)))
+    numbers = (M₁=big"0.6", M₂=big"0.4", v=big"0.23")
+
+    setprecision(BigFloat, 256) do
+        for q ∈ (Paper.ℱ, Paper.E)
+            exact = q(orbit(BigFloat), pn)
+            recorded = q(symbols, pn)
+            @test recorded isa Symbolic
+            @test value(recorded, BigFloat, numbers) ≈ exact rtol = 1e-70
+            @test q(orbit(Float64), pn) ≈ exact rtol = 16eps(Float64)
+            @test q(orbit(Float32), pn) ≈ exact rtol = 16eps(Float32)
+            @test q(orbit(Float32), pn) isa Float32
+        end
+    end
+
+    @test !occursin("sqrt", string(Paper.ℱ(symbols, pn).expression))
+end
+
+@testitem "A dual number passes through a formula with its derivative" setup = [ToyFormulas] begin
+    # The rates of a scheme are derivatives of formulas, taken by automatic
+    # differentiation, so a dual number has to pass through the machinery as any number
+    # does.  The flux of `Paper` is `(32/5) ν² v¹⁰ (1 + a v² + 4π v³)`, whose derivative
+    # by `v` is written out by hand here.  The two agree to a few rounding errors; a
+    # derivative lost anywhere in the machinery would give zero or a wrong power.
+    using .ToyFormulas: Orbit, Paper, at
+    using ForwardDiff: derivative
+
+    ν = 0.6 * 0.4
+    a = -1247 / 336 - 35 / 12 * ν
+    flux(v) = Paper.ℱ(Binary(Orbit(oftype(v, 0.6), oftype(v, 0.4), v)), at(3//2))
+    by_hand(v) = 32 / 5 * ν^2 * (10v^9 + 12a * v^11 + 13 * 4π * v^12)
+
+    @test derivative(flux, 0.23) ≈ by_hand(0.23) rtol = 16eps()
+    @test derivative(flux, 0.4) ≈ by_hand(0.4) rtol = 16eps()
+end
