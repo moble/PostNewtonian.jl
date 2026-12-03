@@ -342,3 +342,65 @@ end
     @test Paper.counted_zero(binary, at(1)) === 0.0
     @test expansion(Paper.counted_zero, binary, at(1)).coefficients === (0.0,)
 end
+
+@testitem "A series is truncated at the order that it names, or at the outer order" setup = [
+    ToyFormulas
+] begin
+    # A quantity names the order at which its series are truncated, and a series that is
+    # formed inside another is truncated at the order of the outer one.  The module
+    # `Orders` has a flux `1 + x + x² + x³` that names the order `flux`, and an energy
+    # `1 + 2x + 3x² + 4x³` that names `energy`.  Under an approximation whose orders are
+    # 1PN by default, 3PN for the flux, and 2PN for the energy, this item checks each place
+    # where one of them can be named.  The expected numbers are polynomials evaluated by
+    # hand at `x = 1/4`, where every term is exact in binary, so most comparisons are
+    # exact; a series truncated at the wrong order differs in its first or second digit.
+    #
+    # The last part sets `TruncateIncomplete`, under which the energy stops at the order 1
+    # that it declares complete, wherever it is named.
+    using .ToyFormulas: Orbit, Orders, at
+    using PostNewtonian: expansion, NoTerm
+
+    binary = Binary(Orbit(0.6, 0.4, 0.5))
+    x = 0.25
+    F(n) = sum(x^k for k ∈ 0:n)
+    E(n) = sum((k + 1) * x^k for k ∈ 0:n)
+    mixed = at((default=1, flux=3, energy=2))
+
+    # By itself, each is truncated at its own order.
+    @test Orders.ℱ(binary, mixed) === F(3)
+    @test Orders.E(binary, mixed) === E(2)
+
+    # Outside an expansion, each keeps its own order: a ratio of values.
+    @test Orders.ratio_of_values(binary, mixed) === F(3) / E(2)
+    @test Orders.factor_outside(binary, mixed) === E(2) * F(1)
+
+    # Inside an expansion, both have the order of that expansion, which is the default: the
+    # ratio `(1 + x) / (1 + 2x)` is `1 - x` through 1PN.
+    @test expansion(Orders.ratio_of_series, binary, mixed).coefficients ===
+        (1.0, NoTerm(), -x)
+
+    # An expression named inside an expansion is evaluated at the outer order throughout,
+    # including what stands outside its own expansion.
+    @test expansion(Orders.nested, binary, mixed).coefficients ===
+        (E(1), NoTerm(), E(1) * x)
+
+    # Called as a function with the approximation of the formula, a quantity has the order
+    # that it names under that approximation.
+    @test Orders.called(binary, mixed) === x * E(2) + F(1)
+
+    # A PN expression that replaces another stands in place of its formula, so its series
+    # are truncated at the order of the one that it replaces.  The energy in place of the
+    # flux has the flux's order 3, and the series of the flux is then that series.
+    replaced = at((default=1, flux=3, energy=2); replacements=(Orders.ℱ => Orders.E,))
+    @test Orders.ℱ(binary, replaced) === E(3)
+    @test expansion(Orders.ℱ, binary, replaced) === expansion(Orders.E, binary, at(3))
+
+    # Under `TruncateIncomplete`, the energy stops at 1PN, and the flux, which declares no
+    # complete order, does not stop.  `(1 + x + x² + x³) / (1 + 2x)` is `1 - x + 3x² - 5x³`.
+    complete = at(3; incomplete=TruncateIncomplete())
+    @test Orders.E(binary, complete) === E(1)
+    @test Orders.ℱ(binary, complete) === F(3)
+    @test expansion(Orders.ratio_of_series, binary, complete).coefficients ===
+        (1.0, NoTerm(), -x, NoTerm(), 3x^2, NoTerm(), -5x^3)
+    @test Orders.E(binary, at(1//2; incomplete=TruncateIncomplete())) === E(0)
+end
