@@ -404,3 +404,68 @@ end
         (1.0, NoTerm(), -x, NoTerm(), 3x^2, NoTerm(), -5x^3)
     @test Orders.E(binary, at(1//2; incomplete=TruncateIncomplete())) === E(0)
 end
+
+@testitem "The series of an expression sums to its value, where it has a series" setup = [
+    ToyFormulas
+] begin
+    # `expansion(q, binary, approximation)` is the series whose sum is the value.  It exists
+    # where the formula is linear in its expansions: a factor times an expansion, a sum of
+    # such products, or one of these plus a number, which joins the term of the power 0.
+    # For anything else, such as one over an expansion, the value exists and the series
+    # does not, and the error has to state that.  The sums are compared with the values to a
+    # few rounding errors, because the factor is multiplied into each term before the sum
+    # and into the sum after it.  The coefficients of the two expressions that mix numbers
+    # and expansions are compared exactly with the same operations done by hand.
+    using .ToyFormulas: Separated, Paper, at, orbit
+    using PostNewtonian: expansion, NoTerm, PNExpansion, LinearSeries, PNTerm
+    using LinearAlgebra: ⋅, ×
+    using StaticArrays: SVector
+
+    binary = orbit()
+    x = 0.23^2
+    pn = at(3; replacements=(Paper.a₆ => -239,))
+
+    for q ∈ (Paper.ℱ, Paper.E, Paper.r, Paper.affine, Paper.difference, Paper.outer)
+        series = expansion(q, binary, pn)
+        @test series isa PNExpansion{3//1,Float64}
+        @test sum(series) ≈ q(binary, pn) rtol = 8eps()
+    end
+
+    @test expansion(Paper.affine, binary, pn).coefficients === (5.0, NoTerm(), 2x)
+    @test expansion(Paper.difference, binary, pn).coefficients ===
+        (1.0, NoTerm(), x - 2x / 4, NoTerm(), -2x^2 / 4)
+
+    # A plain value is the series of one term: a stored quantity, and a formula without an
+    # expansion.
+    separated = Binary(Separated(0.6, 0.4, 0.23, 20.0))
+    @test expansion(Paper.r, separated, pn).coefficients === (20.0,)
+    @test expansion(Paper.nothing_here, binary, pn).coefficients === (0.0,)
+
+    # One over an expansion has a value but does not have a series.
+    @test Paper.ratio(binary, pn) ≈ 1 / (1 + x) rtol = 8eps()
+    @test_throws "has a value but does not have a series" expansion(Paper.ratio, binary, pn)
+
+    # The operations that keep a series, on the series itself.
+    a = LinearSeries(1 + PNTerm{2//1,2}(0.5))
+    n̂, λ̂ = SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0)
+    @test (-a).series.coefficients === (-1.0, NoTerm(), -0.5)
+    @test (+a) === a
+    @test conj(LinearSeries(im * a.series)).series.coefficients ===
+        (conj(1.0im), NoTerm(), conj(0.5im))
+    @test (a + a - a / 2 + 1 - 2 * a).series.coefficients === (0.5, NoTerm(), -0.25)
+    @test (2 - a).series.coefficients === (1.0, NoTerm(), -0.5)
+    @test (a * n̂).series.coefficients === (n̂, NoTerm(), 0.5n̂)
+    @test ((n̂ * a) ⋅ n̂).series.coefficients === (1.0, NoTerm(), 0.5)
+    @test (λ̂ × (a * n̂)).series.coefficients === (λ̂ × n̂, NoTerm(), 0.5(λ̂ × n̂))
+
+    # Every other operation is refused with the same message.
+    for refused ∈ (() -> a * a, () -> 1 / a, () -> a / a, () -> a^2, () -> inv(a))
+        @test_throws "has a value but does not have a series" refused()
+    end
+    for product ∈ (⋅, ×)
+        @test_throws "has a value but does not have a series" product(a * n̂, a * λ̂)
+    end
+    for f ∈ (sqrt, cbrt, log, exp)
+        @test_throws "has a value but does not have a series" f(a)
+    end
+end
