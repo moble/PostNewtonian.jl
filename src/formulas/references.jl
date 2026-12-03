@@ -50,10 +50,23 @@ macro pn_reference(expression)
     name, body = expression.args[end - 1], expression.args[end]
     statements = checked_statements(body, __source__)
     mark = :(Core.@__doc__ $name)
+    if isdefined(__module__, name)
+        # An edited file is being evaluated again, and the module stays the same object.
+        precompiling() &&
+            throw(ArgumentError("the reference module `$name` is defined twice"))
+        return esc(quote
+            Core.eval($name, $(QuoteNode(Expr(:toplevel, statements...))))
+            $mark
+        end)
+    end
     block = Expr(:block, prelude(name).args..., statements..., mandatory_domain(name))
     bare = Expr(:module, expression.args[1:(end - 3)]..., false, name, block)
     return esc(Expr(:toplevel, Expr(:public, name), bare, mark))
 end
+
+# Whether the package is being precompiled, where a module that exists already can only be
+# a name that is used twice.
+precompiling() = ccall(:jl_generating_output, Cint, ()) == 1
 
 # What a reference module has in place of `using Base`.  The names that a module extends
 # with methods of its own are imported by name: a square root, a power of `1/c`, the name of
