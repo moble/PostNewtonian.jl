@@ -14,9 +14,11 @@ imports.  For example, multiplication and division are redefined to use exact ar
 that `35 / 12` is a rational and `4π` stays exact until it operates on a number from the
 binary.  But this also means that the module will not define most standard functions, like
 `sin` and `cos`.  If you need those, you can import them — or submit a pull request adding
-them to the default imports for this macro.  A decimal literal anywhere in the module is an
-error unless [`@decimals`](@ref) allows it, and so is a test item, which would never run
-there; the tests of a paper stand below the `end` of its module.
+them to the default imports for this macro.  A name from another module is brought in with
+`import`, under which a definition gives that quantity a formula, and `using` is an error.
+A decimal literal anywhere in the module is an error unless [`@decimals`](@ref) allows it,
+and so is a test item, which would never run there; the tests of a paper stand below the
+`end` of its module.
 
 # The domain
 
@@ -99,6 +101,73 @@ function mandatory_domain(name::Symbol)
         "module defines where its formulas are correct, as in `iscompatible(binary, " *
         "approximation) = isnoneccentric(binary)`, or imports the function of its parent"
     return :($isdefined($name, :iscompatible) || $throw($ArgumentError($message)))
+end
+
+# The statements of a reference module's body as they are evaluated.
+function checked_statements(body::Expr, line)
+    return map(body.args) do statement
+        statement isa LineNumberNode && (line = statement)
+        return checked(statement, line)
+    end
+end
+
+# One statement of a reference module.  A module inside becomes a reference module as well,
+# so that the macro reaches everything inside, and is checked when it is made.  In every
+# other statement a decimal that `@decimals` does not allow is an error, and so are a test
+# item, which the test runner would never find there, and a `using`.
+checked(statement) = checked(statement, nothing)
+function checked(statement, line)
+    if Meta.isexpr(statement, :module)
+        again = GlobalRef(@__MODULE__, Symbol("@pn_reference"))
+        return Expr(:macrocall, again, something(line, LineNumberNode(0)), statement)
+    elseif Meta.isexpr(statement, :macrocall) && Meta.isexpr(statement.args[end], :module)
+        # A module with a docstring in front, or one that has `@pn_reference` already.
+        ismacro(statement, Symbol("@pn_reference")) && return statement
+        inside = checked(statement.args[end], line)
+        return Expr(:macrocall, statement.args[1:(end - 1)]..., inside)
+    end
+    test = misplaced_test(statement)
+    test === nothing || throw(
+        ArgumentError(
+            "the test item $(repr(test.args[3])) is inside a reference module, where " *
+            "the test runner does not look, so it would never run; put it below the " *
+            "`end` of the module, in the same file",
+        ),
+    )
+    brought = written_using(statement)
+    brought === nothing || throw(
+        ArgumentError(
+            "`$brought` is inside a reference module, where a name from another module " *
+            "is brought in with `import`, as in `import ..PNVariables: x`; `using` is " *
+            "refused there, because a definition under a name that it brought in would " *
+            "not give that quantity a formula",
+        ),
+    )
+    return exact(statement, line, false)
+end
+
+# The first `using` written inside an expression, or `nothing`.  Quoted code is not read.
+written_using(x) = nothing
+function written_using(ex::Expr)
+    ex.head === :using && return ex
+    ex.head === :quote && return nothing
+    for argument ∈ ex.args
+        found = written_using(argument)
+        found === nothing || return found
+    end
+    return nothing
+end
+
+# The first test item written inside an expression, or `nothing`.
+misplaced_test(x) = nothing
+function misplaced_test(ex::Expr)
+    tests = (Symbol("@testitem"), Symbol("@testsnippet"), Symbol("@testmodule"))
+    any(test -> ismacro(ex, test), tests) && return ex
+    for argument ∈ ex.args
+        found = misplaced_test(argument)
+        found === nothing || return found
+    end
+    return nothing
 end
 
 """
