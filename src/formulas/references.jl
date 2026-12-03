@@ -26,6 +26,10 @@ formulas can be correctly applied.
   - It is a conjunction of the restrictions on the binary, such as [`isnoneccentric`](@ref)
     and [`isspinaligned`](@ref), and of the conventions on which the formulas depend, as in
     `coordinates(approximation) isa Harmonic`.
+  - It depends only on the types of the binary and of the approximation, and never on the
+    values that the binary stores.  A condition on values, such as a limit on the
+    inclination of a spin, is stated in the documentation of the module's domain and is not
+    checked.
   - Every formula of the module checks it first, and raises [`IncompatibleBinary`](@ref)
     outside it.  The check is settled when the code is compiled, so it should compile away.
   - A module that does not define it produces an error when the module is loaded.
