@@ -172,9 +172,10 @@
     end
 
     # The names that a file uses where a local variable would rarely stand: as the function
-    # of a call, as a macro, in a type, as the module in front of a qualified name, and in an
-    # `import` or `using`.  Bare names elsewhere are not collected, because a local variable
-    # named like a quantity, such as `x`, is common and would be mistaken for the quantity.
+    # of a call, as a macro, in a type, and in an `import` or `using`.  Bare names elsewhere
+    # are not collected, because a local variable named like a quantity, such as `x`, is
+    # common and would be mistaken for the quantity.  A name in front of a dot is collected
+    # by `named_modules`, and it counts as a use only where it is the name of a module.
     function used_names(ast)
         names = Set{Symbol}()
         walk(ast) do ex
@@ -190,8 +191,6 @@
                 add_type_names!(names, ex.args[end])
             elseif ex.head ∈ (:curly, :<:, :>:, :where)
                 foreach(arg -> add_type_names!(names, arg), ex.args)
-            elseif ex.head === :. && ex.args[1] isa Symbol
-                push!(names, ex.args[1])
             elseif ex.head ∈ (:using, :import)
                 foreach(path -> add_import_names!(names, path), ex.args)
             end
@@ -265,7 +264,18 @@
         return names
     end
 
-    # Every module named in an `import`, in a `using`, or in front of a qualified name.
+    # The names of the modules that a file defines, at its top level or inside another.
+    function defined_modules(ast)
+        modules = Set{Symbol}()
+        walk(ast) do ex
+            Meta.isexpr(ex, :module) && add_name!(modules, ex.args[end - 1])
+            return nothing
+        end
+        return modules
+    end
+
+    # Every name in front of a dot: a module named in an `import`, in a `using`, or in front
+    # of a qualified name, and also a local variable whose field is read.
     function named_modules(ast)
         modules = Set{Symbol}()
         walk(ast) do ex
@@ -351,12 +361,18 @@
                 owner[name] = part(path)
             end
         end
-        for path ∈ files, name ∈ sort!(collect(used_names(asts[path])))
-            if haskey(owner, name) && rank[owner[name]] > rank[part(path)]
-                push!(
-                    found,
-                    "$path uses `$name`, which belongs to $(owner[name]), a later part",
-                )
+        # A name in front of a dot is a use only where it is the name of a module of the
+        # package, because the field of a local variable is written in the same way.
+        modules = union(Set{Symbol}(), (defined_modules(asts[path]) for path ∈ files)...)
+        for path ∈ files
+            used = union(used_names(asts[path]), named_modules(asts[path]) ∩ modules)
+            for name ∈ sort!(collect(used))
+                if haskey(owner, name) && rank[owner[name]] > rank[part(path)]
+                    push!(
+                        found,
+                        "$path uses `$name`, which belongs to $(owner[name]), a later part",
+                    )
+                end
             end
         end
 
@@ -404,11 +420,12 @@ end
     #
     # The checks read the source as text and do not load it, so what they cannot see is what
     # only the loaded code reveals.  A name is collected only where a local variable would
-    # rarely stand: as the function of a call, as a macro, in a type, before a dot, and in
-    # an `import`.  A quantity named bare in a formula, as `ℰ` is inside a formula of
-    # `pn_expressions/`, is therefore not checked, and neither is a name that code builds
-    # when it runs.  Names are compared without their modules, so two parts that define the
-    # same name in different modules are treated as one owner, the earlier.
+    # rarely stand: as the function of a call, as a macro, in a type, before a dot where it
+    # is the name of a module, and in an `import`.  A quantity named bare in a formula, as
+    # `ℰ` is inside a formula of `pn_expressions/`, is therefore not checked, and neither is
+    # a name that code builds when it runs.  Names are compared without their modules, so
+    # two parts that define the same name in different modules are treated as one owner,
+    # the earlier.
 
     function tree(files)
         src = mktempdir()
@@ -508,6 +525,11 @@ end
         ["core/types.jl uses `Variables`, which belongs to variables/, a later part"]
     @test breach(Dict("core/types.jl" => types("h() = Variables.M"))) ==
         ["core/types.jl uses `Variables`, which belongs to variables/, a later part"]
+
+    # A name in front of a dot is a use only where it is the name of a module.  The field of
+    # a local variable is written in the same way, and a local variable may have the name of
+    # a quantity that a later part defines, as `M` is here.
+    @test breach(Dict("core/types.jl" => types("f(M) = M.value"))) == String[]
 
     # A method that a later part adds to a function of `Base`, or to an imported one, does
     # not make that part the function's owner, so an earlier call of it is no breach.
