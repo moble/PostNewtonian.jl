@@ -1,0 +1,152 @@
+# The traits of a state type, `spin_trait` and `orbit_trait`, and the predicates built
+# on them.
+
+"""
+    GenericSpins
+
+The widest trait of the spins: a state type with this trait may describe spins in any
+direction, which may precess.  [`AlignedSpins`](@ref) and [`NoSpins`](@ref) are narrower.
+"""
+abstract type GenericSpins end
+
+"""
+    AlignedSpins <: GenericSpins
+
+The trait of a state type that describes only spins that are zero or along `ℓ̂`, the
+direction of the orbital angular velocity.  Such spins never precess.
+"""
+abstract type AlignedSpins <: GenericSpins end
+
+"""
+    NoSpins <: AlignedSpins
+
+The trait of a state type that describes only nonspinning bodies.  Note that this must be
+interpreted to mean that tidal heating should not be computed.
+"""
+abstract type NoSpins <: AlignedSpins end
+
+"""
+    AnyOrbit
+
+The widest trait of the orbit: a state type with this trait may describe any orbit, bound or
+not.  [`Bound`](@ref) and [`Circular`](@ref) are narrower.
+"""
+abstract type AnyOrbit end
+
+"""
+    Bound <: AnyOrbit
+
+The trait of a state type that describes only bound orbits, which may be eccentric.
+"""
+abstract type Bound <: AnyOrbit end
+
+"""
+    Circular <: Bound
+
+The trait of a state type that describes only orbits with no eccentricity.
+"""
+abstract type Circular <: Bound end
+
+"""
+    spin_trait(S)
+    spin_trait(binary)
+
+The trait of the spins that the state type `S` describes: [`NoSpins`](@ref),
+[`AlignedSpins`](@ref), or [`GenericSpins`](@ref).
+
+A state type should have its trait declared with a method, as in
+`spin_trait(::Type{<:MyState}) = AlignedSpins`; the default will be `GenericSpins`.  The
+trait says what the type *can* describe, not what its numbers happen to be: a state that
+stores three components of each spin has `GenericSpins` even when those components are zero.
+The argument may also be a state instance, a [`Binary`](@ref) instance, or the type of one;
+these other methods will be defined automatically by the example above.
+"""
+spin_trait(::Type{<:BinaryState}) = GenericSpins
+spin_trait(::Type{<:Binary{S}}) where {S<:BinaryState} = spin_trait(S)
+spin_trait(binary::Union{Binary,BinaryState}) = spin_trait(typeof(binary))
+
+"""
+    orbit_trait(S)
+    orbit_trait(binary)
+
+The trait of the orbits that the state type `S` describes: [`Circular`](@ref),
+[`Bound`](@ref), or [`AnyOrbit`](@ref).
+
+A state type should have its trait declared with a method, as in
+`orbit_trait(::Type{<:MyState}) = Circular`; the default will be  `AnyOrbit`.  The trait
+says what the type *can* describe, not what its numbers happen to be: a state that stores an
+eccentricity has `AnyOrbit` even when that eccentricity is zero.  The argument may also be a
+state instance, a [`Binary`](@ref) instance, or the type of one; these other methods will be
+defined automatically by the example above.
+"""
+orbit_trait(::Type{<:BinaryState}) = AnyOrbit
+orbit_trait(::Type{<:Binary{S}}) where {S<:BinaryState} = orbit_trait(S)
+orbit_trait(binary::Union{Binary,BinaryState}) = orbit_trait(typeof(binary))
+
+"""
+    isnonspinning(binary)
+
+Whether the state type of `binary` describes only nonspinning bodies.
+
+This and the other predicates take whatever [`spin_trait`](@ref) takes.  Each follows from
+the two traits alone, so its value is known when the code is compiled.
+"""
+isnonspinning(binary) = spin_trait(binary) <: NoSpins
+
+"""
+    isspinaligned(binary)
+
+Whether the state type of `binary` describes only spins that are zero or along `ℓ̂`, which
+never precess.
+"""
+isspinaligned(binary) = spin_trait(binary) <: AlignedSpins
+
+"""
+    isnoneccentric(binary)
+
+Whether the state type of `binary` describes only orbits with no eccentricity.
+"""
+isnoneccentric(binary) = orbit_trait(binary) <: Circular
+
+"""
+    isbound(binary)
+
+Whether the state type of `binary` describes only bound orbits.
+"""
+isbound(binary) = orbit_trait(binary) <: Bound
+
+"""
+    isquasicircular(binary)
+
+Whether the state type of `binary` describes only noneccentric orbits with aligned spins:
+`isnoneccentric(binary) && isspinaligned(binary)`.
+"""
+isquasicircular(binary) = isnoneccentric(binary) && isspinaligned(binary)
+
+"""
+    isquasispherical(binary)
+
+Whether the state type of `binary` describes only noneccentric orbits, whatever the spins.
+This is the same as [`isnoneccentric`](@ref), so it is true of a quasicircular binary as
+well.
+"""
+isquasispherical(binary) = isnoneccentric(binary)
+
+"""
+    iseccentric(binary)
+
+Whether the state type of `binary` allows an eccentric orbit: `!isnoneccentric(binary)`.
+
+This predicate and [`iseccentricnonprecessing`](@ref) say what a state type allows, where
+the others say what it guarantees.  They are for choosing defaults, rather than the domain
+of a formula.
+"""
+iseccentric(binary) = !isnoneccentric(binary)
+
+"""
+    iseccentricnonprecessing(binary)
+
+Whether the state type of `binary` allows an eccentric orbit and describes only aligned
+spins: `iseccentric(binary) && isspinaligned(binary)`.
+"""
+iseccentricnonprecessing(binary) = iseccentric(binary) && isspinaligned(binary)
