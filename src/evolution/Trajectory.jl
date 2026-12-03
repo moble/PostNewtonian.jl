@@ -1,7 +1,25 @@
 # `Trajectory`: a vector of binaries with their times, the scheme, and the approximation.
-#
-# It has two kinds of storage: `Solved`, which wraps the solver's output for each direction
-# and evaluates at any time by the solver's dense output, and `Sampled`, a set of steps with
-# one vector of times and one of states.  Square brackets select stored steps, and
-# parentheses evaluate at times.  A quantity called on a trajectory gives its value at each
-# step, and `ODESolution(trajectory)` returns the solver's own output.
+
+"""
+    times(trajectory)
+    times(waveform)
+
+The time of each step of a trajectory, or of each sample of a waveform.
+"""
+function times end
+
+"""
+    states(trajectory)
+
+The [`BinaryState`](@ref) of each step of a trajectory, as one vector.
+"""
+function states end
+
+"""
+    terminated_by(trajectory)
+
+The name of the condition that ended each direction of an evolution.  It is one of the names
+of [`termination`](@ref), or the name of a condition of the evolution itself, such as `:Ωₗ`
+where the evolution reached the latest frequency that was asked for.
+"""
+function terminated_by end

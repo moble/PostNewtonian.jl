@@ -1,5 +1,7 @@
 module PostNewtonian
 
+using StaticArrays: FieldVector
+
 # Numbers and series; nothing here refers to a binary.
 include("arithmetic/PNBase.jl")
 include("arithmetic/numbers.jl")
@@ -10,19 +12,55 @@ include("arithmetic/truncated_series.jl")
 
 # The objects that the rest of the package passes around; nothing here is physics.
 include("core/errors.jl")
+public MissingVariable, MissingApproximation, IncompatibleBinary
+
 include("core/Binary.jl")
+export Binary, BinaryState, BinaryParameters
+public NoParameters
+
 include("core/binary_traits.jl")
+export isnonspinning,
+    isspinaligned,
+    isnoneccentric,
+    isbound,
+    isquasicircular,
+    isquasispherical,
+    iseccentric,
+    iseccentricnonprecessing
+public spin_trait, orbit_trait
+public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
+
 include("core/Approximation.jl")
+export Approximation,
+    PNApproximation,
+    Harmonic,
+    ADM,
+    ConservedNormCovariant,
+    CanonicalNewtonWigner,
+    KeepIncomplete,
+    TruncateIncomplete
+public order, order_name, orders, coordinates, spin_variables, approximation
+public Coordinates, SpinVariables, IncompleteOrders
+
 include("core/ascii_names.jl")
+public ascii_name, unicode_name
 
 # The language in which a formula is written; formulas are not actually written here.
 include("formulas/quantity_types.jl")
+public PNFunction, Variable, PNExpansionVariable, PNExpression
+public expansion, terms, c⁻¹exponent, complete_order
+
 include("formulas/definitions.jl")
+public @variable, @pn_expression, @pn_expansion, @decimals
+
 include("formulas/references.jl")
+public @pn_reference, check_reference
+
 include("formulas/derivatives.jl")
+public Derivative, rate
 
 # The shared vocabulary.  These are general definitions; state types don't get used yet.
-include("variables/Variables.jl")
+include("variables/PNVariables.jl")
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.
@@ -31,7 +69,11 @@ include("binaries/Quasispherical.jl")
 include("binaries/bodies.jl")
 include("binaries/validity.jl")
 include("binaries/check_state.jl")
+public required_variables, check_state
+
 include("binaries/relations.jl")
+public aligned, swapped, with, solved
+
 include("binaries/construction.jl")
 include("binaries/examples.jl")
 
@@ -71,6 +113,9 @@ include("pn_expressions/PNExpressions.jl")
 # Schemes for evolving a binary.  We're well past the point where new formulas or variables
 # should be defined.  Expressions should come from above as well.
 include("schemes/Scheme.jl")
+export Scheme
+public tangent, termination, scheme, check_scheme
+
 include("schemes/TaylorT/TaylorT.jl")
 include("schemes/TaylorT/rates.jl")
 include("schemes/TaylorT/termination.jl")
@@ -80,16 +125,29 @@ include("evolution/defaults.jl")
 include("evolution/termination.jl")
 include("evolution/problem.jl")
 include("evolution/orbital_evolution.jl")
+export orbital_evolution
+
 include("evolution/Trajectory.jl")
+public times, states, terminated_by
+
 include("evolution/generated.jl")
 
 # Use a Trajectory (including its Scheme) to generate a waveform (which is defined from the
 # references and pn_expressions; no new formulas or variables should be defined here).
 include("waveforms/mode_weights.jl")
+export mode_weights!, h!, Ψ_M!
+
 include("waveforms/sampling.jl")
+export uniform_in_phase
+
 include("waveforms/coorbital.jl")
+export coorbital_waveform
+
 include("waveforms/inertial.jl")
+export inertial_waveform
+
 include("waveforms/Waveform.jl")
+public trajectory
 
 # The compatibility layer for code written against GWFrames.
 include("GWFrames.jl")

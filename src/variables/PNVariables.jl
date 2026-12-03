@@ -11,7 +11,7 @@
 #
 # A formula stands below the definitions of the quantities that it names, so the files are
 # included in this order: the spins come after the orbit, whose frame their components need.
-module Variables
+module PNVariables
 
 include("physical_constants.jl")
 include("masses.jl")

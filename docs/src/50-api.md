@@ -1,25 +1,121 @@
 # [API Reference](@id api)
 
+This page lists every documented name of the package in the order of the source: each part
+of `src/` in the order in which the main file includes it, and each file of a part in turn.
+A part uses only the parts before it, so the page can be read from the top.
+
 ```@index
 Pages = ["50-api.md"]
 ```
 
-## Public API
+## The objects
 
-These are the exported names — the intended user-facing surface of the
-package.
+These are the objects that the rest of the package passes around.  Nothing here is physics.
+
+### Exceptions
 
 ```@autodocs
 Modules = [PostNewtonian]
-Private = false
+Pages = ["core/errors.jl"]
 ```
 
-## Internals
-
-Everything below is internal: documented for developers and for the
-derivations in this manual, but subject to change without notice.
+### The binary
 
 ```@autodocs
 Modules = [PostNewtonian]
-Public = false
+Pages = ["core/Binary.jl"]
+```
+
+### The traits of a binary
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["core/binary_traits.jl"]
+```
+
+### The approximation
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["core/Approximation.jl"]
+```
+
+### ASCII names
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["core/ascii_names.jl"]
+```
+
+## The language of a formula
+
+### Quantities
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["formulas/quantity_types.jl"]
+```
+
+### Definitions
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["formulas/definitions.jl"]
+```
+
+### Reference modules
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["formulas/references.jl"]
+```
+
+### Derivatives
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["formulas/derivatives.jl"]
+```
+
+## The kinds of binary
+
+### The contract of a state type
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/check_state.jl"]
+```
+
+### Relations between binaries
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/relations.jl"]
+```
+
+## Schemes
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["schemes/Scheme.jl"]
+```
+
+## The evolution
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["evolution/orbital_evolution.jl", "evolution/Trajectory.jl"]
+```
+
+## Waveforms
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = [
+    "waveforms/mode_weights.jl",
+    "waveforms/sampling.jl",
+    "waveforms/coorbital.jl",
+    "waveforms/inertial.jl",
+    "waveforms/Waveform.jl",
+]
 ```
