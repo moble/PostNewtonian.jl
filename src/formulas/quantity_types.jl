@@ -418,3 +418,32 @@ module `Paper` takes the 5PN, 5.5PN, and 6PN terms.  A half-integer order is wri
 ratio, as in `terms(q, 3 / 2, 5 / 2)`.
 """
 function terms end
+
+"""
+    Family{name,N,V}
+
+A family of quantities with `N` whole numbers for indices, such as the modes `h[ℓ, m]`.
+
+`h[2, 2]` is the member with those indices.  It is a quantity whose type has the indices as
+parameters, so the formula of a member is found when the code is compiled.  `eltype(h)` is
+the type of every member, for a declaration that holds for the whole family, as in
+`order_name(::eltype(h)) = :waveform`.
+"""
+struct Family{name,N,V} end
+
+# A member is the one instance of its type.  It is read from the type, and not made by a
+# call, because Revise deletes the constructor along with an edited definition.
+Base.@constprop :aggressive function Base.getindex(
+    ::Family{name,N,V}, indices::Vararg{Integer,N}
+) where {name,N,V}
+    return V{map(Int, indices)...}.instance
+end
+function Base.getindex(::Family{name,N}, indices::Integer...) where {name,N}
+    return throw(
+        ArgumentError("a member of `$name` has $N indices; got $(length(indices))")
+    )
+end
+Base.eltype(::Type{Family{name,N,V}}) where {name,N,V} = V
+Base.ndims(::Family{name,N}) where {name,N} = N
+Base.nameof(::Family{name}) where {name} = name
+Base.show(io::IO, family::Family) = print(io, nameof(family))
