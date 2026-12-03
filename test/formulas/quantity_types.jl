@@ -526,3 +526,39 @@ end
     @test length(total.coefficients) == 3
     @test close(sum(total), H22 - 2π * v^3 - 5 / (14 * sqrt(6)))
 end
+
+@testitem "A formula may have vectors in it, and a vector in front of it" setup = [
+    ToyFormulas
+] begin
+    # A spin, a unit vector, and a kick are vectors, so the series of a formula may have
+    # vectors for coefficients, combined by the dot product and the cross product.  The
+    # module `Vectors` has a series of vectors, a scalar series times a vector, which is
+    # the form in which Kidder (1995) prints the precession of a spin, and a dot product
+    # of two series.  Its unit vectors have whole numbers for components, so every
+    # comparison is exact.  A cross product taken in the wrong order would change a sign.
+    using .ToyFormulas: Vectors, at, orbit
+    using PostNewtonian: expansion, NoTerm
+    using StaticArrays: SVector
+
+    binary = orbit()
+    ν, v = 0.6 * 0.4, 0.23
+    x = v^2
+    n̂, λ̂, ẑ = SVector(1, 0, 0), SVector(0, 1, 0), SVector(0, 0, 1)
+
+    # A unit vector written in whole numbers has its value in the binary's number type.
+    @test Vectors.n̂(binary) === SVector(1.0, 0.0, 0.0)
+    @test expansion(Vectors.P⃗, binary, at(1)).coefficients ===
+        (NoTerm(), ν * v * n̂, ν * x * ẑ)
+    @test Vectors.P⃗(binary, at(1)) === ν * v * n̂ + ν * x * ẑ
+    @test Vectors.P⃗(binary, at(1//2)) === ν * v * n̂
+
+    @test Vectors.in_front(binary, at(1)) === (1 + x) * n̂
+    @test expansion(Vectors.in_front, binary, at(1)).coefficients ===
+        (1.0n̂, NoTerm(), x * n̂)
+
+    # `(v n̂ + x λ̂) ⋅ (n̂ + v λ̂)` is `v + x v`, with the powers 1 and 3.  The two products
+    # at the power 2 vanish because the vectors are orthogonal, which the types do not
+    # show, so that term is present and is zero.
+    @test expansion(Vectors.projected, binary, at(3//2)).coefficients ===
+        (NoTerm(), v, 0.0, x * v)
+end
