@@ -318,3 +318,50 @@ function labeled(d::Definition)
     )
     return :($(d.name)[$(d.indices...)])
 end
+
+# The method of `formula` that holds the formula of a definition.  It is written for the
+# type of the quantity, as in `::typeof(E)`, or for the type of a member of a family.
+function method(mod::Module, source::LineNumberNode, d::Definition, kind::Type)
+    name, here = d.name, @__MODULE__
+    indices = something(d.indices, Any[])
+    type = d.indices === nothing ? :($typeof($name)) : :($eltype($name){$(indices...)})
+    parameters = Any[index for index ∈ indices if index isa Symbol]
+    q = gensym(name)
+    arguments = Any[:($q::$type), :(binary::$(d.binary)), :approximation]
+    reducer = nothing
+    if kind === PNExpression
+        reducer, R = gensym(:reducer), gensym(:R)
+        push!(arguments, :($reducer::$R))
+        push!(parameters, R)
+    end
+    formula = exact(something(d.formula), source, false)
+    locals = Set{Symbol}((:binary, :approximation))
+    union!(locals, Iterators.filter(index -> index isa Symbol, indices))
+    assigned!(locals, formula)
+    plain = d.indices === nothing ? name : nothing
+    reading = Reading(
+        mod, kind, plain, q, locals, :approximation, reducer, false, Set{Symbol}()
+    )
+    body = translated(formula, reading)
+    check = if isreference(mod)
+        refused = :($IncompatibleBinary(
+            $(QuoteNode(name)), $mod, $typeof(binary), $typeof(approximation)
+        ))
+        Expr(
+            :||,
+            :($(GlobalRef(mod, :iscompatible))(binary, approximation)),
+            :($throw($refused)),
+        )
+    end
+    call = Expr(:call, :($here.formula), arguments...)
+    signature = isempty(parameters) ? call : Expr(:where, call, parameters...)
+    return Expr(
+        :function,
+        signature,
+        Expr(:block, source, check, Expr(:let, bindings(reading), Expr(:block, body))),
+    )
+end
+
+# Whether the arithmetic of a module is the package's own, which is what makes it a
+# reference module: its numbers are exact, and its formulas check its domain first.
+isreference(mod::Module) = isdefined(mod, :/) && getglobal(mod, :/) === PNBase.:/
