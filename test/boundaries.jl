@@ -1,3 +1,6 @@
+# The parts of `src/` load in a fixed order, and each may use only what loads before it.
+# These tests read the source as text and report every place where that rule is broken.
+
 @testmodule Boundaries begin
     # The rules of the layout of `src/` that can be checked by reading the source, without
     # loading it.  `problems(src)` reads the package whose main file is
