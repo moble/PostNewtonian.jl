@@ -560,6 +560,14 @@ function called_name(f, reading::Reading)
     return as_named(f, reading)
 end
 
+# The orders that `terms` is given, as a `Val` where they are written out, so that the
+# terms that are kept are known when the code is compiled.
+function chosen_orders(ex)
+    orders = Meta.isexpr(ex, :tuple) ? map(written_ratio, ex.args) : written_ratio(ex)
+    (orders === nothing || any(isnothing, orders)) && return ex
+    return Val(orders isa Rational ? orders : Tuple(orders))
+end
+
 # The ratio that an expression writes out in whole numbers, as in `3 / 2`, or `nothing`.
 written_ratio(x) = nothing
 written_ratio(x::Integer) = Rational{Int}(x)

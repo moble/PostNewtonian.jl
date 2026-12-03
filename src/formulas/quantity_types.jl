@@ -407,15 +407,18 @@ end
 
 """
     terms(q, first, last)
+    terms(q, orders)
 
 Inside [`@pn_expansion`](@ref), the terms of the series of `q` from the PN order `first`
-through the PN order `last`, inclusive.  The orders are counted, starting from 0, from the
-leading term of the series, as [`order`](@ref) is.
+through the PN order `last`, inclusive, or those whose PN orders are in the tuple `orders`.
+The orders are counted, starting from 0, from the leading term of the series, as
+[`order`](@ref) is.
 
 This is how the package takes part of a series from a paper that prints more of it, so that
 no term is added twice.  For example, `terms(Paper.E, 5, 6)` for the binding energy `E` of a
 module `Paper` takes the 5PN, 5.5PN, and 6PN terms.  A half-integer order is written as a
-ratio, as in `terms(q, 3 / 2, 5 / 2)`.
+ratio, as in `terms(q, 3 / 2, 5 / 2)`, and orders that are not in a row as a tuple, as in
+`terms(q, (3 / 2, 5 / 2))`.
 """
 function terms end
 
