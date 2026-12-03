@@ -31,7 +31,9 @@ a module in front for the value of that module's quantity, and `binary` and `app
 for the two arguments themselves.  A half-integer power, as in `x^(3 / 2)`, is an integer
 power of the square root that the quantity declares, so no root is computed.
 """
-macro variable end
+macro variable(arguments...)
+    return esc(definition(__module__, __source__, Variable, arguments))
+end
 
 """
     @pn_expression name = formula
@@ -55,7 +57,9 @@ A formula usually contains an [`@pn_expansion`](@ref), which marks its series.  
 with no expansion of its own is still that of a PN expression if it names one, because its
 value depends on where the series of that one is truncated.
 """
-macro pn_expression end
+macro pn_expression(arguments...)
+    return esc(definition(__module__, __source__, PNExpression, arguments))
+end
 
 """
     @pn_expansion(series)
@@ -173,3 +177,85 @@ function label_name(keyword)
     )
     return Symbol("Eq_", label)
 end
+
+# The statements that a definition expands to, as one block.  The first definition of a
+# quantity declares it.  A later one gives it a formula, and so does one in another module,
+# which has the quantity from elsewhere.
+function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
+    d = Definition(arguments)
+    (kind === Variable || d.kind === nothing) || throw(
+        ArgumentError(
+            "only a variable states its kind, as in `@variable " *
+            "x::PNExpansionVariable{2}`; got `$(d.name)::$(d.kind)` in `@pn_expression`",
+        ),
+    )
+    existing = defined(mod, d, kind)
+    statements = Any[]
+    if existing === nothing
+        append!(statements, declaration(source, d, kind))
+    elseif Base.binding_module(mod, d.name) !== mod
+        owner = Base.binding_module(mod, d.name)
+        (d.kind === nothing && d.spelling === nothing && d.formula !== nothing) || throw(
+            ArgumentError(
+                "`$(d.name)` is a quantity of `$owner`; in `$mod` it can be given a " *
+                "formula, but it cannot be declared, given a kind, or given a second name",
+            ),
+        )
+    elseif d.kind !== nothing
+        push!(statements, same_kind(d))
+    end
+    push!(statements, documented(source, d.name))
+    d.spelling === nothing || append!(statements, second_name(source, d))
+    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    d.formula === nothing || push!(statements, method(mod, source, d, kind))
+    return Expr(:block, statements...)
+end
+
+# The quantity or the family that the module has under the name of a definition, or
+# `nothing`, with an error for whatever the definition cannot be about.
+function defined(mod::Module, d::Definition, kind::Type)
+    hasname(mod, d.name) || return nothing
+    existing = getglobal(mod, d.name)
+    isfamily = d.indices !== nothing
+    type = existing isa Family ? eltype(typeof(existing)) : typeof(existing)
+    existing isa (isfamily ? Family : PNFunction) || throw(
+        ArgumentError(
+            "`$(d.name)` is already defined in `$mod`, as `$(repr(existing))`, which " *
+            "is not " *
+            (isfamily ? "a family of quantities" : "a quantity"),
+        ),
+    )
+    nameof(existing) === d.name || throw(
+        ArgumentError(
+            "`$(d.name)` is another name of `$(nameof(existing))`; a formula is given " *
+            "under the first name",
+        ),
+    )
+    type <: kind || throw(
+        ArgumentError(
+            "`$(d.name)` is not a `$(nameof(kind))`, so `@$(macro_name(kind))` cannot " *
+            "define it",
+        ),
+    )
+    isfamily &&
+        ndims(existing) != length(d.indices) &&
+        throw(
+            ArgumentError(
+                "a member of `$(d.name)` has $(ndims(existing)) indices; got " *
+                "$(length(d.indices))",
+            ),
+        )
+    return existing
+end
+
+# Whether the name is the module's own or one that it has by `import`, which are the names
+# that Julia lets a module add to.  A name that is there only because a module that it is
+# `using` exports it is defined anew, as an assignment would define it.
+function hasname(mod::Module, name::Symbol)
+    isdefined(mod, name) || return false
+    Base.binding_module(mod, name) === mod && return true
+    return name ∈ names(mod; all=true, imported=true)
+end
+
+macro_name(::Type{Variable}) = :variable
+macro_name(::Type{PNExpression}) = :pn_expression
