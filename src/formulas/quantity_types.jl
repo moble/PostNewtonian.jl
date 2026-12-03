@@ -447,3 +447,14 @@ Base.eltype(::Type{Family{name,N,V}}) where {name,N,V} = V
 Base.ndims(::Family{name,N}) where {name,N} = N
 Base.nameof(::Family{name}) where {name} = name
 Base.show(io::IO, family::Family) = print(io, nameof(family))
+
+# A quantity is shown as its name, and a member of a family with its indices.  It is
+# printed in the same way, as in a message, where Julia would print a function otherwise.
+function Base.show(io::IO, q::PNFunction)
+    print(io, nameof(q))
+    indices = typeof(q).parameters
+    isempty(indices) || print(io, "[", join(indices, ", "), "]")
+    return nothing
+end
+Base.show(io::IO, ::MIME"text/plain", q::PNFunction) = show(io, q)
+Base.print(io::IO, q::PNFunction) = show(io, q)
