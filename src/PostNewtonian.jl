@@ -3,8 +3,10 @@ module PostNewtonian
 using StaticArrays: FieldVector
 
 # Numbers and series; nothing here refers to a binary.
-include("arithmetic/PNBase.jl")
 include("arithmetic/numbers.jl")
+public numbertype, primal
+
+include("arithmetic/PNBase.jl")
 include("arithmetic/math_constants.jl")
 include("arithmetic/PNTerm.jl")
 include("arithmetic/PNExpansion.jl")
