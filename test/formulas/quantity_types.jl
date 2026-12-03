@@ -281,3 +281,64 @@ end
     # number of such a paper needs one as well.
     @test_throws "`nothing_here` needs an approximation" Paper.nothing_here(binary)
 end
+
+@testitem "The terms of an expansion are counted by the powers that quantities declare" setup = [
+    ToyFormulas
+] begin
+    # Inside `@pn_expansion`, `x` is counted as `x/c^2` and `v` as `v/c`, and the series is
+    # truncated at the order of the approximation, relative to the factor in front.  This
+    # item follows section 3.5 of the plan: the flux `ℱ` is typed as its paper prints it,
+    # and its series and its values at four orders are compared with the three terms
+    # evaluated by hand.  The by-hand numbers use `v^3` for `x^(3/2)`.  The tolerance is a
+    # few rounding errors, and a term at the wrong power, or one that is kept or dropped
+    # wrongly, changes the result in its second digit.
+    #
+    # The rest checks one rule of section 3.4 each: that `c` counts, that a term keeps its
+    # coefficient beyond the order until it is added to a series, that a PN expression
+    # with a declared power is counted by it, that a quantity called as a function inside
+    # an expansion is an ordinary number, that an expansion in which nothing is counted is
+    # an error, and that a PN expression counts even where it is the plain number 0.
+    using .ToyFormulas: Paper, at, orbit
+    using PostNewtonian: expansion, NoTerm, PNExpansion
+
+    binary = orbit()
+    ν, v = 0.6 * 0.4, 0.23
+    x = v^2
+    front = 32 / 5 * ν^2 * x^5
+    terms = (front, front * (-1247 / 336 - 35 / 12 * ν) * x, front * 4π * v^3)
+    close(a, b) = isapprox(a, b; rtol=8eps())
+
+    series = expansion(Paper.ℱ, binary, at(3//2))
+    @test series isa PNExpansion{3//2,Float64}
+    @test series.coefficients[2] === NoTerm()
+    @test all(close.(series.coefficients[[1, 3, 4]], terms))
+
+    @test close(Paper.ℱ(binary, at(0)), terms[1])
+    @test close(Paper.ℱ(binary, at(1//2)), terms[1])
+    @test close(Paper.ℱ(binary, at(1)), terms[1] + terms[2])
+    @test close(Paper.ℱ(binary, at(3//2)), sum(terms))
+    @test Paper.ℱ(binary, at(4)) === Paper.ℱ(binary, at(3//2))
+    @test Paper.ℱ(binary, at(1//0)) === Paper.ℱ(binary, at(3//2))
+    @test Paper.Eq_483 === Paper.ℱ
+
+    # `c` has the power -1, so `c^2 * x` has the power 0 and joins the leading term.
+    @test expansion(Paper.with_c, binary, at(1)).coefficients === (1 + x, NoTerm(), x)
+
+    # `x^2` is beyond 1PN, and `c^2 * x^2` is not: the coefficient survives the product.
+    @test expansion(Paper.kept, binary, at(1)).coefficients === (1.0, NoTerm(), x^2)
+
+    # `r` declares the power -2, so `M / r` has the power 2, with the value of `r` in it.
+    r = Paper.r(binary, at(1))
+    @test expansion(Paper.potential, binary, at(1)).coefficients === (1.0, NoTerm(), 1 / r)
+    @test Paper.potential(binary, at(0)) === 1.0
+
+    # Called as a function, `r` is a number, so its logarithm does not change the power.
+    @test expansion(Paper.logarithm, binary, at(1)).coefficients ===
+        (1.0, NoTerm(), x * log(r))
+
+    @test_throws "nothing inside this `@pn_expansion` is counted" Paper.uncounted(
+        binary, at(1)
+    )
+    @test Paper.counted_zero(binary, at(1)) === 0.0
+    @test expansion(Paper.counted_zero, binary, at(1)).coefficients === (0.0,)
+end
