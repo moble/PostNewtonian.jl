@@ -94,7 +94,7 @@ iscompatible(binary, approximation) =
 # ```
 # Eq. (21) evaluates it at the present angle ``θ(t)``, so the code writes ``θ`` for
 # ``θ_0``.
-@variable I₀, Eq_10 =
+@variable eq="10" I₀ =
     16rₕ₁ / (5b^6) * M₁^5 * M₂^2 * sin²θ * (1 - 3/4 * χ₁^2 + 15/4 * χ₁^2 * sin²θ)
 
 # ## The rotation of the tidal field
@@ -123,7 +123,7 @@ iscompatible(binary, approximation) =
 # The first gives ``θ`` through the time ``t`` since BH2 crossed the equatorial plane of
 # BH1 (Section V A), which the package does not record, so the code takes ``\sin^2 θ`` from
 # its definition in the Notation.
-@variable ϕ̇::PNExpansionVariable{3}, Eq_19 = Ω_N * (L̂_N ⋅ Ŝ₁) / sin²θ
+@variable eq="19" ϕ̇::PNExpansionVariable{3} = Ω_N * (L̂_N ⋅ Ŝ₁) / sin²θ
 
 # ## The rates of change
 #

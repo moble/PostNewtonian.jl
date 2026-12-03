@@ -104,7 +104,7 @@ iscompatible(binary, approximation) =
 # ```
 # The other four lines give the coefficients of the terms with ``p_r``.  The text below it
 # notes that the whole 5.5PN action is proportional to ``ν``.
-@variable A₆₅, Eq_12_14 = ν * 13696/525 * π
+@variable eq="12_14" A₆₅ = ν * 13696/525 * π
 
 # Eq. (73) of [BiniDamour2013b](@citet) writes the same term as ``ν a_{6.5}(ν) u^{13/2}``,
 # and the text below it defines ``a_{6.5}^{c1}`` by

@@ -87,7 +87,7 @@ iscompatible(binary, approximation) =
 #   + \mathcal{O}(8) \Bigg\} .
 # \end{aligned}
 # ```
-@pn_expression γₛₛ, Eq_3_32 =
+@pn_expression eq="3_32" γₛₛ =
     x / (G^2 * m^4) * @pn_expansion(
         x^2 * (
             Sₗ^2 * (-κ₊/2 - 1) + Sₗ * Σₗ * (-δ * κ₊ / 2 - δ + κ₋/2) +
@@ -121,7 +121,7 @@ iscompatible(binary, approximation) =
 #   + \mathcal{O}(8) .
 # \end{aligned}
 # ```
-@pn_expression Eₛₛ, Eq_3_33 =
+@pn_expression eq="3_33" Eₛₛ =
     -1/2 * m * ν * c^2 * x / (G^2 * m^4) * @pn_expansion(
         x^2 * (
             Sₗ^2 * (-κ₊ - 2) + Sₗ * Σₗ * (-δ * κ₊ - 2δ + κ₋) +
@@ -166,7 +166,7 @@ iscompatible(binary, approximation) =
 # Below the equation, the paper writes the balance equation as
 # ``\mathcal{F} = -\mathrm{d}E/\mathrm{d}t``, so ``\mathcal{F}`` has the sign of the
 # package's `ℱ`.
-@pn_expression ℱₛₛ, Eq_4_14 =
+@pn_expression eq="4_14" ℱₛₛ =
     32ν^2/5 * c^5 * x^5 / G / (G^2 * m^4) * @pn_expansion(
         x^2 * (
             Sₗ^2 * (2κ₊ + 4) + Sₗ * Σₗ * (2δ * κ₊ + 4δ - 2κ₋) +

@@ -52,7 +52,7 @@ import PostNewtonian: Ω as ω, x
 # paper counts the powers of ``λ`` separately from those of ``1/c``, but here ``\hat{λ}`` is
 # counted as ``1/c^{10}``, so that the tidal terms of each series are its terms at 5PN and
 # 6PN.  The paper's ``\hat{λ}`` is not the package's unit vector `λ̂`.
-@variable λ̂::PNExpansionVariable{10}, Eq_2_10 = λ * ω^(10/3) / M^(5/3)
+@variable eq="2_10" λ̂::PNExpansionVariable{10} = λ * ω^(10/3) / M^(5/3)
 
 # ## Domain
 #
@@ -76,7 +76,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # E(ω) = μ (M ω)^{2/3} \bigg[-\frac{1}{2} + \frac{9 χ_1}{2 χ_2} \hat{λ} + \frac{9 + η}{24} x
 #   + \frac{11 χ_1}{4 χ_2} (3 + 2 χ_2 + 3 χ_2^2) x \hat{λ}\bigg] + O(c^{-4}) + O(λ^2) .
 # ```
-@pn_expression E, Eq_2_11 =
+@pn_expression eq="2_11" E =
     μ * (M * ω)^(2/3) * @pn_expansion(
         -1/2 +
         9χ₁/(2χ₂) * λ̂ +
@@ -109,7 +109,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ``c^5`` when ``G = 1``.  The code has ``-\frac{32}{5} η^2 c^5 x^5`` instead, the negative
 # of the Newtonian flux that [Blanchet2013](@citet) prints, which the paper's own phase,
 # Eq. (3.9), and its ``\mathcal{F}^\text{T4}``, Eq. (3.13), also require.
-@pn_expression Ė, Eq_3_7 =
+@pn_expression eq="3_7" Ė =
     -32/5 * η^2 * c^5 * x^5 * @pn_expansion(  # corrected: printed x^(5/2)
         1 -
         (1247/336 + 35η/12)x +

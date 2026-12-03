@@ -84,7 +84,7 @@ iscompatible(binary, approximation) =
 # term, so the terms in the braces are of 1.5PN, 2.5PN, 3PN, 3.5PN, and 4PN order.  As the
 # paper notes below the equation, the spin–orbit terms due to absorption by the horizons of
 # black holes must be added to this result.
-@pn_expression ℱₛ, Eq_4_9 =
+@pn_expression eq="4_9" ℱₛ =
     32c^5 / 5G * x^5 * ν^2 * (x^(3/2) / (G * m^2)) * @pn_expansion(
         -4Sₗ - 5/4 * δm/m * Σₗ +
         x * ((-9/2 + 272/9 * ν)Sₗ + (-13/16 + 43/4 * ν)δm/m * Σₗ) +

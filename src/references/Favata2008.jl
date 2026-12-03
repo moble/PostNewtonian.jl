@@ -41,7 +41,7 @@ import PostNewtonian: x
 # The code takes ``α = +1``, the convention of Section II A, which gives the modes the
 # package's sign.  Below Eqs. (4.3), the paper notes that ``α = -1`` makes its modes combine
 # directly with those of [BlanchetEtAl2008](@citet).
-@variable α, Eq_4_2 = 1
+@variable eq="4_2" α = 1
 
 # ## Domain
 #
@@ -75,7 +75,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + O(7) \Bigg\} .
 # \end{aligned}
 # ```
-@pn_expression Ĥ[2, 0], Eq_4_3a =
+@pn_expression eq="4_3a" Ĥ[2, 0] =
     α * 5/(14√6) * @pn_expansion(
         1 +
         x * (-4075/4032 + 67/48 * η) +
@@ -104,7 +104,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{221\,405\,645}{11\,860\,992} η^3\Bigg] + O(7) \Bigg\} .
 # \end{aligned}
 # ```
-@pn_expression Ĥ[4, 0], Eq_4_3b =
+@pn_expression eq="4_3b" Ĥ[4, 0] =
     α * 1/(504√2) * @pn_expansion(
         1 +
         x * (-180_101/29_568 + 27_227/1056 * η) +
@@ -135,7 +135,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{24\,793\,657}{342\,312} η^3\right) + O(5) \Bigg] .
 # \end{aligned}
 # ```
-@pn_expression Ĥ[6, 0], Eq_4_3c =
+@pn_expression eq="4_3c" Ĥ[6, 0] =
     -α * 4195/(1_419_264√273) * @pn_expansion(x * (
         1 - 3612/839 * η +
         x * (-45_661_561/6_342_840 + 101_414/2517 * η - 48_118/839 * η^2) +
@@ -158,7 +158,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{261\,283\,995}{2\,872\,838} η^3\right) + O(3) \Bigg] .
 # \end{aligned}
 # ```
-@pn_expression Ĥ[8, 0], Eq_4_3d =
+@pn_expression eq="4_3d" Ĥ[8, 0] =
     α * 75_601/(213_497_856√119) * @pn_expansion(x^2 * (
         1 - 452_070/75_601 * η + 733_320/75_601 * η^2 +
         x * (
@@ -175,7 +175,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{79\,841\,784}{9\,979\,199} η + \frac{198\,570\,240}{9\,979\,199} η^2
 #   - \frac{172\,307\,520}{9\,979\,199} η^3 + O(2)\right] .
 # ```
-@pn_expression Ĥ[10, 0], Eq_4_3e =
+@pn_expression eq="4_3e" Ĥ[10, 0] =
     -α * 525_221/(6_452_379_648√154) * @pn_expansion(x^3 * (
         1 - 79_841_784/9_979_199 * η + 198_570_240/9_979_199 * η^2 -
         172_307_520/9_979_199 * η^3
@@ -192,7 +192,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # With ``α = -1``, this is the (3,0) mode of [Eq. (329f)](@ref Blanchet2013.Eq_329f) of
 # [Blanchet2013](@citet), whose page leaves the modes with ``m = 0`` to this one.  The paper
 # prints no brackets here, so the whole printed term is the expansion, as on that page.
-@pn_expression Ĥ[3, 0], Eq_5_8 = @pn_expansion(α * 2/5 * im * √(6/7) * x^(5/2) * η)
+@pn_expression eq="5_8" Ĥ[3, 0] = @pn_expansion(α * 2/5 * im * √(6/7) * x^(5/2) * η)
 
 # ## The other modes
 #

@@ -217,7 +217,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # The paper prints the power of the 5.5PN term as ``x^{5.5}``, which the code writes as
 # `x^(11/2)`, because a decimal is an error in a reference module.
-@pn_expression E_B, Eq_6 =
+@pn_expression eq="6" E_B =
     -1/2 * μ * c^2 * x * @pn_expansion(
         1 +
         e₁ₚₙ * x +

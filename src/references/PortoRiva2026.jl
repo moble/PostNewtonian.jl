@@ -55,7 +55,7 @@ iscompatible(binary, approximation) =
 # a_6^\mathrm{loc} = \left(-\frac{1026301}{1575} + \frac{246367}{3072} π^2\right) ν
 #   + \left(-\frac{1718599}{1575} + \frac{25911}{256} π^2\right) ν^2 + 4 ν^3 .
 # ```
-@variable a₆ˡᵒᶜ, Eq_6_6 =
+@variable eq="6_6" a₆ˡᵒᶜ =
     (-1026301/1575 + 246367/3072 * π^2)ν + (-1718599/1575 + 25911/256 * π^2)ν^2 + 4ν^3
 
 # ## The γ-3 prescription
@@ -77,7 +77,7 @@ iscompatible(binary, approximation) =
 # The paper prints the last term in blue.  The terms in ``π^2`` of the tail-like and
 # memory-like contributions at ``\mathcal{O}(G^6 ν^2)`` cancel in Feynman's prescription,
 # and this term is what remains of them in the γ-3 prescription.
-@variable a₆ˡᵒᶜᵛ²⁽ᵞ⁻³⁾, Eq_6_8 = -742757/700 + 25911/256 * π^2 - 907/400 * π^2
+@variable eq="6_8" a₆ˡᵒᶜᵛ²⁽ᵞ⁻³⁾ = -742757/700 + 25911/256 * π^2 - 907/400 * π^2
 
 # ## The undetermined function of Bini and Damour
 #

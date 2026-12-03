@@ -86,7 +86,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # &+ \mathcal{O}\left(\frac{1}{c^8}\right) .
 # \end{aligned}
 # ```
-@pn_expression H[3, 3], Eq_4_18a =
+@pn_expression eq="4_18a" H[3, 3] =
     -3/4 * im * √(15/14) * Δ * @pn_expansion(
         x^(1/2) +
         x^(3/2) * (-4 + 2ν) +
@@ -123,7 +123,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # &+ \mathcal{O}\left(\frac{1}{c^8}\right) .
 # \end{aligned}
 # ```
-@pn_expression H[3, 1], Eq_4_18b =
+@pn_expression eq="4_18b" H[3, 1] =
     im * Δ / (12√14) * @pn_expansion(
         x^(1/2) +
         x^(3/2) * (-8/3 - 2ν/3) +

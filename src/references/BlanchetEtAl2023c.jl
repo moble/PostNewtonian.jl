@@ -114,7 +114,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # [Eq. (483)](@ref Blanchet2024.Eq_483) of [Blanchet2024](@citet) is the same equation, so
 # the two pages check each other.
-@pn_expression ℱ, Eq_6_11 =
+@pn_expression eq="6_11" ℱ =
     32c^5 / 5G * ν^2 * x^5 * @pn_expansion(
         1 +
         (-1247/336 - 35/12 * ν)x +
@@ -174,7 +174,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\bigl(x^{9/2}\bigr) .
 # \end{aligned}
 # ```
-@pn_expression H[2, 2], Eq_6_17 = @pn_expansion(
+@pn_expression eq="6_17" H[2, 2] = @pn_expansion(
     1 +
     (-107/42 + 55/42 * ν)x +
     2π * x^(3/2) +
