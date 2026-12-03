@@ -157,3 +157,127 @@
     # The binary of section 3.5 of the plan, in the number type `T`.
     orbit(T=Float64) = Binary(Orbit(T(6) / 10, T(4) / 10, T(23) / 100))
 end
+
+@testitem "The value of a quantity is stored, or replaced, or given by its formula" setup = [
+    ToyFormulas
+] begin
+    # The docstring of `PNFunction` gives the rule for the value of a quantity in five
+    # steps, and this item takes them in order: a field of the state, a field of the
+    # parameters, a replacement in the approximation, the formula, and
+    # `MissingVariable`.  Every comparison is exact.  A stored value is returned as it is,
+    # and each formula here is compared with the same operations done by hand in the same
+    # order.  A failure means that a step of the rule was skipped or taken out of turn,
+    # which would give a quantity a value from the wrong source.
+    using .ToyFormulas: Orbit, Separated, Tides, Vocabulary, Paper, at, orbit
+    using .Vocabulary: G, M₁, M, ν, δ, v, r, a₆, Λ
+    using PostNewtonian: MissingVariable, Variable
+
+    binary = orbit()
+    pn = at(3)
+
+    # The state stores it, or the parameters do.
+    @test v(binary, pn) === 0.23
+    @test M₁(binary, pn) === 0.6
+    @test Λ(Binary(binary.state, Tides(7.5)), pn) === 7.5
+
+    # The approximation replaces it, by a number or by another quantity.  The number takes
+    # the number type of the binary.
+    @test a₆(binary, at(3; replacements=(a₆ => -239,))) === -239.0
+    @test a₆(binary, at(3; replacements=(a₆ => ν,))) === ν(binary, pn)
+    @test ν(binary, at(3; replacements=(ν => 0.2, a₆ => 1))) === 0.2
+    @test δ(binary, at(3; replacements=(ν => 0.2,))) === δ(binary, pn)
+
+    # A replacement is for the one quantity that it names, whatever the type of the pair.
+    loose = (Pair{Variable,Int}(a₆, -239),)
+    @test a₆(binary, at(3; replacements=loose)) === -239.0
+    @test ν(binary, at(3; replacements=loose)) === ν(binary, pn)
+
+    # Its formula gives it.  An exact result takes the number type of the binary.
+    @test M(binary, pn) === 0.6 + 0.4
+    @test ν(binary, pn) === 0.6 * 0.4 / (0.6 + 0.4)^2
+    @test G(binary, pn) === 1.0
+    @test G(orbit(BigFloat), pn) isa BigFloat
+
+    # A stored value takes precedence over the formula: the paper gives `r` as a series,
+    # and a state that stores `r` is not asked for it.
+    separated = Binary(Separated(0.6, 0.4, 0.23, 20.0))
+    @test r(separated, pn) === 20.0
+    @test r(binary, pn) ≈ (1 + (-1 + 0.24 / 3) * 0.23^2) / 0.23^2 rtol = 4eps()
+
+    # Nothing gives it.  The error names the quantity and the type of the binary.
+    @test_throws MissingVariable a₆(binary, pn)
+    @test_throws MissingVariable Λ(binary, pn)
+    message = try
+        Paper.E(binary, pn)
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("`a₆`", message) && occursin("Orbit{Float64}", message)
+
+    # A quantity that the binary stores cannot also be replaced, and a variable cannot be
+    # replaced by a PN expression, whose value would depend on an order.
+    @test_throws "the binary stores `v`" v(binary, at(3; replacements=(v => 0.5,)))
+    @test_throws "replaces the variable `a₆` by the PN expression `E`" a₆(
+        binary, at(3; replacements=(a₆ => Paper.E,))
+    )
+end
+
+@testitem "A field stores the vocabulary's quantity and no other of that name" setup = [
+    ToyFormulas, ToyStates
+] begin
+    # A paper may use a name of the vocabulary for a quantity that it defines differently,
+    # so a field of a state stores only the quantity of that name in the vocabulary of the
+    # state type.  `OwnSpeed.v` has the name of the field `v` and the value 2, and it must
+    # not be read from the field.  A state type that declares no vocabulary has the
+    # package's, `PNVariables`, so the `v` of the toy vocabulary is not stored by it either.
+    # The comparisons are exact.  A failure here would give a paper's quantity the value of
+    # a different quantity with no error.
+    using .ToyFormulas: Vocabulary, OwnSpeed, at, orbit
+    using PostNewtonian: PostNewtonian, vocabulary, MissingVariable
+
+    binary = orbit()
+    @test Vocabulary.v(binary, at(3)) === 0.23
+    @test OwnSpeed.v(binary, at(3)) === 2.0
+
+    @test vocabulary(binary) === Vocabulary
+    @test vocabulary(typeof(binary)) === Vocabulary
+    @test vocabulary(typeof(binary.state)) === Vocabulary
+
+    undeclared = Binary(ToyStates.Undeclared(0.25, 1.5))
+    @test vocabulary(undeclared) === PostNewtonian.PNVariables
+    @test_throws MissingVariable Vocabulary.v(undeclared, at(3))
+end
+
+@testitem "A quantity is called without an approximation where none is needed" setup = [
+    ToyFormulas
+] begin
+    # `q(binary)` gives the value of a quantity that the binary stores or that a formula
+    # gives from such quantities, and anything that needs an approximation raises
+    # `MissingApproximation`, because none is assumed.  The message has to name the quantity
+    # that was called, and not the one deep inside its formula that asked for an order.  A
+    # state by itself is called as a binary with no parameters.  The comparisons are exact.
+    using .ToyFormulas: Separated, Vocabulary, Paper, Modes, at, orbit
+    using .Vocabulary: ν, x, r, a₆
+    using PostNewtonian: MissingApproximation
+
+    binary = orbit()
+    @test ν(binary) === ν(binary, at(3))
+    @test x(binary) === 0.23^2
+    @test ν(binary.state) === ν(binary)
+    @test ν(binary.state, at(3)) === ν(binary)
+
+    # A PN expression needs no approximation where the binary stores it, or where nothing
+    # in its formula is truncated, as in the mode that is a plain number.
+    @test r(Binary(Separated(0.6, 0.4, 0.23, 20.0))) === 20.0
+    @test Modes.H[2, 0](binary) === Modes.H[2, 0](binary, at(1)) === -5 / (14 * sqrt(6))
+
+    # A series needs an order, and a variable with no formula may be supplied by an
+    # approximation.  `outer` is defined as `E`, and the message names `outer`.
+    @test_throws MissingApproximation Paper.E(binary)
+    @test_throws MissingApproximation a₆(binary)
+    @test_throws "`outer` needs an approximation" Paper.outer(binary)
+
+    # A domain that names a convention needs an approximation to read it from, so a plain
+    # number of such a paper needs one as well.
+    @test_throws "`nothing_here` needs an approximation" Paper.nothing_here(binary)
+end
