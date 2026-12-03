@@ -52,19 +52,22 @@ function Base.showerror(io::IO, e::MissingApproximation)
 end
 
 """
-    IncompatibleBinary(quantity, reference, binary)
+    IncompatibleBinary(quantity, reference, binary, approximation)
 
 The exception raised when a formula is evaluated outside the domain of its reference module.
 
 `quantity` is the name of the quantity, `reference` is the module that holds its formula,
-and `binary` is the type of the binary.  The domain is whatever the `iscompatible` of the
-module accepts, which [`@pn_reference`](@ref) describes.  A formula can be used outside of
-its domain only by mapping, as through [`aligned`](@ref).
+and `binary` and `approximation` are the types of the binary and of the approximation.  The
+domain is whatever the `iscompatible` of the module accepts, which [`@pn_reference`](@ref)
+describes.  It may depend on either type, because the conventions of an approximation are
+parameters of its type.  A formula can be used outside of its domain only by mapping, as
+through [`aligned`](@ref).
 """
 struct IncompatibleBinary <: Exception
     quantity::Symbol
     reference::Module
     binary::Type
+    approximation::Type
 end
 
 function Base.showerror(io::IO, e::IncompatibleBinary)
@@ -76,7 +79,9 @@ function Base.showerror(io::IO, e::IncompatibleBinary)
         e.quantity,
         "` does not apply to a binary of type `",
         e.binary,
-        "` under the approximation that was given; `",
+        "` under an approximation of type `",
+        e.approximation,
+        "`; `",
         e.reference,
         ".iscompatible` specifies where it does apply",
     )

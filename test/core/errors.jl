@@ -20,9 +20,13 @@
 
     # The module stands in for a reference module, and the message has to name it twice:
     # once in front of the quantity, and once in front of the `iscompatible` to consult.
-    incompatible = message(IncompatibleBinary(:ℱ, Base, B))
+    # A domain may name a convention of the approximation, such as its coordinates, so the
+    # message has to show the type of the approximation, which has the conventions in it.
+    A = PNApproximation{(default=2//1,),ADM}
+    incompatible = message(IncompatibleBinary(:ℱ, Base, B, A))
     @test occursin("IncompatibleBinary", incompatible)
     @test occursin("Base.ℱ", incompatible)
     @test occursin("Base.iscompatible", incompatible)
     @test occursin(string(B), incompatible)
+    @test occursin("ADM", incompatible)
 end
