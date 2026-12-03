@@ -437,3 +437,92 @@ function bindings(reading::Reading)
         (:($name = $q(binary, $approximation)) for (name, q) ∈ zip(names, values))...,
     )
 end
+
+# The formula as it is evaluated.  Section 3.2 of the plan lists what changes: a name of a
+# quantity becomes its value, a power that is a ratio becomes a whole power of a root, and
+# an expansion is evaluated with its orders counted.  The arithmetic is not touched.
+translated(x, ::Reading) = x
+function translated(name::Symbol, reading::Reading)
+    isself(reading, name) && throw(circular(name))
+    quantity(reading, name) === nothing || push!(reading.named, name)
+    return name
+end
+function translated(ex::Expr, reading::Reading)
+    again(x) = translated(x, reading)
+    if ismacro(ex, Symbol("@pn_expansion"))
+        return translated_expansion(ex, reading)
+    elseif ex.head ∈ (:quote, :inert)
+        return ex
+    elseif ex.head === :macrocall
+        return Expr(:macrocall, ex.args[1:2]..., map(again, ex.args[3:end])...)
+    elseif isqualified(ex) || ex.head === :ref
+        name = as_named(ex, reading)
+        return Expr(:call, named, reading.kind, name, :binary, reading.approximation)
+    elseif ex.head === :call
+        return translated_call(ex.args[1], ex.args[2:end], reading)
+    elseif ex.head === :do && Meta.isexpr(ex.args[1], :call)
+        # The block is the first argument of the call, which is therefore left as it is.
+        call = written_call(ex.args[1].args[1], ex.args[1].args[2:end], reading)
+        return Expr(:do, call, again(ex.args[2]))
+    elseif ex.head ∈ (:(=), :kw) && length(ex.args) == 2
+        return Expr(ex.head, ex.args[1], again(ex.args[2]))
+    elseif ex.head === :. && length(ex.args) == 2 && ex.args[1] isa Symbol
+        return Expr(:., ex.args[1], again(ex.args[2]))
+    end
+    return Expr(ex.head, map(again, ex.args)...)
+end
+
+# A name with something in front of a dot, as it is named, and not its value.  What is in
+# front is read as the formula is, so `χ⃗₁.z` is a component of the value of `χ⃗₁`.
+isqualified(ex) = Meta.isexpr(ex, :., 2) && ex.args[2] isa QuoteNode
+function qualified(ex::Expr, reading::Reading)
+    return Expr(:., translated(ex.args[1], reading), ex.args[2])
+end
+
+# A formula that names its own quantity would be evaluated without end.  The quantity may
+# still be called, as in `E(swapped(binary))`, which is its value on another binary.
+isself(reading::Reading, name) = name === reading.name && name ∉ reading.locals
+function circular(name::Symbol)
+    return ArgumentError(
+        "the formula of `$name` names `$name` itself, so its evaluation would never end"
+    )
+end
+
+# A member of a family as it is named, and not its value.
+function member(ex::Expr, reading::Reading)
+    again(x) = translated(x, reading)
+    family = isqualified(ex.args[1]) ? qualified(ex.args[1], reading) : again(ex.args[1])
+    return Expr(:ref, family, map(again, ex.args[2:end])...)
+end
+
+# What an expression names, and not its value: the quantity of a bare name, a name with
+# something in front of a dot, or a member of a family.  Anything else is `nothing`.
+function as_named(ex, reading::Reading)
+    ex isa Symbol && return quantity(reading, ex)
+    isqualified(ex) && return qualified(ex, reading)
+    Meta.isexpr(ex, :ref) && return member(ex, reading)
+    return nothing
+end
+
+# Whether an expression is a call of the macro `name`, with or without a module in front.
+function ismacro(ex, name::Symbol)
+    Meta.isexpr(ex, :macrocall) || return false
+    called = ex.args[1]
+    called isa GlobalRef && (called = called.name)
+    isqualified(called) && (called = called.args[2].value)
+    return called === name
+end
+
+# What a name with a module in front, or a member of a family, stands for in a formula: the
+# value of a quantity, and anything else as it is.  These are found when the code runs, so
+# they may be defined below the formula.  `kind` is that of the quantity being defined.
+@inline named(kind, q::PNFunction, binary, approximation) = q(binary, approximation)
+@inline named(kind, x, binary, approximation) = x
+function named(::Type{Variable}, q::PNExpression, binary, approximation)
+    return throw(
+        ArgumentError(
+            "the formula of a variable names only variables, so that its value does " *
+            "not depend on any order, and `$q` is a PN expression",
+        ),
+    )
+end
