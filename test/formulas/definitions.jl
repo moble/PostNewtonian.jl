@@ -85,3 +85,86 @@
     @test Forms.σ[3] isa Variable
     @test Forms.σ[3](binary) === 3.0
 end
+
+@testitem "A quantity is declared once, however often it is defined" setup = [ToyFormulas] begin
+    # A quantity is the one instance of a type that its first definition declares.  A later
+    # definition of the same quantity must not declare it again, because Julia refuses to
+    # overwrite a method while a package is precompiled, and the declaration of a type
+    # defines its constructor.  A definition must also survive being evaluated a second
+    # time, which is what Revise does to an edited file.  This item evaluates a block of
+    # definitions twice in one module and checks that the quantities are the same objects
+    # and that no method of `formula` was added.  It then reads the code that a definition
+    # expands to, which declares a type for a new quantity and not for one that exists.
+    #
+    # A kind that is stated again has to be the kind that the quantity has, because a
+    # power of `1/c` that was silently ignored would truncate a series at the wrong order.
+    using .ToyFormulas: at, orbit
+    using PostNewtonian: PostNewtonian, formula, PNExpansionVariable
+
+    sandbox = Module()
+    Core.eval(sandbox, :(using PostNewtonian: @variable, @pn_expression, @pn_expansion))
+    Core.eval(sandbox, :(using PostNewtonian: PNExpansionVariable))
+    definitions = quote
+        @variable k::PNExpansionVariable{1} = 2
+        @pn_expression s
+        @pn_expression s = @pn_expansion(1 + k)
+        @pn_expression members[1] = 1
+        @pn_expression members[2] = 2
+        @variable ϰ, kappa = 5
+    end
+    evaluated() = Core.eval(sandbox, Expr(:toplevel, definitions.args...))
+
+    evaluated()
+    names = (:k, :s, :members, :ϰ, :kappa)
+    first = map(name -> getglobal(sandbox, name), names)
+    types = map(typeof, first)
+    count = length(methods(formula))
+    @test sandbox.s(orbit(), at(1)) === 3.0
+
+    evaluated()
+    @test all(map((name, q) -> getglobal(sandbox, name) === q, names, first))
+    @test map(name -> typeof(getglobal(sandbox, name)), names) === types
+    @test length(methods(formula)) == count
+    @test sandbox.s(orbit(), at(1)) === 3.0
+    @test sandbox.members[2](orbit(), at(1)) === 2.0
+
+    declares(definition) = occursin("struct", string(macroexpand(sandbox, definition)))
+    @test declares(:(@variable new = 1))
+    @test declares(:(@pn_expression fresh[1] = 1))
+    @test !declares(:(@variable k = 3))
+    @test !declares(:(@pn_expression s = 4))
+    @test !declares(:(@pn_expression members[3] = 3))
+
+    # The same kind again is accepted, and another kind is an error when it is evaluated.
+    Core.eval(sandbox, :(@variable k::PNExpansionVariable{1} = 2))
+    @test sandbox.k isa PNExpansionVariable{1}
+    @test_throws "`k` was not defined as a `PNExpansionVariable{2}`" Core.eval(
+        sandbox, :(@variable k::PNExpansionVariable{2} = 2)
+    )
+
+    # Julia lets a module add to a name that is its own or that it has by `import`.  A name
+    # that is there only because a module that it is `using` exports it is defined anew.
+    # A definition follows the same rule, so that a paper does not give the vocabulary's
+    # quantity a formula by defining a quantity of its own under the same name.
+    library = Core.eval(sandbox, :(module Library
+    using PostNewtonian: @variable
+    export w, y
+    @variable w = 1
+    @variable y
+    end))
+    exported = Core.eval(sandbox, :(module Exported
+    using PostNewtonian: @variable
+    using ..Library
+    @variable w = 2
+    end))
+    imported = Core.eval(sandbox, :(module Imported
+    using PostNewtonian: @variable
+    import ..Library: y
+    @variable y = 3
+    end))
+    @test exported.w !== library.w
+    @test parentmodule(exported.w) === exported
+    @test (library.w(orbit()), exported.w(orbit())) === (1.0, 2.0)
+    @test imported.y === library.y
+    @test library.y(orbit()) === 3.0
+end
