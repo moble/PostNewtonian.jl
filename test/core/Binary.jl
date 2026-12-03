@@ -53,3 +53,20 @@ end
     @test length(state) == 2
     @test state[1] === state.v
 end
+
+@testitem "A binary has the number type of its state" setup = [ToyStates] begin
+    # An exact number in a formula is evaluated in the number type of the binary, which is
+    # that of its state.  This item checks the answer for a float, for a higher precision,
+    # and for a dual number, from the type of the binary and from a binary itself.  The
+    # comparisons are exact, because the answer is a type.  A wrong answer would evaluate
+    # the constants of every formula in the wrong precision.
+    using PostNewtonian: numbertype
+    using ForwardDiff: Dual
+
+    D = Dual{Nothing,Float64,1}
+    for T ∈ (Float32, Float64, BigFloat, D)
+        binary = Binary(ToyStates.Undeclared(one(T), one(T)))
+        @test numbertype(binary) === T
+        @test numbertype(typeof(binary)) === T
+    end
+end
