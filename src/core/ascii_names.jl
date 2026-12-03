@@ -20,6 +20,16 @@ A package that defines quantities of its own adds methods for their names, which
 spellings are methods and not a table.
 """
 function ascii_name end
+ascii_name(name::Symbol) = ascii_name(Val(name))
+function ascii_name(::Val{name}) where {name}
+    isascii(String(name)) || throw(
+        ArgumentError(
+            "the name `$name` has no ASCII spelling; a quantity is given one by its " *
+            "definition, as in `@variable $name, ascii_spelling`",
+        ),
+    )
+    return name
+end
 
 """
     unicode_name(name::Symbol)
@@ -31,3 +41,5 @@ is no ASCII spelling of another is returned as it is, so a function that accepts
 either spelling passes each through this one.
 """
 function unicode_name end
+unicode_name(name::Symbol) = unicode_name(Val(name))
+unicode_name(::Val{name}) where {name} = name
