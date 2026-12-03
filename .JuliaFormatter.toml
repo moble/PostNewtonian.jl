@@ -1,4 +1,5 @@
 always_for_in = true
 for_in_replacement = "∈"
+ignore = ["src/references/*"]
 import_to_using = false
 style = "blue"
