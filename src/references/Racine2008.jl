@@ -53,13 +53,12 @@ import PostNewtonian: r, n̂, L⃗_N
 #
 # Eqs. (2.7) and (2.10) hold for orbits of any eccentricity, with the spins in any
 # direction.  Their quadrupole–monopole terms come from the quadrupole of a Kerr black hole,
-# Eq. (2.6), so they hold only for black holes, but every quantity in them is defined for
-# any binary, so the domain names no kind of body.  They are the leading terms of the
-# precession, and other papers supply the terms of higher order.
+# Eq. (2.6), so they hold only for black holes, and the domain requires two of them.  They
+# are the leading terms of the precession, and other papers supply the terms of higher
+# order.
 #
-# The paper names neither coordinates nor spin variables, so the domain names neither, and
-# the domain admits every binary.
-iscompatible(binary, approximation) = true
+# The paper names neither coordinates nor spin variables, so the domain names neither.
+iscompatible(binary, approximation) = binary isa BBH
 
 # ## The precession of the spins
 #
