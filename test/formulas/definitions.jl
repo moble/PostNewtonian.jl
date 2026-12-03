@@ -522,3 +522,54 @@ end
     end
     @test macroexpand(StateFile, :(@variable t = M₁ / 3)) isa Expr
 end
+
+@testitem "A decimal is an error unless `@decimals` allows it" setup = [ToyFormulas] begin
+    # A decimal literal in a formula is an error, so that nobody writes `12.0` for `12`.
+    # A formula that its paper prints with decimals, such as the coefficients of a fit,
+    # is marked with `@decimals`, and each decimal is then the ratio that was typed, and not
+    # the `Float64` nearest to it.  The first part checks that ratio for several literals,
+    # exactly.  The second evaluates formulas with decimals in `BigFloat` and compares them
+    # with the same decimals parsed at that precision, to 70 digits; a decimal that had
+    # passed through a `Float64` would differ in the seventeenth.
+    using .ToyFormulas: at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, written_decimal, @decimals
+
+    @test written_decimal(5.3) === 53//10
+    @test written_decimal(153.8803) === 1538803//10000
+    @test written_decimal(-2.5) === -5//2
+    @test written_decimal(12.0) === 12//1
+    @test written_decimal(1e-3) === 1//1000
+    @test written_decimal(2.5e6) === 2500000//1
+    @test written_decimal(0.0) === 0//1
+    @test_throws "more than 15 significant digits" written_decimal(0.1 + 0.2)
+    @test_throws "is not a decimal" written_decimal(1.5f0)
+    @test_throws "fit in an `Int`" written_decimal(1e25)
+
+    @pn_reference module Fit
+    import ..ToyFormulas.Vocabulary: ν, x
+    iscompatible(binary, approximation) = true
+    @decimals @variable whole = 153.8803 * ν - 0.1
+    @variable one = @decimals(153.8803)ν
+    @pn_expression series = @decimals @pn_expansion(1 + 2.5x + 0.001x^2)
+    @decimals const tenth = 0.1
+    end
+
+    setprecision(BigFloat, 256) do
+        binary, pn = orbit(BigFloat), at(2)
+        ν, x = big"0.6" * big"0.4", big"0.23"^2
+        @test Fit.whole(binary) ≈ big"153.8803" * ν - big"0.1" rtol = 1e-70
+        @test Fit.one(binary) ≈ big"153.8803" * ν rtol = 1e-70
+        @test Fit.series(binary, pn) ≈ 1 + big"2.5" * x + big"0.001" * x^2 rtol = 1e-70
+    end
+    @test Fit.tenth === 1//10
+
+    # The refusal gives the place of the decimal and what to write there.
+    message = try
+        macroexpand(Fit, :(@variable t = 12.0ν))
+    catch e
+        sprint(showerror, e)
+    end
+    @test occursin("the decimal literal `12.0`", message)
+    @test occursin(r"definitions\.jl:\d+", message)
+    @test occursin("`@decimals`", message)
+end
