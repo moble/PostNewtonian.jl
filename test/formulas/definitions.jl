@@ -374,3 +374,46 @@ end
     # A term of an odd power has no square root that is a term of a series in `1/c`.
     @test_throws ArgumentError Powers.odd(binary, pn)
 end
+
+@testitem "The terms of chosen orders are taken from a series" setup = [ToyFormulas] begin
+    # `terms(q, first, last)` takes part of a series from a paper that prints more of it,
+    # so that no term is added twice.  The energy `E` of the toy paper has terms at 0PN,
+    # 1PN, 2PN, and 3PN.  This item takes ranges and lists of them, from the series on the
+    # binary and from the series on the binary with its bodies exchanged, as the package
+    # will take the terms that a paper prints for one body only.  Each result is compared
+    # exactly with the coefficients of the whole series.  The orders are written as
+    # literals, which the macro gives to the compiler, so each call must be inferred.
+    using .ToyFormulas: Paper, at, orbit
+    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm, swapped
+
+    @pn_reference module Selected
+    import ..ToyFormulas.Paper: E
+    import ..ToyFormulas.Modes: H
+    import PostNewtonian: swapped
+    iscompatible(binary, approximation) = true
+    @pn_expression middle = @pn_expansion(terms(E, 1, 2))
+    @pn_expression ends = @pn_expansion(terms(E, (0, 3)))
+    @pn_expression halves = @pn_expansion(terms(H[2, 1], 1 / 2, 3 / 2))
+    @pn_expression half = @pn_expansion(terms(H[2, 1], (3 / 2,)))
+    @pn_expression both = @pn_expansion(E + terms(E(swapped(binary)), 1, 2))
+    end
+
+    binary = orbit()
+    pn = at(3; replacements=(Paper.a₆ => -239,))
+    whole = expansion(Paper.E, binary, pn).coefficients
+    series(q) = (@inferred expansion(q, binary, pn)).coefficients
+    N = NoTerm()
+
+    @test series(Selected.middle) === (N, N, whole[3], N, whole[5])
+    @test series(Selected.ends) === (whole[1], N, N, N, N, N, whole[7])
+
+    modes = expansion(Selected.H[2, 1], binary, pn).coefficients
+    @test series(Selected.halves) === (N, modes[2], N, modes[4])
+    @test series(Selected.half) === (N, N, N, modes[4])
+
+    # The energy is symmetric in the two bodies, so the terms taken from the exchanged
+    # binary double the 1PN and 2PN terms.
+    exchanged = expansion(Paper.E, swapped(binary), pn).coefficients
+    @test series(Selected.both) ===
+        (whole[1], N, whole[3] + exchanged[3], N, whole[5] + exchanged[5], N, whole[7])
+end
