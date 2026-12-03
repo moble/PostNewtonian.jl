@@ -562,3 +562,59 @@ end
     @test expansion(Vectors.projected, binary, at(3//2)).coefficients ===
         (NoTerm(), v, 0.0, x * v)
 end
+
+@testitem "The value of a quantity has the same type at every order" setup = [ToyFormulas] begin
+    # Code that uses a value is written once for every order, so the type of the value
+    # must not depend on the order.  It would if a dropped term took its type with it.
+    # The imaginary part of the (2,2) mode begins at 2.5PN, and a precession rate has no
+    # term at the lowest order, so the mode would be real below 2.5PN, and the rate would
+    # be the number zero where it is a vector at every other order.
+    #
+    # `Modes.H[3, 3]` is `v + 3i ν x^3`, which is real through 2.5PN.  `Vectors.P⃗` begins
+    # at 0.5PN, and `Vectors.projected` is the dot product of two series.  Their values at
+    # low orders are compared exactly with a complex number, a zero vector, and a real
+    # zero.  Then each PN expression of the toy modules is evaluated at the eight orders
+    # from 0 to 3.5, and its type at each must be its type at 3.5PN, where every term is
+    # present.  The types are compared with `===`, so any dependence on the order fails.
+    using .ToyFormulas: Paper, Orders, Modes, Vectors, at, orbit
+    using PostNewtonian: expansion
+    using StaticArrays: SVector
+
+    binary = orbit()
+    ν, v = 0.6 * 0.4, 0.23
+    x = v^2
+
+    @test Modes.H[3, 3](binary, at(0)) === 0.0 + 0.0im
+    @test Modes.H[3, 3](binary, at(5//2)) === v + 0.0im
+    @test Modes.H[3, 3](binary, at(3)) === v + 3im * ν * x^3
+    @test Modes.H[3, -3](binary, at(0)) === 0.0 + 0.0im
+    @test Vectors.P⃗(binary, at(0)) === SVector(0.0, 0.0, 0.0)
+    @test sum(expansion(Vectors.P⃗, binary, at(0))) === SVector(0.0, 0.0, 0.0)
+    @test Vectors.projected(binary, at(0)) === 0.0
+
+    quantities = (
+        Paper.ℱ,
+        Paper.E,
+        Paper.r,
+        Paper.logarithm,
+        Paper.ratio,
+        Orders.ratio_of_series,
+        Orders.nested,
+        Modes.H[2, 2],
+        Modes.H[2, 1],
+        Modes.H[2, -1],
+        Modes.H[3, 3],
+        Modes.H[3, -3],
+        Modes.total,
+        Vectors.P⃗,
+        Vectors.in_front,
+        Vectors.projected,
+    )
+    replacements = (Paper.a₆ => -239,)
+    for q ∈ quantities
+        type = typeof(q(binary, at(7//2; replacements)))
+        for O ∈ 0:(1 // 2):3
+            @test typeof(@inferred q(binary, at(O; replacements))) === type
+        end
+    end
+end
