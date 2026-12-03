@@ -1,5 +1,6 @@
 module PostNewtonian
 
+using LinearAlgebra: LinearAlgebra
 using StaticArrays: FieldVector
 
 # Numbers and series; nothing here refers to a binary.
@@ -13,6 +14,8 @@ include("arithmetic/math_constants.jl")
 public γₑ, ζ
 
 include("arithmetic/PNTerm.jl")
+public PNTerm
+
 include("arithmetic/PNExpansion.jl")
 include("arithmetic/truncated_series.jl")
 
