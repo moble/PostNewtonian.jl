@@ -5,7 +5,53 @@ of `src/` in the order in which the main file includes it, and each file of a pa
 A part uses only the parts before it, so the page can be read from the top.
 
 ```@index
-Pages = ["50-api.md"]
+Pages = ["60-api.md"]
+```
+
+## The arithmetic
+
+These are the numbers and the series of a formula.  Nothing here refers to a binary.
+
+### Number types
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["arithmetic/numbers.jl"]
+```
+
+### Exact numbers
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.PNBase]
+Pages = ["arithmetic/PNBase.jl"]
+```
+
+### Constants
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["arithmetic/math_constants.jl"]
+```
+
+### One term of a series
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["arithmetic/PNTerm.jl"]
+```
+
+### The coefficients of series
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["arithmetic/truncated_series.jl"]
+```
+
+### Truncated series
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["arithmetic/PNExpansion.jl"]
 ```
 
 ## The objects

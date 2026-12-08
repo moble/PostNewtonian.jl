@@ -78,7 +78,7 @@ iscompatible(binary, approximation) =
 # ```
 # Through the logarithm, the 3PN term contains ``r = G m / (γ c^2)``, so Eq. (4.3) is an
 # implicit equation for ``γ``, which the package solves where it assembles the separation.
-@pn_expression γ, Eq_4_3 =
+@pn_expression eq="4_3" γ =
     x * @pn_expansion(
         1 +
         x * (1 - 1/3 * ν) +
@@ -113,7 +113,7 @@ iscompatible(binary, approximation) =
 #   \Bigg\} + \mathcal{O}\left(\frac{1}{c^8}\right) .
 # \end{aligned}
 # ```
-@pn_expression aₗ, Eq_4_4 =
+@pn_expression eq="4_4" aₗ =
     c^4 * x^(7/2) / (G^2 * m^3) * @pn_expansion(
         (7Sₙ + 3δm/m * Σₙ) +
         x * ((-10 - 29/3 * ν)Sₙ + δm/m * (-6 - 9/2 * ν)Σₙ) +
@@ -150,7 +150,7 @@ iscompatible(binary, approximation) =
 # &+ \mathcal{O}\left(\frac{1}{c^6}\right) \Bigg\} .
 # \end{aligned}
 # ```
-@pn_expression Ω⃗₁, Eq_4_5 =
+@pn_expression eq="4_5" Ω⃗₁ =
     c^3 * x^(5/2) / (G * m) * ℓ̂ * @pn_expansion(
         (3/4 + 1/2 * ν - 3/4 * δm/m) +
         x * (9/16 + 5/4 * ν - 1/24 * ν^2 + δm/m * (-9/16 + 5/8 * ν)) +
@@ -186,7 +186,7 @@ iscompatible(binary, approximation) =
 # &+ \mathcal{O}\left(\frac{1}{c^8}\right) \Bigg\} .
 # \end{aligned}
 # ```
-@pn_expression E, Eq_4_6 =
+@pn_expression eq="4_6" E =
     -μ * c^2 * x / 2 * @pn_expansion(
         1 +
         x * (-3/4 - 1/12 * ν) +

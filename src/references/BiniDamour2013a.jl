@@ -64,7 +64,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # The text below Eq. (33) compares it with the estimate ``153.8803(1)`` of
 # [LeTiecEtAl2011b](@citet) (the paper's Ref. [13]), which [JaranowskiSchafer2013](@citet)
 # print in their [Eq. (5.2d)](@ref JaranowskiSchafer2013.Eq_5_2d).
-@variable e₄ₚₙ¹, Eq_32 = -123671/5760 + 9037/1536 * π^2 + 1792/15 * ln(2) + 896/15 * γₑ
+@variable eq="32" e₄ₚₙ¹ = -123671/5760 + 9037/1536 * π^2 + 1792/15 * ln(2) + 896/15 * γₑ
 
 #-
 end # module BiniDamour2013a

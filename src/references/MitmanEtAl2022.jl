@@ -74,7 +74,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{675}{64} + \left(\frac{34445}{576} - \frac{205 π^2}{96}\right) ν
 #   - \frac{155 ν^2}{96} - \frac{35 ν^3}{5184}\right) .
 # ```
-@pn_expression 𝒫[0, 0], Eq_A1a = @pn_expansion(
+@pn_expression eq="A1a" 𝒫[0, 0] = @pn_expansion(
     1 +
     x * (-3/4 - ν/12) +
     x^2 * (-27/8 + 19ν/8 - ν^2/24) +
@@ -92,7 +92,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{4 \left(\vec{Σ} \cdot \vec{Σ} + 2 Σ_\ell^2\right) ν}{3 M^4}\right) .
 # \end{aligned}
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[0, 0], Eq_A1b = @pn_expansion(
+@pn_expression eq="A1b" 𝒫ₛₚᵢₙ[0, 0] = @pn_expansion(
     x^(3/2) * (14Sₗ / (3M^2) + 2δ * Σₗ / M^2) +
     x^2 * (
         -(16S⃗ ⋅ S⃗ + 3Σ⃗ ⋅ Σ⃗ + 32Sₗ^2 + 9Σₗ^2) / (12M^4) -
@@ -106,19 +106,19 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # \mathcal{P}^{(1,1)} = \frac{43}{70} \sqrt{\frac{3}{2}} \Bigg\lbrace
 #   x^3 \left(\frac{1856 δ ν}{129}\right) \Bigg\rbrace .
 # ```
-@pn_expression 𝒫[1, 1], Eq_A1c = 43/70 * √(3/2) * @pn_expansion(x^3 * (1856δ * ν / 129))
+@pn_expression eq="A1c" 𝒫[1, 1] = 43/70 * √(3/2) * @pn_expansion(x^3 * (1856δ * ν / 129))
 
 # [Eq. (A1d)](@id MitmanEtAl2022.Eq_A1d) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(1,1)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[1, 1], Eq_A1d = 0
+@pn_expression eq="A1d" 𝒫ₛₚᵢₙ[1, 1] = 0
 
 # [Eq. (A1e)](@id MitmanEtAl2022.Eq_A1e) gives the terms of the (2,1) mode without spins:
 # ```math
 # \mathcal{P}^{(2,1)} = 0 .
 # ```
-@pn_expression 𝒫[2, 1], Eq_A1e = 0
+@pn_expression eq="A1e" 𝒫[2, 1] = 0
 
 # [Eq. (A1f)](@id MitmanEtAl2022.Eq_A1f) gives its terms with spins:
 # ```math
@@ -135,7 +135,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{30 ν Σ_l \left(Σ_n - i Σ_λ\right)}{61 M^4}\Bigg) \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[2, 1], Eq_A1f =
+@pn_expression eq="A1f" 𝒫ₛₚᵢₙ[2, 1] =
     61/(14√30) * @pn_expansion(
         x^(3/2) * (-(Sₙ - im * Sλ) / M^2 - 375δ * (Σₙ - im * Σλ) / (488M^2)) +
         x^2 * (
@@ -159,7 +159,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{69527951 ν^2}{166053888} + \frac{1321981 ν^3}{5930496}\right) \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫[2, 0], Eq_A1g =
+@pn_expression eq="A1g" 𝒫[2, 0] =
     2/7 * √5 * @pn_expansion(
         1 +
         x * (-4075/4032 + 67ν/48) +
@@ -186,7 +186,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[2, 0], Eq_A1h =
+@pn_expression eq="A1h" 𝒫ₛₚᵢₙ[2, 0] =
     2/7 * √5 * @pn_expansion(
         x^(3/2) * (16Sₗ / (3M^2) + 419δ * Σₗ / (160M^2)) +
         x^2 * (
@@ -200,44 +200,44 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{P}^{(3,3)} = -\frac{44 x^3 δ ν}{27 \sqrt{35}} .
 # ```
-@pn_expression 𝒫[3, 3], Eq_A1i = @pn_expansion(-44x^3 * δ * ν / (27√35))
+@pn_expression eq="A1i" 𝒫[3, 3] = @pn_expansion(-44x^3 * δ * ν / (27√35))
 
 # [Eq. (A1j)](@id MitmanEtAl2022.Eq_A1j) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(3,3)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[3, 3], Eq_A1j = 0
+@pn_expression eq="A1j" 𝒫ₛₚᵢₙ[3, 3] = 0
 
 # [Eq. (A1k)](@id MitmanEtAl2022.Eq_A1k) gives the terms of the (3,1) mode without spins:
 # ```math
 # \mathcal{P}^{(3,1)} = \frac{223}{120 \sqrt{21}} \Bigg\lbrace
 #   x^3 \left(\frac{3872 δ ν}{223}\right) \Bigg\rbrace .
 # ```
-@pn_expression 𝒫[3, 1], Eq_A1k = 223/(120√21) * @pn_expansion(x^3 * (3872δ * ν / 223))
+@pn_expression eq="A1k" 𝒫[3, 1] = 223/(120√21) * @pn_expansion(x^3 * (3872δ * ν / 223))
 
 # [Eq. (A1l)](@id MitmanEtAl2022.Eq_A1l) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(3,1)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[3, 1], Eq_A1l = 0
+@pn_expression eq="A1l" 𝒫ₛₚᵢₙ[3, 1] = 0
 
 # [Eq. (A1m)](@id MitmanEtAl2022.Eq_A1m) gives the terms of the (4,4) mode without spins:
 # ```math
 # \mathcal{P}^{(4,4)} = -\frac{4}{3} i \sqrt{\frac{2}{35}} x^{5/2} ν .
 # ```
-@pn_expression 𝒫[4, 4], Eq_A1m = @pn_expansion(-4/3 * im * √(2/35) * x^(5/2) * ν)
+@pn_expression eq="A1m" 𝒫[4, 4] = @pn_expansion(-4/3 * im * √(2/35) * x^(5/2) * ν)
 
 # [Eq. (A1n)](@id MitmanEtAl2022.Eq_A1n) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(4,4)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[4, 4], Eq_A1n = 0
+@pn_expression eq="A1n" 𝒫ₛₚᵢₙ[4, 4] = 0
 
 # [Eq. (A1o)](@id MitmanEtAl2022.Eq_A1o) gives the terms of the (4,1) mode without spins:
 # ```math
 # \mathcal{P}^{(4,1)} = 0 .
 # ```
-@pn_expression 𝒫[4, 1], Eq_A1o = 0
+@pn_expression eq="A1o" 𝒫[4, 1] = 0
 
 # [Eq. (A1p)](@id MitmanEtAl2022.Eq_A1p) gives its terms with spins:
 # ```math
@@ -254,7 +254,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{10 ν Σ_l \left(Σ_n - i Σ_λ\right)}{39 M^4}\Bigg) \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[4, 1], Eq_A1p =
+@pn_expression eq="A1p" 𝒫ₛₚᵢₙ[4, 1] =
     13/(56√5) * @pn_expansion(
         x^(3/2) * (-(Sₙ - im * Sλ) / M^2 - 34δ * (Σₙ - im * Σλ) / (39M^2)) +
         x^2 * (
@@ -280,7 +280,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫[4, 0], Eq_A1q =
+@pn_expression eq="A1q" 𝒫[4, 0] =
     1/42 * @pn_expansion(
         1 +
         x * (-180101/29568 + 27227ν/1056) +
@@ -307,7 +307,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   \Bigg\rbrace .
 # \end{aligned}
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[4, 0], Eq_A1r =
+@pn_expression eq="A1r" 𝒫ₛₚᵢₙ[4, 0] =
     1/42 * @pn_expansion(
         x^(3/2) * (10Sₗ / M^2 + 57δ * Σₗ / (8M^2)) +
         x^2 * (
@@ -321,38 +321,38 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{P}^{(5,5)} = -\frac{36 x^3 δ ν}{5 \sqrt{77}} .
 # ```
-@pn_expression 𝒫[5, 5], Eq_A1s = @pn_expansion(-36x^3 * δ * ν / (5√77))
+@pn_expression eq="A1s" 𝒫[5, 5] = @pn_expansion(-36x^3 * δ * ν / (5√77))
 
 # [Eq. (A1t)](@id MitmanEtAl2022.Eq_A1t) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(5,5)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[5, 5], Eq_A1t = 0
+@pn_expression eq="A1t" 𝒫ₛₚᵢₙ[5, 5] = 0
 
 # [Eq. (A1u)](@id MitmanEtAl2022.Eq_A1u) gives the terms of the (5,3) mode without spins:
 # ```math
 # \mathcal{P}^{(5,3)} = \frac{4 x^3 δ ν}{27 \sqrt{385}} .
 # ```
-@pn_expression 𝒫[5, 3], Eq_A1u = @pn_expansion(4x^3 * δ * ν / (27√385))
+@pn_expression eq="A1u" 𝒫[5, 3] = @pn_expansion(4x^3 * δ * ν / (27√385))
 
 # [Eq. (A1v)](@id MitmanEtAl2022.Eq_A1v) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(5,3)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[5, 3], Eq_A1v = 0
+@pn_expression eq="A1v" 𝒫ₛₚᵢₙ[5, 3] = 0
 
 # [Eq. (A1w)](@id MitmanEtAl2022.Eq_A1w) gives the terms of the (5,1) mode without spins:
 # ```math
 # \mathcal{P}^{(5,1)} = \frac{2}{21} \sqrt{\frac{2}{165}} \Bigg\lbrace
 #   x^3 \left(26 δ ν\right) \Bigg\rbrace .
 # ```
-@pn_expression 𝒫[5, 1], Eq_A1w = 2/21 * √(2/165) * @pn_expansion(x^3 * (26δ * ν))
+@pn_expression eq="A1w" 𝒫[5, 1] = 2/21 * √(2/165) * @pn_expansion(x^3 * (26δ * ν))
 
 # [Eq. (A1x)](@id MitmanEtAl2022.Eq_A1x) gives its terms with spins:
 # ```math
 # \mathcal{P}_\text{spin}^{(5,1)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[5, 1], Eq_A1x = 0
+@pn_expression eq="A1x" 𝒫ₛₚᵢₙ[5, 1] = 0
 
 # [Eq. (A1y)](@id MitmanEtAl2022.Eq_A1y) gives the terms of the (6,0) mode without spins:
 # ```math
@@ -369,7 +369,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # The ``x`` in front of the braces goes inside the expansion, so that the series starts at
 # 1PN.
-@pn_expression 𝒫[6, 0], Eq_A1y =
+@pn_expression eq="A1y" 𝒫[6, 0] =
     -4195/(177408√13) * @pn_expansion(
         x * (
             1 - 3612ν/839 +
@@ -386,7 +386,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{P}_\text{spin}^{(6,0)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[6, 0], Eq_A1z = 0
+@pn_expression eq="A1z" 𝒫ₛₚᵢₙ[6, 0] = 0
 
 # [Eq. (A1aa)](@id MitmanEtAl2022.Eq_A1aa) gives the terms of the (8,0) mode without spins:
 # ```math
@@ -400,7 +400,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # The ``x^2`` in front of the braces goes inside the expansion, so that the series starts
 # at 2PN.
-@pn_expression 𝒫[8, 0], Eq_A1aa =
+@pn_expression eq="A1aa" 𝒫[8, 0] =
     75601/(8895744√17) * @pn_expansion(
         x^2 * (
             1 - 452070ν/75601 + 733320ν^2/75601 +
@@ -415,7 +415,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{P}_\text{spin}^{(8,0)} = 0 .
 # ```
-@pn_expression 𝒫ₛₚᵢₙ[8, 0], Eq_A1bb = 0
+@pn_expression eq="A1bb" 𝒫ₛₚᵢₙ[8, 0] = 0
 
 # ## The other modes
 #
@@ -473,7 +473,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # then ``-\sqrt{4π}`` times the Bondi mass ``M + E``, since its first term is
 # ``-\sqrt{4π}`` times the binding energy ``E``.  The Kronecker deltas are written as
 # comparisons, because the symbol ``δ`` is taken by ``(M_1 - M_2)/M``.
-@pn_expression Ψ_M[ℓ, m], Eq_46 =
+@pn_expression eq="46" Ψ_M[ℓ, m] =
     2M * ν * x * √(π/4) *  # corrected: no factor 1/R²
     @pn_expansion(𝒫[ℓ, m] + 𝒫ₛₚᵢₙ[ℓ, m]) * exp(-im * m * ψ) -
     √(4π) * M * (ℓ == 0) * (m == 0)  # corrected: √(4π) M, not M

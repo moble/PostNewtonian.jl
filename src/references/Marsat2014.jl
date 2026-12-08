@@ -136,7 +136,7 @@ iscompatible(binary, approximation) =
 #   + \mathcal{O}(8)\right] .
 # ```
 # The paper does not give ``g_\mathrm{NS}``, so the code omits that term.
-@pn_expression γ, Eq_6_14 =
+@pn_expression eq="6_14" γ =
     x * @pn_expansion(
         1 +
         x^(3/2) * gₛₒ / (G * m^2) +
@@ -149,7 +149,7 @@ iscompatible(binary, approximation) =
 # ```math
 # γ_\mathrm{SSS} = x \left[x^{7/2} \frac{g_\mathrm{SSS}}{G^3 m^6}\right] .
 # ```
-@pn_expression γₛₛₛ, Eq_6_14_SSS =
+@pn_expression eq="6_14_SSS" γₛₛₛ =
     x * @pn_expansion(x^(7/2) * gₛₛₛ / (G^3 * m^6))
 
 # ## The binding energy
@@ -197,7 +197,7 @@ iscompatible(binary, approximation) =
 #   + x^{7/2} \frac{e_\mathrm{SSS}}{G^3 m^6} + \mathcal{O}(8)\right] .
 # ```
 # The paper does not give ``e_\mathrm{NS}`` either, so the code omits that term.
-@pn_expression E, Eq_6_16 =
+@pn_expression eq="6_16" E =
     -1/2 * m * ν * c^2 * x * @pn_expansion(
         1 +
         x^(3/2) * eₛₒ / (G * m^2) +
@@ -210,7 +210,7 @@ iscompatible(binary, approximation) =
 # E_\mathrm{SSS} = -\frac{1}{2} m ν c^2 x
 #   \left[x^{7/2} \frac{e_\mathrm{SSS}}{G^3 m^6}\right] .
 # ```
-@pn_expression Eₛₛₛ, Eq_6_16_SSS =
+@pn_expression eq="6_16_SSS" Eₛₛₛ =
     -1/2 * m * ν * c^2 * x * @pn_expansion(x^(7/2) * eₛₛₛ / (G^3 * m^6))
 
 # ## The energy flux
@@ -270,7 +270,7 @@ iscompatible(binary, approximation) =
 #   + x^{7/2} \frac{f_\mathrm{SSS}}{G^3 m^6} \mathcal{O}(8)\right] .
 # ```
 # Nor does the paper give ``f_\mathrm{NS}``, so the code omits that term as well.
-@pn_expression ℱ, Eq_6_18 =
+@pn_expression eq="6_18" ℱ =
     32ν^2 / 5G * c^5 * x^5 * @pn_expansion(
         1 +
         x^(3/2) * fₛₒ / (G * m^2) +
@@ -283,7 +283,7 @@ iscompatible(binary, approximation) =
 # \mathcal{F}_\mathrm{SSS} = \frac{32 ν^2}{5G} c^5 x^5
 #   \left[x^{7/2} \frac{f_\mathrm{SSS}}{G^3 m^6}\right] .
 # ```
-@pn_expression ℱₛₛₛ, Eq_6_18_SSS =
+@pn_expression eq="6_18_SSS" ℱₛₛₛ =
     32ν^2 / 5G * c^5 * x^5 * @pn_expansion(x^(7/2) * fₛₛₛ / (G^3 * m^6))
 
 #-

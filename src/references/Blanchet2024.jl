@@ -76,7 +76,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^{10}}\right) \Biggr\} .
 # \end{aligned}
 # ```
-@pn_expression ℱ, Eq_483 =
+@pn_expression eq="483" ℱ =
     32c^5 / 5G * ν^2 * x^5 * @pn_expansion(
         1 +
         (-1247/336 - 35/12 * ν)x +

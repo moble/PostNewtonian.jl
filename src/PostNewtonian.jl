@@ -1,14 +1,26 @@
 module PostNewtonian
 
+using LinearAlgebra: LinearAlgebra
 using StaticArrays: FieldVector
 
 # Numbers and series; nothing here refers to a binary.
-include("arithmetic/PNBase.jl")
 include("arithmetic/numbers.jl")
+public numbertype, primal
+
+include("arithmetic/PNBase.jl")
+public PNBase
+
 include("arithmetic/math_constants.jl")
+public γₑ, ζ
+
 include("arithmetic/PNTerm.jl")
-include("arithmetic/PNExpansion.jl")
+public PNTerm
+
 include("arithmetic/truncated_series.jl")
+public NoTerm
+
+include("arithmetic/PNExpansion.jl")
+public PNExpansion
 
 # The objects that the rest of the package passes around; nothing here is physics.
 include("core/errors.jl")
@@ -40,6 +52,7 @@ export Approximation,
     KeepIncomplete,
     TruncateIncomplete
 public order, order_name, orders, coordinates, spin_variables, approximation
+public incomplete, replacements, atorder
 public Coordinates, SpinVariables, IncompleteOrders
 
 include("core/ascii_names.jl")
@@ -48,7 +61,7 @@ public ascii_name, unicode_name
 # The language in which a formula is written; formulas are not actually written here.
 include("formulas/quantity_types.jl")
 public PNFunction, Variable, PNExpansionVariable, PNExpression
-public expansion, terms, c⁻¹exponent, complete_order
+public expansion, terms, c⁻¹exponent, complete_order, vocabulary
 
 include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals
@@ -77,33 +90,36 @@ public aligned, swapped, with, solved
 include("binaries/construction.jl")
 include("binaries/examples.jl")
 
-# One file for each source, in order of publication.
-include("references/Kidder1995.jl")
-include("references/Alvi2001.jl")
-include("references/SasakiTagoshi2003.jl")
-include("references/HannaEtAl2008.jl")
-include("references/Racine2008.jl")
-include("references/Favata2008.jl")
-include("references/VinesEtAl2011.jl")
-include("references/FayeEtAl2012a.jl")
-include("references/Fujita2012.jl")
-include("references/BoheEtAl2012.jl")
-include("references/JaranowskiSchafer2013.jl")
-include("references/BiniDamour2013a.jl")
-include("references/MarsatEtAl2013.jl")
-include("references/Blanchet2013.jl")
-include("references/BiniDamour2013b.jl")
-include("references/FayeEtAl2014.jl")
-include("references/BoyleEtAl2014.jl")
-include("references/Marsat2014.jl")
-include("references/BoheEtAl2015.jl")
-include("references/GerosaEtAl2015b.jl")
-include("references/BiniEtAl2020b.jl")
-include("references/BiniEtAl2020c.jl")
-include("references/MitmanEtAl2022.jl")
-include("references/BlanchetEtAl2023c.jl")
-include("references/Blanchet2024.jl")
-include("references/PortoRiva2026.jl")
+# One file for each source, in order of publication.  A page cannot load until the
+# vocabulary that it imports is written, so each one stays in this block until then.
+if false
+    include("references/Kidder1995.jl")
+    include("references/Alvi2001.jl")
+    include("references/SasakiTagoshi2003.jl")
+    include("references/HannaEtAl2008.jl")
+    include("references/Racine2008.jl")
+    include("references/Favata2008.jl")
+    include("references/VinesEtAl2011.jl")
+    include("references/FayeEtAl2012a.jl")
+    include("references/Fujita2012.jl")
+    include("references/BoheEtAl2012.jl")
+    include("references/JaranowskiSchafer2013.jl")
+    include("references/BiniDamour2013a.jl")
+    include("references/MarsatEtAl2013.jl")
+    include("references/Blanchet2013.jl")
+    include("references/BiniDamour2013b.jl")
+    include("references/FayeEtAl2014.jl")
+    include("references/BoyleEtAl2014.jl")
+    include("references/Marsat2014.jl")
+    include("references/BoheEtAl2015.jl")
+    include("references/GerosaEtAl2015b.jl")
+    include("references/BiniEtAl2020b.jl")
+    include("references/BiniEtAl2020c.jl")
+    include("references/MitmanEtAl2022.jl")
+    include("references/BlanchetEtAl2023c.jl")
+    include("references/Blanchet2024.jl")
+    include("references/PortoRiva2026.jl")
+end
 
 # The package's choice of formula for each quantity.  These should just come from the
 # references above; there shouldn't be any new formulas or variables defined here.

@@ -77,50 +77,169 @@ abstract type PNExpansionVariable{N} <: Variable end
 A quantity whose value depends on where a series is truncated: a truncated series, or
 anything computed from one.
 
-A PN expression is defined with [`@pn_expression`](@ref) and called as `ℱ(binary,
-approximation)`, which gives its value.  [`expansion`](@ref) gives its series.  Called with
-no approximation, it returns the value that the binary stores for it, if there is one, and
-raises [`MissingApproximation`](@ref) otherwise, because no approximation is assumed.
+A PN expression is defined with [`@pn_expression`](@ref).  Its value is given by the call
+`ℱ(binary, approximation)`, and its series by `expansion(ℱ, binary, approximation)`, as
+described in [`expansion`](@ref).  It can also be called without an approximation, as
+`ℱ(binary)`, when its value does not depend on one, just as a variable can.  That is the
+case when the binary stores the value, or when its formula does not use anything from an
+approximation, such as an order or a convention.  Any other call without an approximation
+raises [`MissingApproximation`](@ref), because the package does not assume one.
 """
 abstract type PNExpression <: PNFunction end
 
-"""
-    expansion(q, binary, approximation)
-
-The series of the PN expression `q`, as a truncated series in `1/c` whose sum is the value
-`q(binary, approximation)`.
-
-A series exists only where the formula of `q` is linear in its expansions, as a factor times
-one [`@pn_expansion`](@ref) is.  For any other formula, such as one over an expansion, this
-raises an error, because no series has that sum.
-"""
-function expansion end
+# Every quantity is called in the same ways.  A state by itself is a binary without
+# parameters, and a call without an approximation is a call with `NoApproximation`.
+@inline function (q::PNFunction)(binary::Binary, approximation::Approximation)
+    return value(q, binary, approximation, sum)
+end
+@inline (q::PNFunction)(binary::Binary) = q(binary, NoApproximation(q))
+@inline (q::PNFunction)(state::BinaryState, context...) = q(Binary(state), context...)
 
 """
-    terms(q, first, last)
+    NoApproximation(q)
 
-Inside [`@pn_expansion`](@ref), the terms of the series of `q` from the PN order `first`
-through the PN order `last`, inclusive.  The orders are counted, starting from 0, from the
-leading term of the series, as [`order`](@ref) is.
+Stand-in for an approximation when the quantity `q` is called without one, as in
+`q(binary)`.
 
-This is how the package takes part of a series from a paper that prints more of it, so that
-no term is added twice.  For example, `terms(Paper.E, 5, 6)` for the binding energy `E` of a
-module `Paper` takes the 5PN, 5.5PN, and 6PN terms.  A half-integer order is written as a
-ratio, as in `terms(q, 3 / 2, 5 / 2)`.
+It does not replace any quantity, so a quantity that the binary stores, or that a formula
+gives from such quantities, has its correct value.  Asking it for anything else, such as an
+order, raises [`MissingApproximation`](@ref) with the name of `q`.
 """
-function terms end
+struct NoApproximation{Q<:PNFunction} <: Approximation
+    quantity::Q
+end
+
+replacements(::NoApproximation) = ()
+for part ∈ (:orders, :coordinates, :spin_variables, :incomplete)
+    @eval $part(none::NoApproximation) = throw(MissingApproximation(Symbol(none.quantity)))
+end
+
+# The rule that gives a quantity its value, in the order of the docstring of `PNFunction`.
+# `reducer` is applied to the series of each `@pn_expansion` of a formula: `sum` for the
+# value of the quantity, and `LinearSeries` for its series.
+@inline function value(
+    q::PNFunction, binary::Binary, approximation::Approximation, reducer::R
+) where {R}
+    held = stored(q, binary)
+    replaced = replacement(approximation, q)
+    if held !== nothing
+        replaced === nothing || throw(
+            ArgumentError(
+                "the binary stores `$q`, so the approximation cannot replace it; the " *
+                "two would contradict each other",
+            ),
+        )
+        return held
+    end
+    result = if replaced !== nothing
+        substituted(replaced, q, binary, approximation, reducer)
+    else
+        formulated(q, binary, approximation, reducer)
+    end
+    return PNBase.inexact(numbertype(binary), result)
+end
 
 """
-    c⁻¹exponent(q)
+    vocabulary(S)
 
-The power of `1/c` that the quantity `q` stands for, where it declares one.
+The module whose quantities the fields of the state type `S` store, which is `PNVariables`
+unless `S` declares another.
 
-A [`PNExpansionVariable`](@ref) declares its power in its type.  A PN expression that papers
-use as an expansion parameter declares it with a method of this function, as in
-`c⁻¹exponent(::typeof(γₚₙ)) = 2`, because `γₚₙ` stands for `G M / (r c^2)`.  A quantity that
-declares a power is counted with it inside [`@pn_expansion`](@ref).
+A field of a state, or of the parameters of a binary, stores the quantity of the field's
+name in this module.  It does not store any other quantity of that name, because a paper's
+module may use the name for a quantity that it defines differently.  For a state type whose
+fields are the quantities of another module, define a method, as in
+`vocabulary(::Type{<:MyState}) = MyVariables`.  The argument may also be a [`Binary`](@ref)
+or its type.
 """
-function c⁻¹exponent end
+function vocabulary end
+vocabulary(::Type{<:Binary{S}}) where {S} = vocabulary(S)
+vocabulary(binary::Binary) = vocabulary(typeof(binary))
+
+# The value that a binary stores for a quantity, in its state or in its parameters, or
+# `nothing`.  The quantity is found by its name and its module, which the compiler reads
+# from its type, and a member of a family is never stored.
+@inline function stored(q::PNFunction, binary::Binary{S,P}) where {S,P}
+    name = nameof(q)
+    isempty(typeof(q).parameters) || return nothing
+    parentmodule(q) === vocabulary(S) || return nothing
+    hasfield(S, name) && return getfield(binary.state, name)
+    hasfield(P, name) && return getfield(binary.parameters, name)
+    return nothing
+end
+
+# What an approximation gives in place of the formula of a quantity, or `nothing`.
+@inline function replacement(approximation::Approximation, q::PNFunction)
+    return replacement(q, replacements(approximation)...)
+end
+@inline replacement(::PNFunction) = nothing
+@inline function replacement(q::PNFunction, pair::Pair, rest::Pair...)
+    return pair.first === q ? pair.second : replacement(q, rest...)
+end
+
+# A replacement is a number or another quantity, which is evaluated by the same rule.  A
+# variable is not replaced by a PN expression, which would make it depend on an order.
+@inline substituted(number, q, binary, approximation, reducer) = number
+@inline function substituted(
+    other::PNFunction, q, binary, approximation, reducer::R
+) where {R}
+    return value(other, binary, approximation, reducer)
+end
+function substituted(other::PNExpression, q::Variable, binary, approximation, reducer)
+    return throw(
+        ArgumentError(
+            "the approximation replaces the variable `$q` by the PN expression " *
+            "`$other`, whose value depends on where a series is truncated; a variable " *
+            "is replaced by a number or by another variable",
+        ),
+    )
+end
+
+"""
+    formula(q, binary, approximation)
+    formula(q, binary, approximation, reducer)
+
+The formula of the quantity `q`, which [`@variable`](@ref) and [`@pn_expression`](@ref)
+write as a method of this function: the first form for a variable, and the second for a PN
+expression.  Nothing else evaluates a formula, and a quantity is never called through this
+function, because the value of a quantity is its formula only where the binary does not
+store it and the approximation does not replace it.
+"""
+function formula end
+
+# A quantity without a formula for this kind of binary.  Without an approximation the
+# error is the lack of one, which could have supplied the quantity.
+function formula(q::PNFunction, binary::Binary, approximation, reducer...)
+    approximation isa NoApproximation &&
+        throw(MissingApproximation(Symbol(approximation.quantity)))
+    return throw(MissingVariable(Symbol(q), typeof(binary)))
+end
+
+# The formula of a variable cannot contain an expansion, so it does not take a reducer.
+@inline formulated(q::Variable, binary, approximation, reducer) =
+    formula(q, binary, approximation)
+@inline function formulated(q::PNExpression, binary, approximation, reducer::R) where {R}
+    return formula(q, binary, approximation, reducer)
+end
+
+# The PN order at which the series of `q` are truncated on this binary.
+@inline function truncation(q::PNExpression, binary::Binary, approximation::Approximation)
+    return truncation(incomplete(approximation), order(approximation, q), q, binary)
+end
+@inline truncation(::KeepIncomplete, O, q, binary) = O
+@inline function truncation(::TruncateIncomplete, O, q, binary)
+    complete = complete_order(q, spin_trait(binary), orbit_trait(binary))
+    return min(O, Rational{Int}(complete))
+end
+
+# A PN expression that replaces another stands where the formula of that one would, so its
+# series are truncated at the order of the one that it replaces.
+@inline function substituted(
+    other::PNExpression, q::PNExpression, binary, approximation, reducer::R
+) where {R}
+    O = Val(truncation(q, binary, approximation))
+    return value(other, binary, atorder(approximation, O), reducer)
+end
 
 """
     complete_order(q, spin_trait, orbit_trait)
@@ -131,6 +250,217 @@ of the given traits, counted from the leading term as [`order`](@ref) is.
 It is declared beside the assembly of each of the package's expressions, as in
 `complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 4`, and a
 declaration for a trait holds for every narrower trait that has none of its own.  Under
-[`TruncateIncomplete`](@ref), an expression stops at this order.
+[`TruncateIncomplete`](@ref), an expression stops at this order.  An expression with no
+declaration has no such limit, which is the order `1//0`.
 """
 function complete_order end
+complete_order(::PNExpression, ::Type, ::Type) = typemax(Rational{Int})
+
+"""
+    c⁻¹exponent(q)
+
+The power of `1/c` that the quantity `q` stands for, or `nothing` where it declares none.
+
+A [`PNExpansionVariable`](@ref) declares its power in its type.  A PN expression that papers
+use as an expansion parameter declares it with a method of this function, as in
+`c⁻¹exponent(::typeof(γₚₙ)) = 2`, because `γₚₙ` stands for `G M / (r c^2)`.  A quantity that
+declares a power is counted with it inside [`@pn_expansion`](@ref).
+"""
+function c⁻¹exponent end
+c⁻¹exponent(::PNFunction) = nothing
+c⁻¹exponent(::PNExpansionVariable{N}) where {N} = N
+
+"""
+    Expanding(q, binary, approximation)
+
+The object that takes the place of the approximation inside an [`@pn_expansion`](@ref) of
+the formula of `q`.  Its type is `Expanding{O}`, where `O` is the PN order at which the
+series of `q` are truncated.
+
+A quantity that is called with it gives its counted value.  One that declares a power of
+`1/c` gives its value as a [`PNTerm`](@ref) of that power.  Without a declared power, a PN
+expression gives its series, and a variable gives its value, as a plain number.  Each is
+evaluated under the approximation set to the one order `O`, by [`atorder`](@ref), so a
+series that is formed inside another is truncated at the order of the outer one.
+"""
+struct Expanding{O,A<:Approximation}
+    approximation::A
+end
+@inline function Expanding(q::PNExpression, binary::Binary, approximation::Approximation)
+    return Expanding(approximation, Val(truncation(q, binary, approximation)))
+end
+@inline function Expanding(approximation::Approximation, ::Val{O}) where {O}
+    inside = atorder(approximation, Val(O))
+    return Expanding{O,typeof(inside)}(inside)
+end
+
+@inline function (q::PNFunction)(binary::Binary, context::Expanding)
+    return counted(q, binary, context, Val(c⁻¹exponent(q)))
+end
+@inline function counted(q, binary, context::Expanding{O}, ::Val{k}) where {O,k}
+    return PNTerm{O,k}(q(binary, context.approximation))
+end
+@inline function counted(q::Variable, binary, context::Expanding, ::Val{nothing})
+    return q(binary, context.approximation)
+end
+@inline function counted(
+    q::PNExpression, binary, context::Expanding{O}, ::Val{nothing}
+) where {O}
+    return series(value(q, binary, context.approximation, LinearSeries), Val(O))
+end
+
+# The end of an `@pn_expansion`: the series is truncated, and then summed or kept.
+@inline function reduced(reducer::R, series::Series, ::Expanding{O}) where {R,O}
+    return reducer(PNExpansion(series, Val(O)))
+end
+function reduced(reducer, number, ::Expanding)
+    return throw(
+        ArgumentError(
+            "nothing inside this `@pn_expansion` is counted, so nothing in it could " *
+            "ever be truncated; the orders are counted by `c`, by every quantity that " *
+            "declares a power of `1/c`, such as `v` and `x`, and by every PN " *
+            "expression that is named there",
+        ),
+    )
+end
+
+"""
+    LinearSeries(series)
+
+The series of one [`@pn_expansion`](@ref), while the series of the expression that has it
+is being formed.
+
+It accepts the operations under which the sum of the series stays the value of the
+expression: the sum and the difference of two of them, a number added or subtracted, the
+negative, the conjugate, a product with a number or a vector, and division by a number.  A
+number that is added becomes part of the term of the power 0.  Every other operation is an
+error, because the expression then has a value but does not have a series.
+"""
+struct LinearSeries{S<:PNExpansion}
+    series::S
+end
+
+numbertype(::Type{LinearSeries{S}}) where {S} = numbertype(S)
+
+Base.:+(a::LinearSeries) = a
+Base.:-(a::LinearSeries) = LinearSeries(-a.series)
+Base.conj(a::LinearSeries) = LinearSeries(conj(a.series))
+Base.:/(a::LinearSeries, b::Number) = LinearSeries(a.series / b)
+for operation ∈ (:+, :-)
+    @eval begin
+        function Base.$operation(a::LinearSeries, b::LinearSeries)
+            return LinearSeries($operation(a.series, b.series))
+        end
+        Base.$operation(a::LinearSeries, b::Coefficient) =
+            LinearSeries($operation(a.series, b))
+        Base.$operation(a::Coefficient, b::LinearSeries) =
+            LinearSeries($operation(a, b.series))
+    end
+end
+for product ∈ (:(Base.:*), :(LinearAlgebra.dot), :(LinearAlgebra.cross))
+    @eval begin
+        $product(a::LinearSeries, b::Coefficient) = LinearSeries($product(a.series, b))
+        $product(a::Coefficient, b::LinearSeries) = LinearSeries($product(a, b.series))
+    end
+end
+
+# The error for any other operation that a formula applies to the series of an expansion.
+function nonlinear()
+    return throw(
+        ArgumentError(
+            "this expression has a value but does not have a series, because its " *
+            "formula does more to an `@pn_expansion` than add to it and multiply it by a " *
+            "number; to give it a series, write the whole formula inside one " *
+            "`@pn_expansion`",
+        ),
+    )
+end
+for product ∈ (:(Base.:*), :(LinearAlgebra.dot), :(LinearAlgebra.cross))
+    @eval $product(::LinearSeries, ::LinearSeries) = nonlinear()
+end
+Base.:/(::Union{Coefficient,LinearSeries}, ::LinearSeries) = nonlinear()
+Base.:^(::LinearSeries, ::Number) = nonlinear()
+Base.literal_pow(::typeof(^), ::LinearSeries, ::Val) = nonlinear()
+for f ∈ (:inv, :sqrt, :cbrt, :log, :exp)
+    @eval Base.$f(::LinearSeries) = nonlinear()
+end
+
+# What a PN expression gave, with its expansions left as series, as one series of the
+# order `O`.  A plain value, from a formula without an expansion, is the term of the
+# power 0.
+@inline series(result::LinearSeries, O::Val) = PNExpansion(result.series, O)
+@inline series(result, ::Val{O}) where {O} = PNTerm{O,0}(result)
+
+"""
+    expansion(q, binary, approximation)
+
+The series of the PN expression `q`, as a truncated series in `1/c` whose sum is the value
+`q(binary, approximation)`.
+
+A series exists only where the formula of `q` is linear in its expansions, as a factor times
+one [`@pn_expansion`](@ref) is, or such a product plus a number.  For any other formula,
+such as one over an expansion, this raises an error, because no series has that sum.  A PN
+expression with a plain value, which the binary stores or which a formula without an
+expansion gives, has the series whose one term is that value.
+"""
+function expansion(q::PNExpression, binary::Binary, approximation::Approximation)
+    O = Val(truncation(q, binary, approximation))
+    return PNExpansion(series(value(q, binary, approximation, LinearSeries), O), O)
+end
+
+"""
+    terms(q, first, last)
+    terms(q, orders)
+
+Inside [`@pn_expansion`](@ref), the terms of the series of `q` from the PN order `first`
+through the PN order `last`, inclusive, or those whose PN orders are in the tuple `orders`.
+The orders are counted, starting from 0, from the leading term of the series, as
+[`order`](@ref) is.
+
+This is how the package takes part of a series from a paper that prints more of it, so that
+no term is added twice.  For example, `terms(Paper.E, 5, 6)` for the binding energy `E` of a
+module `Paper` takes the 5PN, 5.5PN, and 6PN terms.  A half-integer order is written as a
+ratio, as in `terms(q, 3 / 2, 5 / 2)`, and orders that are not in a row as a tuple, as in
+`terms(q, (3 / 2, 5 / 2))`.
+"""
+function terms end
+
+"""
+    Family{name,N,V}
+
+A family of quantities with `N` whole numbers for indices, such as the modes `h[ℓ, m]`.
+
+`h[2, 2]` is the member with those indices.  It is a quantity whose type has the indices as
+parameters, so the formula of a member is found when the code is compiled.  `eltype(h)` is
+the type of every member, for a declaration that holds for the whole family, as in
+`order_name(::eltype(h)) = :waveform`.
+"""
+struct Family{name,N,V} end
+
+# A member is the one instance of its type.  It is read from the type, and not made by a
+# call, because Revise deletes the constructor along with an edited definition.
+Base.@constprop :aggressive function Base.getindex(
+    ::Family{name,N,V}, indices::Vararg{Integer,N}
+) where {name,N,V}
+    return V{map(Int, indices)...}.instance
+end
+function Base.getindex(::Family{name,N}, indices::Integer...) where {name,N}
+    return throw(
+        ArgumentError("a member of `$name` has $N indices; got $(length(indices))")
+    )
+end
+Base.eltype(::Type{Family{name,N,V}}) where {name,N,V} = V
+Base.ndims(::Family{name,N}) where {name,N} = N
+Base.nameof(::Family{name}) where {name} = name
+Base.show(io::IO, family::Family) = print(io, nameof(family))
+
+# A quantity is shown as its name, and a member of a family with its indices.  It is
+# printed in the same way, as in a message, where Julia would print a function otherwise.
+function Base.show(io::IO, q::PNFunction)
+    print(io, nameof(q))
+    indices = typeof(q).parameters
+    isempty(indices) || print(io, "[", join(indices, ", "), "]")
+    return nothing
+end
+Base.show(io::IO, ::MIME"text/plain", q::PNFunction) = show(io, q)
+Base.print(io::IO, q::PNFunction) = show(io, q)

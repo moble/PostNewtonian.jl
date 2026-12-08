@@ -20,3 +20,7 @@ include("spins.jl")
 include("finite_size.jl")
 
 end
+
+# The fields of a state store the quantities of this module, unless a method for its type
+# names another.
+vocabulary(::Type{<:BinaryState}) = PNVariables

@@ -70,3 +70,6 @@ struct Binary{S<:BinaryState,P<:BinaryParameters}
 end
 
 Binary(state::BinaryState) = Binary(state, NoParameters())
+
+# The number type of a binary is that of its state.
+numbertype(::Type{<:Binary{S}}) where {S} = numbertype(S)

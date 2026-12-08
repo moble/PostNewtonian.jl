@@ -36,7 +36,7 @@ import PostNewtonian: S⃗₁, S⃗₂, S⃗
 # It is the vocabulary's `S⃗₀⁺` for black holes, for which the constants ``κ_1`` and
 # ``κ_2`` of the spin-induced quadrupoles are 1.  The paper's definition has no such
 # constants, so the module keeps it.
-@variable S⃗₀, Eq_2_9 = (1 + M₂/M₁)S⃗₁ + (1 + M₁/M₂)S⃗₂
+@variable eq="2_9" S⃗₀ = (1 + M₂/M₁)S⃗₁ + (1 + M₁/M₂)S⃗₂
 
 # The text below Eq. (2.5) defines ``\hat{\boldsymbol{n}}`` as the unit vector from body 1
 # to body 2, and ``r`` as the orbital separation.  The package's `n̂` points the other way,
@@ -53,13 +53,12 @@ import PostNewtonian: r, n̂, L⃗_N
 #
 # Eqs. (2.7) and (2.10) hold for orbits of any eccentricity, with the spins in any
 # direction.  Their quadrupole–monopole terms come from the quadrupole of a Kerr black hole,
-# Eq. (2.6), so they hold only for black holes, but every quantity in them is defined for
-# any binary, so the domain names no kind of body.  They are the leading terms of the
-# precession, and other papers supply the terms of higher order.
+# Eq. (2.6), so they hold only for black holes, and the domain requires two of them.  They
+# are the leading terms of the precession, and other papers supply the terms of higher
+# order.
 #
-# The paper names neither coordinates nor spin variables, so the domain names neither, and
-# the domain admits every binary.
-iscompatible(binary, approximation) = true
+# The paper names neither coordinates nor spin variables, so the domain names neither.
+iscompatible(binary, approximation) = binary isa BBH
 
 # ## The precession of the spins
 #
@@ -70,7 +69,7 @@ iscompatible(binary, approximation) = true
 #   (\hat{\boldsymbol{n}} \cdot \boldsymbol{S}_1) \hat{\boldsymbol{n}}
 #   \times \boldsymbol{S}_1 .
 # ```
-@pn_expression Ṡ⃗₁, Eq_2_7 = 3/r^3 * M₂/M₁ * (n̂ ⋅ S⃗₁)n̂ × S⃗₁
+@pn_expression eq="2_7" Ṡ⃗₁ = 3/r^3 * M₂/M₁ * (n̂ ⋅ S⃗₁)n̂ × S⃗₁
 
 # The paper names no precession vector, but Eqs. (2.8) write the whole precession of each
 # spin as a vector crossed with that spin.  The package adds such vectors, so the module
@@ -104,7 +103,7 @@ iscompatible(binary, approximation) = true
 # The second term is printed with the wrong sign.  The sum of Eqs. (2.8a) and (2.8b)
 # contains the same term with the same sign, so ``d\boldsymbol{J}/dt`` vanishes only with
 # the minus sign, which the code has.
-@pn_expression L̇⃗_N, Eq_2_10 =
+@pn_expression eq="2_10" L̇⃗_N =
     1/r^3 * (
         (1/2 * S⃗ + 3/2 * S⃗₀) × L⃗_N -
         3μ/M * (n̂ ⋅ S⃗₀)n̂ × S⃗₀  # corrected
@@ -137,7 +136,7 @@ iscompatible(binary, approximation) = true
 #   - \frac{3μ}{M} (\hat{\boldsymbol{n}} \cdot \boldsymbol{S}_0) \hat{\boldsymbol{n}}
 #   \times \boldsymbol{S}_0\right] .
 # ```
-@pn_expression L̇⃗_Nₛₛ, Eq_2_10_SS = 1/r^3 * (-3μ/M * (n̂ ⋅ S⃗₀)n̂ × S⃗₀)  # corrected
+@pn_expression eq="2_10_SS" L̇⃗_Nₛₛ = 1/r^3 * (-3μ/M * (n̂ ⋅ S⃗₀)n̂ × S⃗₀)  # corrected
 
 #-
 end # module Racine2008

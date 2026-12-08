@@ -50,13 +50,13 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # e_{\text{1PN}}(ν) = -\frac{3}{4} - \frac{1}{12} ν .
 # ```
-@variable e₁ₚₙ, Eq_5_2a = -3/4 - 1/12 * ν
+@variable eq="5_2a" e₁ₚₙ = -3/4 - 1/12 * ν
 
 # [Eq. (5.2b)](@id JaranowskiSchafer2013.Eq_5_2b) gives the coefficient at 2PN:
 # ```math
 # e_{\text{2PN}}(ν) = -\frac{27}{8} + \frac{19}{8} ν - \frac{1}{24} ν^2 .
 # ```
-@variable e₂ₚₙ, Eq_5_2b = -27/8 + 19/8 * ν - 1/24 * ν^2
+@variable eq="5_2b" e₂ₚₙ = -27/8 + 19/8 * ν - 1/24 * ν^2
 
 # [Eq. (5.2c)](@id JaranowskiSchafer2013.Eq_5_2c) gives the coefficient at 3PN:
 # ```math
@@ -64,7 +64,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \left(\frac{34445}{576} - \frac{205}{96} π^2\right) ν
 #   - \frac{155}{96} ν^2 - \frac{35}{5184} ν^3 .
 # ```
-@variable e₃ₚₙ, Eq_5_2c =
+@variable eq="5_2c" e₃ₚₙ =
     -675/64 + (34445/576 - 205/96 * π^2)ν - 155/96 * ν^2 - 35/5184 * ν^3
 
 # The coefficient at 4PN linear in ``ν`` was computed numerically by
@@ -80,7 +80,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{301}{1728} ν^3 + \frac{77}{31104} ν^4 .
 # ```
 # The code takes the printed value, 153.8803, and marks it with `@decimals`.
-@variable e₄ₚₙ, Eq_5_2d =
+@variable eq="5_2d" e₄ₚₙ =
     -3969/128 + @decimals(153.8803)ν + (-498449/3456 + 3157/576 * π^2)ν^2 +
     301/1728 * ν^3 + 77/31104 * ν^4
 
@@ -95,7 +95,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\big(x^5\big) \biggr) .
 # \end{aligned}
 # ```
-@pn_expression E, Eq_5_1 =
+@pn_expression eq="5_1" E =
     -μ * c^2 * x / 2 * @pn_expansion(
         1 +
         e₁ₚₙ * x +

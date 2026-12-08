@@ -41,7 +41,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # where ``r_0`` is the radius of the orbit in Schwarzschild coordinates.  The code types the
 # second form, which names no coordinate.
-@variable Ė_N, Eq_156 = 32/5 * (μ/M)^2 * x^10
+@variable eq="156" Ė_N = 32/5 * (μ/M)^2 * x^10
 
 #-
 end # module SasakiTagoshi2003

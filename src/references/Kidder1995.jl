@@ -60,7 +60,7 @@ iscompatible(binary, approximation) =
 # &+ 3(\mathbf{\hat n \cdot S_2}) \mathbf{\hat n \times S_1} \biggr\} .
 # \end{aligned}
 # ```
-@pn_expression Ṡ⃗₁, Eq_2_4a =
+@pn_expression eq="2_4a" Ṡ⃗₁ =
     1/r^3 * (
         (L⃗_N × S⃗₁) * (2 + 3/2 * m₂/m₁) - S⃗₂ × S⃗₁ +
         3(n̂ ⋅ S⃗₂)n̂ × S⃗₁
@@ -74,7 +74,7 @@ iscompatible(binary, approximation) =
 # &+ 3(\mathbf{\hat n \cdot S_1}) \mathbf{\hat n \times S_2} \biggr\} .
 # \end{aligned}
 # ```
-@pn_expression Ṡ⃗₂, Eq_2_4b =
+@pn_expression eq="2_4b" Ṡ⃗₂ =
     1/r^3 * (
         (L⃗_N × S⃗₂) * (2 + 3/2 * m₁/m₂) - S⃗₁ × S⃗₂ +
         3(n̂ ⋅ S⃗₁)n̂ × S⃗₂
@@ -106,14 +106,14 @@ iscompatible(binary, approximation) =
 # (\mathbf{Ω_1})_{SS} = \frac{1}{r^3} \biggl\{ - \mathbf{S_2}
 #   + 3(\mathbf{\hat n \cdot S_2}) \mathbf{\hat n} \biggr\} .
 # ```
-@pn_expression Ω⃗₁ₛₛ, Eq_2_4a_SS = 1/r^3 * (-S⃗₂ + 3(n̂ ⋅ S⃗₂)n̂)
+@pn_expression eq="2_4a_SS" Ω⃗₁ₛₛ = 1/r^3 * (-S⃗₂ + 3(n̂ ⋅ S⃗₂)n̂)
 
 # Those of the second spin are
 # ```math
 # (\mathbf{Ω_2})_{SS} = \frac{1}{r^3} \biggl\{ - \mathbf{S_1}
 #   + 3(\mathbf{\hat n \cdot S_1}) \mathbf{\hat n} \biggr\} .
 # ```
-@pn_expression Ω⃗₂ₛₛ, Eq_2_4b_SS = 1/r^3 * (-S⃗₁ + 3(n̂ ⋅ S⃗₁)n̂)
+@pn_expression eq="2_4b_SS" Ω⃗₂ₛₛ = 1/r^3 * (-S⃗₁ + 3(n̂ ⋅ S⃗₁)n̂)
 
 # ## Circular orbits
 #
@@ -178,7 +178,7 @@ iscompatible(binary, approximation) =
 # The code multiplies both sides by ``m``.  It writes each ``χ_i \mathbf{\hat s_i}`` as the
 # vector `χ⃗₁` or `χ⃗₂`, which, unlike ``\mathbf{\hat s_i}``, is defined when the spin
 # vanishes, and it writes out the sum over ``i``.
-@pn_expression r, Eq_4_13 =
+@pn_expression eq="4_13" r =
     m * (mω)^(-2/3) * @pn_expansion(
         1 -
         1/3 * (3 - η) * (mω)^(2/3) -
@@ -214,7 +214,7 @@ c⁻¹exponent(::typeof(r)) = -2
 # The series has no nonspinning term at 2PN, because the paper's waveform, Eq. (3.21),
 # stops at 1.5PN apart from its spin–spin term, and so does its loss of energy.  The code
 # writes the spins and the sum as in Eq. (4.13).
-@pn_expression ṙ, Eq_4_12 =
+@pn_expression eq="4_12" ṙ =
     -64/5 * η * (m/r)^3 * @pn_expansion(
         1 -
         1/336 * (1751 + 588η) * (m/r) -

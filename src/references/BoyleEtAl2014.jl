@@ -139,7 +139,7 @@ iscompatible(binary, approximation) =
 #   - (5 - 43 ν) Σ_λ\right]}{84 M^2}\right\} .
 # \end{aligned}
 # ```
-@pn_expression ĥₛₚᵢₙ[2, -2], Eq_A5a = @pn_expansion(
+@pn_expression eq="A5a" ĥₛₚᵢₙ[2, -2] = @pn_expansion(
     (
         -2v^3 * (3Sₗ + δ * Σₗ) / (3M^2) +
         ν/2 * v^4 * (  # corrected
@@ -162,7 +162,7 @@ iscompatible(binary, approximation) =
 #   + \frac{3 v^4 \left(S_{1\ell} S_{2n} + S_{1n} S_{2\ell}\right)}{2 M^4 ν}\right\} .
 # \end{aligned}
 # ```
-@pn_expression ĥₛₚᵢₙ[2, -1], Eq_A5b = @pn_expansion(
+@pn_expression eq="A5b" ĥₛₚᵢₙ[2, -1] = @pn_expansion(
     (
         -im * v^2 * Σₗ / (2M^2) +
         im * v^4 * (86δ * Sₗ + (79 - 139ν)Σₗ) / (42M^2)
@@ -178,7 +178,7 @@ iscompatible(binary, approximation) =
 #   - S_{1λ} S_{2λ}\right)}{M^4 ν}\right\} + \left\{\frac{i v^2 Σ_n}{\sqrt{6} M^2}
 #   + \frac{i v^4 \left[255 δ S_n + (45 - 506 ν) Σ_n\right]}{21 \sqrt{6} M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[2, 0], Eq_A5c = @pn_expansion(
+@pn_expression eq="A5c" ĥₛₚᵢₙ[2, 0] = @pn_expansion(
     (
         ν/2 * √(2/3) * v^4 * (S₀⁺ₙ * S₀⁻ₙ - S₀⁺λ * S₀⁻λ) / (M^4 * ν)  # corrected
     ) + (
@@ -197,7 +197,7 @@ iscompatible(binary, approximation) =
 #   - \frac{3 v^4 \left(S_{1\ell} S_{2n} + S_{1n} S_{2\ell}\right)}{2 M^4 ν}\right\} .
 # \end{aligned}
 # ```
-@pn_expression ĥₛₚᵢₙ[2, 1], Eq_A5d = @pn_expansion(
+@pn_expression eq="A5d" ĥₛₚᵢₙ[2, 1] = @pn_expansion(
     (
         im * v^2 * Σₗ / (2M^2) -
         im * v^4 * (86δ * Sₗ + (79 - 139ν)Σₗ) / (42M^2)
@@ -219,7 +219,7 @@ iscompatible(binary, approximation) =
 #   + (5 - 43 ν) Σ_λ\right]}{84 M^2}\right\} .
 # \end{aligned}
 # ```
-@pn_expression ĥₛₚᵢₙ[2, 2], Eq_A5e = @pn_expansion(
+@pn_expression eq="A5e" ĥₛₚᵢₙ[2, 2] = @pn_expansion(
     (
         -2v^3 * (3Sₗ + δ * Σₗ) / (3M^2) +
         ν/2 * v^4 * (  # corrected
@@ -240,7 +240,7 @@ iscompatible(binary, approximation) =
 #   + (3 - 9 ν) Σ_\ell\right]}{8 M^2}\right\} + \left\{-\frac{\sqrt{\frac{10}{21}} v^3
 #   \left[S_n + i S_λ + δ \left(Σ_n + i Σ_λ\right)\right]}{M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, -3], Eq_A5f = @pn_expansion(
+@pn_expression eq="A5f" ĥₛₚᵢₙ[3, -3] = @pn_expansion(
     (3im * √(15/14) * v^4 * (7δ * Sₗ + (3 - 9ν)Σₗ) / (8M^2)) +
     (-√(10/21) * v^3 * (Sₙ + im * Sλ + δ * (Σₙ + im * Σλ)) / M^2)
 )
@@ -252,7 +252,7 @@ iscompatible(binary, approximation) =
 #   \left(4 i S_n + S_λ\right) + 4 i (13 - 55 ν) Σ_n + (17 - 83 ν) Σ_λ\right]}
 #   {24 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, -2], Eq_A5g = @pn_expansion(
+@pn_expression eq="A5g" ĥₛₚᵢₙ[3, -2] = @pn_expansion(
     (-2√(5/7) * v^3 * (Sₗ + δ * Σₗ) / (3M^2)) +
     (√(5/7) * v^4 * (25δ * (4im * Sₙ + Sλ) + 4im * (13 - 55ν)Σₙ + (17 - 83ν)Σλ) / (24M^2))
 )
@@ -264,7 +264,7 @@ iscompatible(binary, approximation) =
 #   + \left\{\frac{\sqrt{\frac{2}{7}} v^3
 #   \left[S_n - i S_λ + δ \left(Σ_n - i Σ_λ\right)\right]}{3 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, -1], Eq_A5h = @pn_expansion(
+@pn_expression eq="A5h" ĥₛₚᵢₙ[3, -1] = @pn_expansion(
     (im * v^4 * (δ * Sₗ + (5 - 15ν)Σₗ) / (24√14 * M^2)) +
     (√(2/7) * v^3 * (Sₙ - im * Sλ + δ * (Σₙ - im * Σλ)) / (3M^2))
 )
@@ -274,7 +274,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{3,0} = \left\{0\right\} + \left\{-\frac{v^4 \left[17 δ S_λ
 #   + (9 - 35 ν) Σ_λ\right]}{4 \sqrt{42} M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, 0], Eq_A5i = @pn_expansion(
+@pn_expression eq="A5i" ĥₛₚᵢₙ[3, 0] = @pn_expansion(
     0 +
     (-v^4 * (17δ * Sλ + (9 - 35ν)Σλ) / (4√42 * M^2))
 )
@@ -286,7 +286,7 @@ iscompatible(binary, approximation) =
 #   + \left\{\frac{\sqrt{\frac{2}{7}} v^3
 #   \left[S_n + i S_λ + δ \left(Σ_n + i Σ_λ\right)\right]}{3 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, 1], Eq_A5j = @pn_expansion(
+@pn_expression eq="A5j" ĥₛₚᵢₙ[3, 1] = @pn_expansion(
     (im * v^4 * (δ * Sₗ + (5 - 15ν)Σₗ) / (24√14 * M^2)) +
     (√(2/7) * v^3 * (Sₙ + im * Sλ + δ * (Σₙ + im * Σλ)) / (3M^2))
 )
@@ -298,7 +298,7 @@ iscompatible(binary, approximation) =
 #   \left(-4 i S_n + S_λ\right) - 4 i (13 - 55 ν) Σ_n + (17 - 83 ν) Σ_λ\right]}
 #   {24 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, 2], Eq_A5k = @pn_expansion(
+@pn_expression eq="A5k" ĥₛₚᵢₙ[3, 2] = @pn_expansion(
     (2√(5/7) * v^3 * (Sₗ + δ * Σₗ) / (3M^2)) +
     (√(5/7) * v^4 * (25δ * (-4im * Sₙ + Sλ) - 4im * (13 - 55ν)Σₙ + (17 - 83ν)Σλ) / (24M^2))
 )
@@ -309,7 +309,7 @@ iscompatible(binary, approximation) =
 #   + (3 - 9 ν) Σ_\ell\right]}{8 M^2}\right\} + \left\{-\frac{\sqrt{\frac{10}{21}} v^3
 #   \left[S_n - i S_λ + δ \left(Σ_n - i Σ_λ\right)\right]}{M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[3, 3], Eq_A5l = @pn_expansion(
+@pn_expression eq="A5l" ĥₛₚᵢₙ[3, 3] = @pn_expansion(
     (3im * √(15/14) * v^4 * (7δ * Sₗ + (3 - 9ν)Σₗ) / (8M^2)) +
     (-√(10/21) * v^3 * (Sₙ - im * Sλ + δ * (Σₙ - im * Σλ)) / M^2)
 )
@@ -322,7 +322,7 @@ iscompatible(binary, approximation) =
 #   \left[δ \left(S_λ - i S_n\right) + (1 - 3 ν) \left(Σ_λ - i Σ_n\right)\right]}
 #   {8 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, -4], Eq_A5m = @pn_expansion(
+@pn_expression eq="A5m" ĥₛₚᵢₙ[4, -4] = @pn_expansion(
     0 +
     (-9√(5/7) * v^4 * (δ * (Sλ - im * Sₙ) + (1 - 3ν) * (Σλ - im * Σₙ)) / (8M^2))
 )
@@ -332,7 +332,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,-3} = \left\{\frac{9 i \sqrt{\frac{5}{14}} v^4 \left[δ S_\ell
 #   + (1 - 3 ν) Σ_\ell\right]}{8 M^2}\right\} + \left\{0\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, -3], Eq_A5n = @pn_expansion(
+@pn_expression eq="A5n" ĥₛₚᵢₙ[4, -3] = @pn_expansion(
     (9im * √(5/14) * v^4 * (δ * Sₗ + (1 - 3ν)Σₗ) / (8M^2)) +
     0
 )
@@ -343,7 +343,7 @@ iscompatible(binary, approximation) =
 #   \left(13 S_λ + 14 i S_n\right) + (1 - 3 ν) (13 Σ_λ + 14 i Σ_n)\right]}
 #   {168 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, -2], Eq_A5o = @pn_expansion(
+@pn_expression eq="A5o" ĥₛₚᵢₙ[4, -2] = @pn_expansion(
     0 +
     (-√5 * v^4 * (δ * (13Sλ + 14im * Sₙ) + (1 - 3ν) * (13Σλ + 14im * Σₙ)) / (168M^2))
 )
@@ -353,7 +353,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,-1} = \left\{-\frac{i \sqrt{\frac{5}{2}} v^4 \left[δ S_\ell
 #   + (1 - 3 ν) Σ_\ell\right]}{168 M^2}\right\} + \left\{0\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, -1], Eq_A5p = @pn_expansion(
+@pn_expression eq="A5p" ĥₛₚᵢₙ[4, -1] = @pn_expansion(
     (-im * √(5/2) * v^4 * (δ * Sₗ + (1 - 3ν)Σₗ) / (168M^2)) +
     0
 )
@@ -363,7 +363,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,0} = \left\{0\right\} + \left\{\frac{i v^4 \left[δ S_n
 #   + (1 - 3 ν) Σ_n\right]}{84 \sqrt{2} M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, 0], Eq_A5q = @pn_expansion(
+@pn_expression eq="A5q" ĥₛₚᵢₙ[4, 0] = @pn_expansion(
     0 +
     (im * v^4 * (δ * Sₙ + (1 - 3ν)Σₙ) / (84√2 * M^2))
 )
@@ -373,7 +373,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,1} = \left\{\frac{i \sqrt{\frac{5}{2}} v^4 \left[δ S_\ell
 #   + (1 - 3 ν) Σ_\ell\right]}{168 M^2}\right\} + \left\{0\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, 1], Eq_A5r = @pn_expansion(
+@pn_expression eq="A5r" ĥₛₚᵢₙ[4, 1] = @pn_expansion(
     (im * √(5/2) * v^4 * (δ * Sₗ + (1 - 3ν)Σₗ) / (168M^2)) +
     0
 )
@@ -384,7 +384,7 @@ iscompatible(binary, approximation) =
 #   \left(13 S_λ - 14 i S_n\right) + (1 - 3 ν) \left(13 Σ_λ - 14 i Σ_n\right)\right]}
 #   {168 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, 2], Eq_A5s = @pn_expansion(
+@pn_expression eq="A5s" ĥₛₚᵢₙ[4, 2] = @pn_expansion(
     0 +
     (√5 * v^4 * (δ * (13Sλ - 14im * Sₙ) + (1 - 3ν) * (13Σλ - 14im * Σₙ)) / (168M^2))
 )
@@ -394,7 +394,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,3} = \left\{-\frac{9 i \sqrt{\frac{5}{14}} v^4 \left[δ S_\ell
 #   + (1 - 3 ν) Σ_\ell\right]}{8 M^2}\right\} + \left\{0\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, 3], Eq_A5t = @pn_expansion(
+@pn_expression eq="A5t" ĥₛₚᵢₙ[4, 3] = @pn_expansion(
     (-9im * √(5/14) * v^4 * (δ * Sₗ + (1 - 3ν)Σₗ) / (8M^2)) +
     0
 )
@@ -404,7 +404,7 @@ iscompatible(binary, approximation) =
 # \hat{h}_{\text{spin}}^{4,4} = \left\{0\right\} + \left\{\frac{9 \sqrt{\frac{5}{7}} v^4
 #   \left[δ \left(S_λ + i S_n\right) + (1 - 3 ν) (Σ_λ + i Σ_n)\right]}{8 M^2}\right\} .
 # ```
-@pn_expression ĥₛₚᵢₙ[4, 4], Eq_A5u = @pn_expansion(
+@pn_expression eq="A5u" ĥₛₚᵢₙ[4, 4] = @pn_expansion(
     0 +
     (9√(5/7) * v^4 * (δ * (Sλ + im * Sₙ) + (1 - 3ν) * (Σλ + im * Σₙ)) / (8M^2))
 )

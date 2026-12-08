@@ -85,7 +85,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{4066 \, \mathrm{i}}{945}\right) ν^2\right) .
 # \end{aligned}
 # ```
-@pn_expression H[2, 2], Eq_6_5 = @pn_expansion(
+@pn_expression eq="6_5" H[2, 2] = @pn_expansion(
     1 +
     x * (-107/42 + 55/42 * ν) +
     2π * x^(3/2) +

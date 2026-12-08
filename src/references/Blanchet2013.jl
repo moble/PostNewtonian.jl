@@ -87,7 +87,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ``e_4(ν)``, which Eq. (236) gives, and a coefficient ``e_5(ν)``, which the paper leaves
 # open.  The package takes only the terms through 3PN from this paper, so this page types
 # Eq. (232).
-@pn_expression E, Eq_232 =
+@pn_expression eq="232" E =
     -μ * c^2 * x / 2 * @pn_expansion(
         1 +
         (-3/4 - 1/12 * ν)x +
@@ -117,7 +117,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^8}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[2, 2], Eq_328 = @pn_expansion(
+@pn_expression eq="328" ℋ[2, 2] = @pn_expansion(
     1 +
     x * (-107/42 + 55/42 * ν) +
     2π * x^(3/2) +
@@ -149,7 +149,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \frac{17 \ln 2}{14}\right)\bigg)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[2, 1], Eq_329a =
+@pn_expression eq="329a" ℋ[2, 1] =
     im/3 * Δ * @pn_expansion(
         x^(1/2) +
         x^(3/2) * (-17/28 + 5ν/7) +
@@ -165,7 +165,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{H}^{20} = -\frac{5}{14 \sqrt{6}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[2, 0], Eq_329b = -5/(14√6)
+@pn_expression eq="329b" ℋ[2, 0] = -5/(14√6)
 
 # [Eq. (329c)](@id Blanchet2013.Eq_329c) gives the (3,3) mode:
 # ```math
@@ -180,7 +180,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[3, 3], Eq_329c =
+@pn_expression eq="329c" ℋ[3, 3] =
     -3im/4 * √(15/14) * Δ * @pn_expansion(
         x^(1/2) +
         x^(3/2) * (-4 + 2ν) +
@@ -202,7 +202,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   - \frac{5341 ν^3}{1320}\right)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[3, 2], Eq_329d =
+@pn_expression eq="329d" ℋ[3, 2] =
     1/3 * √(5/7) * @pn_expansion(
         x * (1 - 3ν) +
         x^2 * (-193/90 + 145ν/18 - 73ν^2/18) +
@@ -223,7 +223,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[3, 1], Eq_329e =
+@pn_expression eq="329e" ℋ[3, 1] =
     im/(12√14) * Δ * @pn_expansion(
         x^(1/2) +
         x^(3/2) * (-8/3 - 2ν/3) +
@@ -241,7 +241,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 # The paper prints no brackets here, so the whole printed term is the expansion.
-@pn_expression ℋ[3, 0], Eq_329f = @pn_expansion(-2/5 * im * √(6/7) * x^(5/2) * ν)
+@pn_expression eq="329f" ℋ[3, 0] = @pn_expansion(-2/5 * im * √(6/7) * x^(5/2) * ν)
 
 # [Eq. (329g)](@id Blanchet2013.Eq_329g) gives the (4,4) mode:
 # ```math
@@ -255,7 +255,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[4, 4], Eq_329g =
+@pn_expression eq="329g" ℋ[4, 4] =
     -8/9 * √(5/7) * @pn_expansion(
         x * (1 - 3ν) +
         x^2 * (-593/110 + 1273ν/66 - 175ν^2/22) +
@@ -273,7 +273,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[4, 3], Eq_329h =
+@pn_expression eq="329h" ℋ[4, 3] =
     -9im/(4√70) * Δ * @pn_expansion(
         x^(3/2) * (1 - 2ν) +
         x^(5/2) * (-39/11 + 1267ν/132 - 131ν^2/33) +
@@ -292,7 +292,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[4, 2], Eq_329i =
+@pn_expression eq="329i" ℋ[4, 2] =
     1/63 * √5 * @pn_expansion(
         x * (1 - 3ν) +
         x^2 * (-437/110 + 805ν/66 - 19ν^2/22) +
@@ -310,7 +310,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[4, 1], Eq_329j =
+@pn_expression eq="329j" ℋ[4, 1] =
     im/(84√10) * Δ * @pn_expansion(
         x^(3/2) * (1 - 2ν) +
         x^(5/2) * (-101/33 + 337ν/44 - 83ν^2/33) +
@@ -321,7 +321,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{H}^{40} = -\frac{1}{504 \sqrt{2}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[4, 0], Eq_329k = -1/(504√2)
+@pn_expression eq="329k" ℋ[4, 0] = -1/(504√2)
 
 # [Eq. (329l)](@id Blanchet2013.Eq_329l) gives the (5,5) mode:
 # ```math
@@ -333,7 +333,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[5, 5], Eq_329l =
+@pn_expression eq="329l" ℋ[5, 5] =
     625im/(96√66) * Δ * @pn_expansion(
         x^(3/2) * (1 - 2ν) +
         x^(5/2) * (-263/39 + 688ν/39 - 256ν^2/39) +
@@ -349,7 +349,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{4451}{910} + \frac{3619 ν}{130} - \frac{521 ν^2}{13}
 #   + \frac{339 ν^3}{26}\right)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[5, 4], Eq_329m =
+@pn_expression eq="329m" ℋ[5, 4] =
     -32/(9√165) * @pn_expansion(
         x^2 * (1 - 5ν + 5ν^2) +
         x^3 * (-4451/910 + 3619ν/130 - 521ν^2/13 + 339ν^3/26)
@@ -366,7 +366,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[5, 3], Eq_329n =
+@pn_expression eq="329n" ℋ[5, 3] =
     -9/32 * im * √(3/110) * Δ * @pn_expansion(
         x^(3/2) * (1 - 2ν) +
         x^(5/2) * (-69/13 + 464ν/39 - 88ν^2/39) +
@@ -379,7 +379,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{3911}{910} + \frac{3079 ν}{130} - \frac{413 ν^2}{13}
 #   + \frac{231 ν^3}{26}\right)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[5, 2], Eq_329o =
+@pn_expression eq="329o" ℋ[5, 2] =
     2/(27√55) * @pn_expansion(
         x^2 * (1 - 5ν + 5ν^2) +
         x^3 * (-3911/910 + 3079ν/130 - 413ν^2/13 + 231ν^3/26)
@@ -395,7 +395,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # \end{aligned}
 # ```
-@pn_expression ℋ[5, 1], Eq_329p =
+@pn_expression eq="329p" ℋ[5, 1] =
     im/(288√385) * Δ * @pn_expansion(
         x^(3/2) * (1 - 2ν) +
         x^(5/2) * (-179/39 + 352ν/39 - 4ν^2/39) +
@@ -406,7 +406,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```math
 # \mathcal{H}^{50} = \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[5, 0], Eq_329q = 0
+@pn_expression eq="329q" ℋ[5, 0] = 0
 
 # [Eq. (329r)](@id Blanchet2013.Eq_329r) gives the (6,6) mode:
 # ```math
@@ -414,7 +414,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{113}{14} + \frac{91 ν}{2} - 64 ν^2 + \frac{39 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 6], Eq_329r =
+@pn_expression eq="329r" ℋ[6, 6] =
     54/(5√143) * @pn_expansion(
         x^2 * (1 - 5ν + 5ν^2) +
         x^3 * (-113/14 + 91ν/2 - 64ν^2 + 39ν^3/2)
@@ -428,7 +428,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # Here the power of ``x`` stands in the factor in front of the brackets, so the whole
 # printed term is the expansion, as it is in ``\mathcal{H}^{30}``, ``\mathcal{H}^{63}``,
 # and ``\mathcal{H}^{61}``.
-@pn_expression ℋ[6, 5], Eq_329s =
+@pn_expression eq="329s" ℋ[6, 5] =
     @pn_expansion(3125im * x^(5/2) / (504√429) * Δ * (1 - 4ν + 3ν^2))
 
 # [Eq. (329t)](@id Blanchet2013.Eq_329t) gives the (6,4) mode:
@@ -438,7 +438,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{93}{14} + \frac{71 ν}{2} - 44 ν^2 + \frac{19 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 4], Eq_329t =
+@pn_expression eq="329t" ℋ[6, 4] =
     -128/495 * √(2/39) * @pn_expansion(
         x^2 * (1 - 5ν + 5ν^2) +
         x^3 * (-93/14 + 71ν/2 - 44ν^2 + 19ν^3/2)
@@ -449,7 +449,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # \mathcal{H}^{63} = -\frac{81 i x^{5/2}}{616 \sqrt{65}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 3], Eq_329u =
+@pn_expression eq="329u" ℋ[6, 3] =
     @pn_expansion(-81im * x^(5/2) / (616√65) * Δ * (1 - 4ν + 3ν^2))
 
 # [Eq. (329v)](@id Blanchet2013.Eq_329v) gives the (6,2) mode:
@@ -458,7 +458,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   + x^3 \left(-\frac{81}{14} + \frac{59 ν}{2} - 32 ν^2 + \frac{7 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 2], Eq_329v =
+@pn_expression eq="329v" ℋ[6, 2] =
     2/(297√65) * @pn_expansion(
         x^2 * (1 - 5ν + 5ν^2) +
         x^3 * (-81/14 + 59ν/2 - 32ν^2 + 7ν^3/2)
@@ -469,14 +469,14 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # \mathcal{H}^{61} = \frac{i x^{5/2}}{8316 \sqrt{26}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 1], Eq_329w =
+@pn_expression eq="329w" ℋ[6, 1] =
     @pn_expansion(im * x^(5/2) / (8316√26) * Δ * (1 - 4ν + 3ν^2))
 
 # [Eq. (329x)](@id Blanchet2013.Eq_329x) gives the (6,0) mode:
 # ```math
 # \mathcal{H}^{60} = \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
-@pn_expression ℋ[6, 0], Eq_329x = 0
+@pn_expression eq="329x" ℋ[6, 0] = 0
 
 # ## The other modes
 #

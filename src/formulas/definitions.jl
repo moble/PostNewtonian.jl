@@ -28,10 +28,12 @@ truncated.
 
 Inside the formula, the name of a quantity stands for its value on the binary, a name with
 a module in front for the value of that module's quantity, and `binary` and `approximation`
-for the two arguments themselves.  A half-integer power, as in `x^(3 / 2)`, is an integer
-power of the square root that the quantity declares, so no root is computed.
+for the two arguments themselves.  A half-integer power, as in `x^(3 / 2)`, is evaluated
+as an integer power of the square root: here, the cube of `√x`.
 """
-macro variable end
+macro variable(arguments...)
+    return esc(definition(__module__, __source__, Variable, arguments))
+end
 
 """
     @pn_expression name = formula
@@ -55,7 +57,9 @@ A formula usually contains an [`@pn_expansion`](@ref), which marks its series.  
 with no expansion of its own is still that of a PN expression if it names one, because its
 value depends on where the series of that one is truncated.
 """
-macro pn_expression end
+macro pn_expression(arguments...)
+    return esc(definition(__module__, __source__, PNExpression, arguments))
+end
 
 """
     @pn_expansion(series)
@@ -75,7 +79,14 @@ power that is present in its operands.  When the value of the formula is used, t
 is the sum of the truncated series, and when called with [`expansion`](@ref), it is the
 series itself.
 """
-macro pn_expansion end
+macro pn_expansion(series)
+    return throw(
+        ArgumentError(
+            "`@pn_expansion` marks a series inside the formula of `@pn_expression`, " *
+            "and has no meaning anywhere else",
+        ),
+    )
+end
 
 """
     @decimals definition
@@ -88,4 +99,626 @@ A decimal literal anywhere else in a reference module is an error, so that nobod
 `12.0` for `12`.  This is for a formula given with decimals, such as the coefficients of a
 fit.
 """
-macro decimals end
+macro decimals(expression)
+    return esc(exact(expression, __source__, true))
+end
+
+# The parts of one definition.  It is `target` or `target = formula`, with the label of an
+# equation in front as the keyword `eq`.  The target is `name`, `name::Kind`,
+# `name[indices...]`, or `name(binary::SomeBinary)`, alone or followed by a second name.
+struct Definition
+    name::Symbol
+    kind::Any                         # the kind written in the target, or `nothing`
+    indices::Union{Vector{Any},Nothing}
+    binary::Any                       # the kind of binary that the formula is for
+    spelling::Union{Symbol,Nothing}
+    label::Union{Symbol,Nothing}
+    formula::Union{Some{Any},Nothing}
+end
+
+function Definition(arguments)
+    1 ≤ length(arguments) ≤ 2 || throw(
+        ArgumentError(
+            "a definition is `name = formula`, with at most the keyword `eq` in front " *
+            "of it, and `name` may be a name and its ASCII spelling, as in " *
+            "`M, total_mass`; got $(length(arguments)) arguments",
+        ),
+    )
+    label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
+    statement = arguments[end]
+    target, formula = if Meta.isexpr(statement, :(=), 2)
+        statement.args[1], Some{Any}(statement.args[2])
+    else
+        statement, nothing
+    end
+    spelling = nothing
+    if Meta.isexpr(target, :tuple, 2)
+        target, spelling = target.args
+        (spelling isa Symbol && isascii(String(spelling))) || throw(
+            ArgumentError(
+                "the second name of a definition is the ASCII spelling of the first; " *
+                "got `$spelling`",
+            ),
+        )
+    end
+    if target isa Symbol
+        return Definition(target, nothing, nothing, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :(::), 2) && target.args[1] isa Symbol
+        name, kind = target.args
+        return Definition(name, kind, nothing, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :ref) && target.args[1] isa Symbol && length(target.args) > 1
+        name, indices = target.args[1], target.args[2:end]
+        all(index -> index isa Union{Symbol,Integer}, indices) || throw(
+            ArgumentError(
+                "an index of `$name` in a definition is a name or a whole number; got " *
+                "`$target`",
+            ),
+        )
+        return Definition(name, nothing, indices, Binary, spelling, label, formula)
+    elseif Meta.isexpr(target, :call, 2) &&
+        target.args[1] isa Symbol &&
+        Meta.isexpr(target.args[2], :(::), 2) &&
+        target.args[2].args[1] === :binary
+        name, binary = target.args[1], target.args[2].args[2]
+        return Definition(name, nothing, nothing, binary, spelling, label, formula)
+    end
+    return throw(
+        ArgumentError(
+            "the target of a definition is `name`, `name::Kind`, `name[indices...]`, " *
+            "or `name(binary::SomeBinary)`; got `$target`",
+        ),
+    )
+end
+
+# The name that a label binds, as in `Eq_4_6` for `eq="4_6"`.
+function label_name(keyword)
+    (Meta.isexpr(keyword, :(=), 2) && keyword.args[1] === :eq) || throw(
+        ArgumentError(
+            "the one keyword of a definition is `eq`, as in `eq=\"4_6\"`; got `$keyword`",
+        ),
+    )
+    label = keyword.args[2]
+    (label isa String && !isempty(label) && Base.isidentifier("Eq_" * label)) || throw(
+        ArgumentError(
+            "\nA label should be a string that makes a valid variable name (identifier)\n" *
+            "after `Eq_`, as in `eq=\"4_6\"`.  Note that Julia reads a literal `4_6`\n" *
+            "(outside of a string) as 46 and `4.6` as a decimal; got " *
+            "`$(repr(label))`.",
+        ),
+    )
+    return Symbol("Eq_", label)
+end
+
+# The statements that a definition expands to, as one block.  The first definition of a
+# quantity declares it.  A later one gives it a formula, and so does one in another module,
+# which has the quantity from elsewhere.
+function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
+    d = Definition(arguments)
+    (kind === Variable || d.kind === nothing) || throw(
+        ArgumentError(
+            "only a variable states its kind, as in `@variable " *
+            "x::PNExpansionVariable{2}`; got `$(d.name)::$(d.kind)` in `@pn_expression`",
+        ),
+    )
+    existing = defined(mod, d, kind)
+    statements = Any[]
+    if existing === nothing
+        append!(statements, declaration(source, d, kind))
+    elseif Base.binding_module(mod, d.name) !== mod
+        owner = Base.binding_module(mod, d.name)
+        (d.kind === nothing && d.spelling === nothing && d.formula !== nothing) || throw(
+            ArgumentError(
+                "`$(d.name)` is a quantity of `$owner`; in `$mod` it can be given a " *
+                "formula, but it cannot be declared, given a kind, or given a second name",
+            ),
+        )
+    elseif d.kind !== nothing
+        push!(statements, same_kind(d))
+    end
+    push!(statements, documented(source, d.name))
+    d.spelling === nothing || append!(statements, second_name(source, d))
+    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    d.formula === nothing || push!(statements, method(mod, source, d, kind))
+    return Expr(:block, statements...)
+end
+
+# The quantity or the family that the module has under the name of a definition, or
+# `nothing`, with an error for whatever the definition cannot be about.
+function defined(mod::Module, d::Definition, kind::Type)
+    hasname(mod, d.name) || return nothing
+    existing = getglobal(mod, d.name)
+    isfamily = d.indices !== nothing
+    type = existing isa Family ? eltype(typeof(existing)) : typeof(existing)
+    existing isa (isfamily ? Family : PNFunction) || throw(
+        ArgumentError(
+            "`$(d.name)` is already defined in `$mod`, as `$(repr(existing))`, which " *
+            "is not " *
+            (isfamily ? "a family of quantities" : "a quantity"),
+        ),
+    )
+    nameof(existing) === d.name || throw(
+        ArgumentError(
+            "`$(d.name)` is another name of `$(nameof(existing))`; a formula is given " *
+            "under the first name",
+        ),
+    )
+    type <: kind || throw(
+        ArgumentError(
+            "`$(d.name)` is not a `$(nameof(kind))`, so `@$(macro_name(kind))` cannot " *
+            "define it",
+        ),
+    )
+    isfamily &&
+        ndims(existing) != length(d.indices) &&
+        throw(
+            ArgumentError(
+                "a member of `$(d.name)` has $(ndims(existing)) indices; got " *
+                "$(length(d.indices))",
+            ),
+        )
+    return existing
+end
+
+# Whether the name is the module's own or one that it has by `import`, which are the names
+# that Julia lets a module add to.  A name that is there only because a module that it is
+# `using` exports it is defined anew, as an assignment would define it.
+function hasname(mod::Module, name::Symbol)
+    isdefined(mod, name) || return false
+    Base.binding_module(mod, name) === mod && return true
+    return name ∈ names(mod; all=true, imported=true)
+end
+
+macro_name(::Type{Variable}) = :variable
+macro_name(::Type{PNExpression}) = :pn_expression
+
+# The declaration of a quantity: a type of which the quantity is the one instance, or for a
+# family, a type with a parameter for each index.  The type is named `#name`, as Julia names
+# the type of a function, so that `nameof` gives the name of the quantity.
+function declaration(source::LineNumberNode, d::Definition, kind::Type)
+    name, T = d.name, Symbol("#", d.name)
+    supertype = something(d.kind, kind)
+    if d.indices === nothing
+        type, quantity = T, :($T())
+    else
+        parameters = [Symbol(:index, i) for i ∈ eachindex(d.indices)]
+        family = :($Family{$(QuoteNode(name)),$(length(parameters)),$T}())
+        type, quantity = :($T{$(parameters...)}), family
+    end
+    return Any[
+        Expr(:struct, false, :($type <: $supertype), Expr(:block, source)),
+        :(const $name = $quantity),
+    ]
+end
+
+# A kind that is stated again, for a quantity that exists, has to be the kind that it has.
+function same_kind(d::Definition)
+    message =
+        "`$(d.name)` was not defined as a `$(d.kind)`, and the kind of a quantity is " *
+        "stated where the quantity is first defined"
+    return :(
+        $supertype($typeof($(d.name))) === $(d.kind) || $throw($ArgumentError($message))
+    )
+end
+
+# Where a docstring in front of a definition is attached, which is the name.
+function documented(source::LineNumberNode, name::Symbol)
+    return Expr(:macrocall, GlobalRef(Core, Symbol("@__doc__")), source, name)
+end
+
+# The second name of a quantity, with the two methods that record the pair.
+function second_name(source::LineNumberNode, d::Definition)
+    name, spelling, here = QuoteNode(d.name), QuoteNode(d.spelling), @__MODULE__
+    recorded(f, from, to) =
+        Expr(:function, :($here.$f(::$Val{$from})), Expr(:block, source, to))
+    return Any[
+        :(const $(d.spelling) = $(d.name)),
+        documented(source, d.spelling),
+        recorded(:ascii_name, name, spelling),
+        recorded(:unicode_name, spelling, name),
+    ]
+end
+
+# What the label of a definition is bound to: the quantity, or the member of a family.
+function labeled(d::Definition)
+    d.indices === nothing && return d.name
+    all(index -> index isa Integer, d.indices) || throw(
+        ArgumentError(
+            "a label belongs to one quantity, and `$(d.name)[$(join(d.indices, ", "))]` " *
+            "is the formula of every member that has none of its own",
+        ),
+    )
+    return :($(d.name)[$(d.indices...)])
+end
+
+# The method of `formula` that holds the formula of a definition.  It is written for the
+# type of the quantity, as in `::typeof(E)`, or for the type of a member of a family.
+function method(mod::Module, source::LineNumberNode, d::Definition, kind::Type)
+    name, here = d.name, @__MODULE__
+    indices = something(d.indices, Any[])
+    type = d.indices === nothing ? :($typeof($name)) : :($eltype($name){$(indices...)})
+    parameters = Any[index for index ∈ indices if index isa Symbol]
+    q = gensym(name)
+    arguments = Any[:($q::$type), :(binary::$(d.binary)), :approximation]
+    reducer = nothing
+    if kind === PNExpression
+        reducer, R = gensym(:reducer), gensym(:R)
+        push!(arguments, :($reducer::$R))
+        push!(parameters, R)
+    end
+    formula = exact(something(d.formula), source, false)
+    locals = Set{Symbol}((:binary, :approximation))
+    union!(locals, Iterators.filter(index -> index isa Symbol, indices))
+    assigned!(locals, formula)
+    plain = d.indices === nothing ? name : nothing
+    reading = Reading(
+        mod, kind, plain, q, locals, :approximation, reducer, false, Set{Symbol}()
+    )
+    body = translated(formula, reading)
+    check = if isreference(mod)
+        refused = :($IncompatibleBinary(
+            $(QuoteNode(name)), $mod, $typeof(binary), $typeof(approximation)
+        ))
+        Expr(
+            :||,
+            :($(GlobalRef(mod, :iscompatible))(binary, approximation)),
+            :($throw($refused)),
+        )
+    end
+    call = Expr(:call, :($here.formula), arguments...)
+    signature = isempty(parameters) ? call : Expr(:where, call, parameters...)
+    return Expr(
+        :function,
+        signature,
+        Expr(:block, source, check, Expr(:let, bindings(reading), Expr(:block, body))),
+    )
+end
+
+# Whether the arithmetic of a module is the package's own, which is what makes it a
+# reference module: its numbers are exact, and its formulas check its domain first.
+isreference(mod::Module) = isdefined(mod, :/) && getglobal(mod, :/) === PNBase.:/
+
+# The names that a formula assigns, or binds as the arguments of a function or as the
+# variables of a loop.  They are local to the formula, and hide a quantity of the same name.
+assigned!(names, x) = names
+function assigned!(names, ex::Expr)
+    ex.head ∈ (:quote, :inert) && return names
+    if ex.head ∈ (:(=), :->, :function) && !isempty(ex.args)
+        bound!(names, ex.args[1])
+    end
+    # A field of a named tuple, as in `(a=1, b=2)`, is not an assignment.
+    field(x) = (ex.head === :tuple && Meta.isexpr(x, :(=), 2)) ? x.args[2] : x
+    foreach(arg -> assigned!(names, field(arg)), ex.args)
+    return names
+end
+bound!(names, x) = names
+bound!(names, name::Symbol) = push!(names, name)
+function bound!(names, ex::Expr)
+    if ex.head ∈ (:(::), :kw, :<:)
+        # `x::T`, `x = 4`, and `T <: Real` bind the name in front, and `::T` binds none.
+        length(ex.args) == 2 && bound!(names, ex.args[1])
+    elseif ex.head ∈ (:tuple, :call, :parameters, :where, :...)
+        foreach(arg -> bound!(names, arg), ex.args)
+    end
+    return names
+end
+
+# What is known while a formula is read.  A formula is read once outside every
+# `@pn_expansion`, and the inside of each expansion is a reading of its own.
+struct Reading
+    mod::Module
+    kind::Type                      # of the quantity that is being defined
+    name::Union{Symbol,Nothing}     # its name, unless it is a member of a family
+    self::Symbol                    # the argument of the formula that is the quantity
+    locals::Set{Symbol}             # the names that hide quantities
+    approximation::Symbol           # the name of the approximation, or of a context
+    reducer::Union{Symbol,Nothing}  # the name of the reducer, outside an expansion
+    inside::Bool                    # whether this is the inside of an expansion
+    named::Set{Symbol}              # the quantities that the formula has named so far
+end
+
+# The quantity that a bare name stands for in a formula, or `nothing`.  This is settled
+# when the macro is expanded, which is why a formula stands below what it names.
+function quantity(reading::Reading, name::Symbol)
+    (name ∉ reading.locals && isdefined(reading.mod, name)) || return nothing
+    value = getglobal(reading.mod, name)
+    (value isa AbstractIrrational && !isreference(reading.mod)) && throw(
+        ArgumentError(
+            "the constant `$name` would be rounded by Julia's arithmetic; a formula " *
+            "with such a number is written in a module made by `@pn_reference`",
+        ),
+    )
+    value isa PNFunction || return nothing
+    (reading.kind === Variable && value isa PNExpression) && throw(
+        ArgumentError(
+            "the formula of a variable names only variables, so that its value does " *
+            "not depend on any order, and `$name` is a PN expression",
+        ),
+    )
+    return value
+end
+
+# Each quantity that a reading named, bound to its value, or inside an expansion to its
+# counted value.
+function bindings(reading::Reading)
+    names = sort!(collect(reading.named))
+    values = [getglobal(reading.mod, name) for name ∈ names]
+    approximation = reading.approximation
+    return Expr(
+        :block,
+        (:($name = $q(binary, $approximation)) for (name, q) ∈ zip(names, values))...,
+    )
+end
+
+# The formula as it is evaluated.  Section 3.2 of the plan lists what changes: a name of a
+# quantity becomes its value, a power that is a ratio becomes a whole power of a root, and
+# an expansion is evaluated with its orders counted.  The arithmetic is not touched.
+translated(x, ::Reading) = x
+function translated(name::Symbol, reading::Reading)
+    isself(reading, name) && throw(circular(name))
+    quantity(reading, name) === nothing || push!(reading.named, name)
+    return name
+end
+function translated(ex::Expr, reading::Reading)
+    again(x) = translated(x, reading)
+    if ismacro(ex, Symbol("@pn_expansion"))
+        return translated_expansion(ex, reading)
+    elseif ex.head ∈ (:quote, :inert)
+        return ex
+    elseif ex.head === :macrocall
+        return Expr(:macrocall, ex.args[1:2]..., map(again, ex.args[3:end])...)
+    elseif isqualified(ex) || ex.head === :ref
+        name = as_named(ex, reading)
+        return Expr(:call, named, reading.kind, name, :binary, reading.approximation)
+    elseif ex.head === :call
+        return translated_call(ex.args[1], ex.args[2:end], reading)
+    elseif ex.head === :do && Meta.isexpr(ex.args[1], :call)
+        # The block is the first argument of the call, which is therefore left as it is.
+        call = written_call(ex.args[1].args[1], ex.args[1].args[2:end], reading)
+        return Expr(:do, call, again(ex.args[2]))
+    elseif ex.head ∈ (:(=), :kw) && length(ex.args) == 2
+        return Expr(ex.head, ex.args[1], again(ex.args[2]))
+    elseif ex.head === :. && length(ex.args) == 2 && ex.args[1] isa Symbol
+        return Expr(:., ex.args[1], again(ex.args[2]))
+    end
+    return Expr(ex.head, map(again, ex.args)...)
+end
+
+# A name with something in front of a dot, as it is named, and not its value.  What is in
+# front is read as the formula is, so `χ⃗₁.z` is a component of the value of `χ⃗₁`.
+isqualified(ex) = Meta.isexpr(ex, :., 2) && ex.args[2] isa QuoteNode
+function qualified(ex::Expr, reading::Reading)
+    return Expr(:., translated(ex.args[1], reading), ex.args[2])
+end
+
+# A formula that names its own quantity would be evaluated without end.  The quantity may
+# still be called, as in `E(swapped(binary))`, which is its value on another binary.
+isself(reading::Reading, name) = name === reading.name && name ∉ reading.locals
+function circular(name::Symbol)
+    return ArgumentError(
+        "the formula of `$name` names `$name` itself, so its evaluation would never end"
+    )
+end
+
+# A member of a family as it is named, and not its value.
+function member(ex::Expr, reading::Reading)
+    again(x) = translated(x, reading)
+    family = isqualified(ex.args[1]) ? qualified(ex.args[1], reading) : again(ex.args[1])
+    return Expr(:ref, family, map(again, ex.args[2:end])...)
+end
+
+# What an expression names, and not its value: the quantity of a bare name, a name with
+# something in front of a dot, or a member of a family.  Anything else is `nothing`.
+function as_named(ex, reading::Reading)
+    ex isa Symbol && return quantity(reading, ex)
+    isqualified(ex) && return qualified(ex, reading)
+    Meta.isexpr(ex, :ref) && return member(ex, reading)
+    return nothing
+end
+
+# A call.  A power is rewritten, the orders of `terms` are put where the compiler reads
+# them, and a name in call position may be a quantity, which is then called on its one
+# argument under the approximation.
+function translated_call(f, arguments, reading::Reading)
+    again(x) = translated(x, reading)
+    if f === :^ && length(arguments) == 2
+        return translated_power(arguments..., reading)
+    elseif f === :/ && all(x -> x isa Integer, arguments) && !isreference(reading.mod)
+        throw(
+            ArgumentError(
+                "the ratio `$(join(arguments, " / "))` would be rounded by Julia's " *
+                "arithmetic; a formula with such a number is written in a module made " *
+                "by `@pn_reference`",
+            ),
+        )
+    elseif f === :terms && length(arguments) > 1
+        return Expr(:call, f, again(arguments[1]), map(chosen_orders, arguments[2:end])...)
+    elseif isself(reading, f) && get(arguments, 1, nothing) === :binary
+        throw(circular(f))
+    elseif length(arguments) == 1 && !Meta.isexpr(arguments[1], (:parameters, :kw, :...))
+        callee = called_name(f, reading)
+        callee === nothing || return Expr(
+            :call,
+            called,
+            reading.kind,
+            callee,
+            again(arguments[1]),
+            reading.approximation,
+        )
+    end
+    return written_call(f, arguments, reading)
+end
+
+# A call as it is written, which is how a quantity is called in any other way, as in
+# `E(other, approximation)`.  What is called is taken as it is named, and not for its
+# value, because the name of a quantity may be bound to its value here.
+function written_call(f, arguments, reading::Reading)
+    again(x) = translated(x, reading)
+    head = as_named(f, reading)
+    head === nothing && (head = again(f))
+    return Expr(:call, head, map(again, arguments)...)
+end
+
+# What stands in call position, where it may be a quantity: a name that the module does
+# not have yet, or has as a quantity; a name with a module in front; and a member of a
+# family.  `nothing` means an ordinary function, whose call is left as it is.
+function called_name(f, reading::Reading)
+    if f isa Symbol
+        (Base.isoperator(f) || f ∈ reading.locals) && return nothing
+        isdefined(reading.mod, f) || return GlobalRef(reading.mod, f)
+    end
+    return as_named(f, reading)
+end
+
+# The orders that `terms` is given, as a `Val` where they are written out, so that the
+# terms that are kept are known when the code is compiled.
+function chosen_orders(ex)
+    orders = Meta.isexpr(ex, :tuple) ? map(written_ratio, ex.args) : written_ratio(ex)
+    (orders === nothing || any(isnothing, orders)) && return ex
+    return Val(orders isa Rational ? orders : Tuple(orders))
+end
+
+# The ratio that an expression writes out in whole numbers, as in `3 / 2`, or `nothing`.
+written_ratio(x) = nothing
+written_ratio(x::Integer) = Rational{Int}(x)
+function written_ratio(ex::Expr)
+    if Meta.isexpr(ex, :call, 2) && ex.args[1] === :-
+        ratio = written_ratio(ex.args[2])
+        return ratio === nothing ? nothing : -ratio
+    elseif Meta.isexpr(ex, :call, 3) && ex.args[1] ∈ (:/, ://)
+        ratios = written_ratio(ex.args[2]), written_ratio(ex.args[3])
+        return any(isnothing, ratios) ? nothing : ratios[1] // ratios[2]
+    end
+    return nothing
+end
+
+# `a^(n / 2)` is the whole power `n` of the square root of `a`, and `a^(n / 3)` that of its
+# cube root, so that the exponent of a term stays a whole number.  Every other power is left
+# to the arithmetic, which takes a root only where the exponent needs one.
+function translated_power(base, exponent, reading::Reading)
+    ratio = written_ratio(exponent)
+    raised(x, n) = n == 1 ? x : Expr(:call, :^, x, Int(n))
+    if ratio !== nothing && denominator(ratio) == 2
+        return raised(Expr(:call, :√, translated(base, reading)), numerator(ratio))
+    elseif ratio !== nothing && denominator(ratio) == 3
+        return raised(Expr(:call, :∛, translated(base, reading)), numerator(ratio))
+    end
+    return Expr(:call, :^, translated(base, reading), translated(exponent, reading))
+end
+
+# Whether an expression is a call of the macro `name`, with or without a module in front.
+function ismacro(ex, name::Symbol)
+    Meta.isexpr(ex, :macrocall) || return false
+    called = ex.args[1]
+    called isa GlobalRef && (called = called.name)
+    isqualified(called) && (called = called.args[2].value)
+    return called === name
+end
+
+# An expansion: each quantity that is named inside is counted, and the series is truncated
+# and then summed or kept, as the caller of the formula asked.
+function translated_expansion(ex::Expr, reading::Reading)
+    reading.kind === Variable && throw(
+        ArgumentError(
+            "the formula of a variable cannot have an `@pn_expansion`, because its " *
+            "value does not depend on where a series is truncated; define a PN expression",
+        ),
+    )
+    reading.inside && throw(ArgumentError("an `@pn_expansion` cannot stand inside another"))
+    length(ex.args) == 3 ||
+        throw(ArgumentError("`@pn_expansion` takes one series; got `$ex`"))
+    context = gensym(:context)
+    inside = Reading(
+        reading.mod,
+        reading.kind,
+        reading.name,
+        reading.self,
+        reading.locals,
+        context,
+        nothing,
+        true,
+        Set{Symbol}(),
+    )
+    series = translated(ex.args[3], inside)
+    counted = Expr(:block, :($reduced($(reading.reducer), $series, $context)))
+    made = :($context = $Expanding($(reading.self), binary, approximation))
+    return Expr(:let, made, Expr(:let, bindings(inside), counted))
+end
+
+# What a name with a module in front, or a member of a family, stands for in a formula: the
+# value of a quantity, and anything else as it is.  These are found when the code runs, so
+# they may be defined below the formula.  `kind` is that of the quantity being defined.
+@inline named(kind, q::PNFunction, binary, approximation) = q(binary, approximation)
+@inline named(kind, x, binary, approximation) = x
+function named(::Type{Variable}, q::PNExpression, binary, approximation)
+    return throw(
+        ArgumentError(
+            "the formula of a variable names only variables, so that its value does " *
+            "not depend on any order, and `$q` is a PN expression",
+        ),
+    )
+end
+
+# A name in call position with one argument, as in `ℱ(aligned(binary))`: a quantity is
+# evaluated on the other binary under the same approximation, and anything else is called.
+@inline called(kind, q::PNFunction, other, approximation) = q(other, approximation)
+@inline called(kind, f::F, argument, approximation) where {F} = f(argument)
+function called(kind::Type{Variable}, q::PNExpression, other, approximation)
+    return named(kind, q, other, approximation)
+end
+
+# A floating-point literal in a formula is an error, so that nobody writes `12.0` for `12`.
+# Inside `@decimals`, and everywhere if `allowed`, it is the decimal that is written, as a
+# ratio.  `line` is where the expression stands, for the message.
+exact(x, line, allowed::Bool) = x
+function exact(x::AbstractFloat, line, allowed::Bool)
+    allowed || throw(ArgumentError(refusal(x, line)))
+    return written_decimal(x)
+end
+function exact(ex::Expr, line, allowed::Bool)
+    ex.head ∈ (:quote, :inert) && return ex
+    if ismacro(ex, Symbol("@decimals")) && length(ex.args) == 3
+        return exact(ex.args[3], ex.args[2], true)
+    end
+    arguments = map(ex.args) do argument
+        argument isa LineNumberNode && (line = argument)
+        return exact(argument, line, allowed)
+    end
+    return Expr(ex.head, arguments...)
+end
+
+# The ratio that a decimal literal spells, as in `53//10` for `5.3`.
+function written_decimal(x::AbstractFloat)
+    x isa Float64 || throw(
+        ArgumentError("the literal `$(repr(x))` is not a decimal; write it as a ratio")
+    )
+    # The shortest decimal that gives `x` back is the one that was typed, if it has no
+    # more digits than a `Float64` holds.
+    text = string(abs(x))
+    mantissa, exponent = occursin('e', text) ? split(text, 'e') : (text, "0")
+    whole, fraction = split(mantissa, '.')
+    digits = whole * fraction
+    length(strip(digits, '0')) ≤ 15 || throw(
+        ArgumentError(
+            "the decimal literal `$x` has more than 15 significant digits, so it was " *
+            "rounded when it was read; write it as a ratio of whole numbers",
+        ),
+    )
+    power = parse(Int, exponent) - length(fraction)
+    ratio = parse(BigInt, digits) * big(10)^max(power, 0)//big(10)^max(-power, 0)
+    max(numerator(ratio), denominator(ratio)) ≤ typemax(Int) || throw(
+        ArgumentError(
+            "the decimal literal `$x` is not a ratio of whole numbers that fit in an " *
+            "`Int`; write it as a smaller decimal times a power of ten",
+        ),
+    )
+    return Rational{Int}(x < 0 ? -ratio : ratio)
+end
+
+# The message that refuses a decimal, with where it stands and what to write.
+function refusal(x::AbstractFloat, line)
+    place = line isa LineNumberNode ? " at $(basename(string(line.file))):$(line.line)" : ""
+    return "the decimal literal `$(repr(x))`$place is not allowed in a formula, where a " *
+           "number is written exactly: write a whole number or a ratio of whole " *
+           "numbers, as in `53 / 10` for `5.3`, or put `@decimals` in front of a formula " *
+           "that its paper prints with decimals"
+end

@@ -41,7 +41,7 @@ const titles = Dict(
     "20-Conventions" => "Conventions",
     "30-Design" => "Design",
     "40-References" => "References",
-    "45-Physics_tests" => "Physics tests",
+    "50-Physics_tests" => "Physics tests",
     "99-local_notes" => "Local Notes",
 )
 
@@ -104,7 +104,7 @@ makedocs(;
         edit_link="main",  # Link out to "main" branch on github
         canonical="https://moble.github.io/PostNewtonian.jl",
         assets=String["assets/citations.css", "assets/custom.css"],
-        size_threshold_ignore=["50-api.md"],  # the API page is deliberately one long page
+        size_threshold_ignore=["60-api.md"],  # the API page is deliberately one long page
         size_threshold=400 * 2^10, # 400 KiB
         size_threshold_warn=200 * 2^10, # 200 KiB
         search_size_threshold_warn=1 * 2^20, # 1 MiB

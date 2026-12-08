@@ -15,8 +15,9 @@ A binary is meant to be just a set of numbers with names, independent of interpr
 in `ℱ(binary, approximation)`.  There is one subtype for each family of schemes, and
 [`PNApproximation`](@ref) is that of the post-Newtonian schemes.
 
-A new subtype should implement methods for [`orders`](@ref), [`coordinates`](@ref), and
-[`spin_variables`](@ref).
+A new subtype should implement methods for [`orders`](@ref), [`coordinates`](@ref),
+[`spin_variables`](@ref), [`incomplete`](@ref), [`replacements`](@ref), and
+[`atorder`](@ref).
 """
 abstract type Approximation end
 
@@ -187,6 +188,13 @@ struct PNApproximation{
         O = NamedTuple{names}(rationals)
         return new{O,C,S,I,R}(coordinates, spin_variables, incomplete, replacements)
     end
+
+    # The orders are the parameter here, as rationals already, and are not checked.
+    function PNApproximation{O}(
+        coordinates::C, spin_variables::S, incomplete::I, replacements::R
+    ) where {O,C<:Coordinates,S<:SpinVariables,I<:IncompleteOrders,R<:Tuple{Vararg{Pair}}}
+        return new{O,C,S,I,R}(coordinates, spin_variables, incomplete, replacements)
+    end
 end
 
 """
@@ -249,6 +257,42 @@ coordinates(approximation::PNApproximation) = approximation.coordinates
 The [`SpinVariables`](@ref) in which an approximation reads the spins of a binary.
 """
 spin_variables(approximation::PNApproximation) = approximation.spin_variables
+
+"""
+    incomplete(approximation)
+
+The [`IncompleteOrders`](@ref) of an approximation, which is its rule for an order at which
+an expression is only partly known.
+"""
+incomplete(approximation::PNApproximation) = approximation.incomplete
+
+"""
+    replacements(approximation)
+
+The replacements of an approximation, as a tuple of pairs.  Each pair gives a quantity a
+value in place of its formula, or where it has none, and the value is a number or another
+quantity.
+"""
+replacements(approximation::PNApproximation) = approximation.replacements
+
+"""
+    atorder(approximation, Val(order))
+
+The approximation that differs from `approximation` only in its orders: it truncates every
+series at the PN order `order`, which is a `Rational{Int}`.
+
+The formula of a PN expression is evaluated under such an approximation.  Whatever that
+formula evaluates is then truncated at the same order, so a series that is evaluated inside
+the series of another quantity is truncated at the order of the outer one.
+"""
+function atorder(approximation::PNApproximation, ::Val{O}) where {O}
+    return PNApproximation{(default=O,)}(
+        approximation.coordinates,
+        approximation.spin_variables,
+        approximation.incomplete,
+        approximation.replacements,
+    )
+end
 
 """
     approximation(scheme)

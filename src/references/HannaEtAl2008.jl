@@ -64,7 +64,7 @@ iscompatible(binary, approximation) =
 # and ``a_f = 0``, Eq. (4) gives ``Ω = 1/(6^{3/2} M)``, so the code divides by
 # ``π \, 6^{3/2} M``.  Table 1 confirms the correction: with it, Eq. (5) reproduces the six
 # frequencies of the table to within 0.75%.
-@decimals @variable f_ISCO_BKL, Eq_5 =
+@decimals @variable eq="5" f_ISCO_BKL =
     (0.8q^3 - 2.6q^2 + 2.8q + 1) * 1 / (π * 6^(3/2) * M)  # corrected
 
 # Eqs. (9) and (11) write ``Ω_{\rm ISCO}`` for the orbital angular frequency at the ISCO,
