@@ -547,8 +547,8 @@ end
     # A factor of `c` is fine where the series has no term that it would move too far.
     @test (c * (v + v^2)).coefficients === (0.3, 0.3^2)
 
-    @test_throws "do not end with `NoTerm()`" PNExpansion{O,Float64}((1.0, NoTerm()))
-    @test_throws "does not have the power 5" PNExpansion{O,Float64}((1.0, 2, 3, 4, 5, 6))
+    @test_throws "with `NoTerm()`" PNExpansion{O,Float64}((1.0, NoTerm()))
+    @test_throws "power 5 of 1/c" PNExpansion{O,Float64}((1.0, 2, 3, 4, 5, 6))
     @test_throws ArgumentError PNExpansion{2,Float64}((1.0,))
     @test_throws ArgumentError PNExpansion{O,1.0}((1.0,))
 end

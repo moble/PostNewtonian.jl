@@ -42,7 +42,9 @@ formulas can be correctly applied.
 macro pn_reference(expression)
     Meta.isexpr(expression, :module) || throw(
         ArgumentError(
-            "`@pn_reference` applies to a module, as in `@pn_reference module Name … end`",
+            "\n`@pn_reference` should be applied to a module, as in\n" *
+            "`@pn_reference module Name … end`.\n" *
+            "See the docstring of `@pn_reference`.",
         ),
     )
     # The name and the body are counted from the end, because a later Julia puts the
@@ -52,8 +54,12 @@ macro pn_reference(expression)
     mark = :(Core.@__doc__ $name)
     if isdefined(__module__, name)
         # An edited file is being evaluated again, and the module stays the same object.
-        precompiling() &&
-            throw(ArgumentError("the reference module `$name` is defined twice"))
+        precompiling() && throw(
+            ArgumentError(
+                "\nThe reference module `$name` is defined twice.\n" *
+                "See the docstring of `@pn_reference`.",
+            ),
+        )
         return esc(quote
             Core.eval($name, $(QuoteNode(Expr(:toplevel, statements...))))
             $mark
@@ -109,9 +115,12 @@ end
 # its domain or imported that of another.
 function mandatory_domain(name::Symbol)
     message =
-        "the reference module `$name` does not define `iscompatible`; every reference " *
-        "module defines where its formulas are correct, as in `iscompatible(binary, " *
-        "approximation) = isnoneccentric(binary)`, or imports the function of its parent"
+        "\nThe reference module `$name` does not define where\n" *
+        "its formulas are correct.  Every reference module must\n" *
+        "define a function `iscompatible(binary, approximation)` for\n" *
+        "that, or import the function of its parent.\n" *
+        "See the docstring of `@pn_reference`, and \"How a formula is\n" *
+        "evaluated\" in the Design section of the documentation."
     return :($isdefined($name, :iscompatible) || $throw($ArgumentError($message)))
 end
 
@@ -141,18 +150,21 @@ function checked(statement, line)
     test = misplaced_test(statement)
     test === nothing || throw(
         ArgumentError(
-            "the test item $(repr(test.args[3])) is inside a reference module, where " *
-            "the test runner does not look, so it would never run; put it below the " *
-            "`end` of the module, in the same file",
+            "\nThe test item $(repr(test.args[3])) is inside a reference module,\n" *
+            "where the test runner does not look, so it would never run.\n" *
+            "Put it below the `end` of the module, in the same file.\n" *
+            "See the docstring of `@pn_reference`.",
         ),
     )
     brought = written_using(statement)
     brought === nothing || throw(
         ArgumentError(
-            "`$brought` is inside a reference module, where a name from another module " *
-            "is brought in with `import`, as in `import ..PNVariables: x`; `using` is " *
-            "refused there, because a definition under a name that it brought in would " *
-            "not give that quantity a formula",
+            "\nA reference module brings in a name from another module with\n" *
+            "`import`, as in `import ..PNVariables: x`.  A `using` is\n" *
+            "refused there, because a definition under a name that it\n" *
+            "brought in would not give that quantity a formula.\n" *
+            "Got `$brought`.\n" *
+            "See the docstring of `@pn_reference`.",
         ),
     )
     return exact(statement, line, false)

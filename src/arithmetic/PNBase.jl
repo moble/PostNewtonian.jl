@@ -198,7 +198,14 @@ The double factorial ``n!! = n (n - 2) (n - 4) ⋯`` of an integer, which ends a
 ``0!! = (-1)!! = 1``.  It is exact, and it raises an error where it overflows.
 """
 Base.@assume_effects :terminates_locally function doublefactorial(n::Integer)
-    n ≥ -1 || Base.throw(Base.DomainError(n, "the double factorial needs n ≥ -1"))
+    n ≥ -1 || Base.throw(
+        Base.DomainError(
+            n,
+            """
+            The double factorial is defined for integers n ≥ -1.
+            See the docstring of `doublefactorial`.""",
+        )
+    )
     result = Base.one(n)
     while n > 1
         result = Base.checked_mul(result, n)

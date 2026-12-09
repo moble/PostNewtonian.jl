@@ -42,6 +42,14 @@ so far prints another value that is not a rational multiple of a power of ``π``
 argument raises an error.
 """
 function ζ(n::Integer)
-    n == 3 || throw(ArgumentError("ζ($n) is not defined here; only ζ(3) is"))
+    n == 3 || throw(
+        ArgumentError(
+            "\nOnly ζ(3) is defined, because no paper transcribed so far\n" *
+            "prints another value that is not a rational multiple of a\n" *
+            "power of π.\n" *
+            "Got ζ($n).\n" *
+            "See the docstring of `ζ`.",
+        ),
+    )
     return ζ3
 end

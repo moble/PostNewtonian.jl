@@ -21,7 +21,15 @@ numbertype(::Type{T}) where {T<:Real} = T
 numbertype(::Type{Complex{T}}) where {T} = numbertype(T)
 numbertype(::Type{<:AbstractArray{T}}) where {T} = numbertype(T)
 function numbertype(::Type{T}) where {T}
-    return throw(ArgumentError("no number type is known for a value of type `$T`"))
+    return throw(
+        ArgumentError(
+            "\nThe number type of a value of this type is not known.  A\n" *
+            "type that is not a subtype of `Real`, `Complex`, or\n" *
+            "`AbstractArray` needs a method of `numbertype` of its own.\n" *
+            "Got `$T`.\n" *
+            "See the docstring of `numbertype`.",
+        ),
+    )
 end
 
 """

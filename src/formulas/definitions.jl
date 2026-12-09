@@ -82,8 +82,10 @@ series itself.
 macro pn_expansion(series)
     return throw(
         ArgumentError(
-            "`@pn_expansion` marks a series inside the formula of `@pn_expression`, " *
-            "and has no meaning anywhere else",
+            "\n`@pn_expansion` was used outside the formula of a\n" *
+            "definition.  It marks a series inside the formula of\n" *
+            "`@pn_expression`, and has no meaning anywhere else.\n" *
+            "See the docstring of `@pn_expansion`.",
         ),
     )
 end
@@ -119,9 +121,11 @@ end
 function Definition(arguments)
     1 ≤ length(arguments) ≤ 2 || throw(
         ArgumentError(
-            "a definition is `name = formula`, with at most the keyword `eq` in front " *
-            "of it, and `name` may be a name and its ASCII spelling, as in " *
-            "`M, total_mass`; got $(length(arguments)) arguments",
+            "\nA definition should be `name = formula`, with at most the\n" *
+            "keyword `eq` in front of it.  The name may be a pair of a\n" *
+            "name and its ASCII spelling, as in `M, total_mass`.\n" *
+            "Got $(length(arguments)) arguments.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
     label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
@@ -136,8 +140,10 @@ function Definition(arguments)
         target, spelling = target.args
         (spelling isa Symbol && isascii(String(spelling))) || throw(
             ArgumentError(
-                "the second name of a definition is the ASCII spelling of the first; " *
-                "got `$spelling`",
+                "\nThe second name of a definition should be the ASCII spelling\n" *
+                "of the first.\n" *
+                "Got `$spelling`.\n" *
+                "See the docstring of `@variable`.",
             ),
         )
     end
@@ -150,8 +156,10 @@ function Definition(arguments)
         name, indices = target.args[1], target.args[2:end]
         all(index -> index isa Union{Symbol,Integer}, indices) || throw(
             ArgumentError(
-                "an index of `$name` in a definition is a name or a whole number; got " *
-                "`$target`",
+                "\nAn index of `$name` in a definition should be a name or a\n" *
+                "whole number.\n" *
+                "Got `$target`.\n" *
+                "See the docstring of `@pn_expression`.",
             ),
         )
         return Definition(name, nothing, indices, Binary, spelling, label, formula)
@@ -164,8 +172,10 @@ function Definition(arguments)
     end
     return throw(
         ArgumentError(
-            "the target of a definition is `name`, `name::Kind`, `name[indices...]`, " *
-            "or `name(binary::SomeBinary)`; got `$target`",
+            "\nThe target of a definition should be `name`, `name::Kind`,\n" *
+            "`name[indices...]`, or `name(binary::SomeBinary)`.\n" *
+            "Got `$target`.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
 end
@@ -174,16 +184,20 @@ end
 function label_name(keyword)
     (Meta.isexpr(keyword, :(=), 2) && keyword.args[1] === :eq) || throw(
         ArgumentError(
-            "the one keyword of a definition is `eq`, as in `eq=\"4_6\"`; got `$keyword`",
+            "\nThe only keyword of a definition is `eq`, as in `eq=\"4_6\"`.\n" *
+            "Got `$keyword`.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
     label = keyword.args[2]
     (label isa String && !isempty(label) && Base.isidentifier("Eq_" * label)) || throw(
         ArgumentError(
-            "\nA label should be a string that makes a valid variable name (identifier)\n" *
-            "after `Eq_`, as in `eq=\"4_6\"`.  Note that Julia reads a literal `4_6`\n" *
-            "(outside of a string) as 46 and `4.6` as a decimal; got " *
-            "`$(repr(label))`.",
+            "\nA label should be a string that makes a valid variable name\n" *
+            "(identifier) after `Eq_`, as in `eq=\"4_6\"`.  Note that Julia\n" *
+            "reads a literal `4_6` (outside of a string) as 46 and `4.6`\n" *
+            "as a decimal.\n" *
+            "Got `$(repr(label))`.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
     return Symbol("Eq_", label)
@@ -196,8 +210,10 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     d = Definition(arguments)
     (kind === Variable || d.kind === nothing) || throw(
         ArgumentError(
-            "only a variable states its kind, as in `@variable " *
-            "x::PNExpansionVariable{2}`; got `$(d.name)::$(d.kind)` in `@pn_expression`",
+            "\nOnly a variable states its kind, as in\n" *
+            "`@variable x::PNExpansionVariable{2}`.\n" *
+            "Got `$(d.name)::$(d.kind)` in `@pn_expression`.\n" *
+            "See the docstring of `@pn_expression`.",
         ),
     )
     existing = defined(mod, d, kind)
@@ -208,8 +224,12 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
         owner = Base.binding_module(mod, d.name)
         (d.kind === nothing && d.spelling === nothing && d.formula !== nothing) || throw(
             ArgumentError(
-                "`$(d.name)` is a quantity of `$owner`; in `$mod` it can be given a " *
-                "formula, but it cannot be declared, given a kind, or given a second name",
+                "\n`$(d.name)` is a quantity of another module, so a definition here\n" *
+                "can give it a formula, but it cannot declare it, give it a\n" *
+                "kind, or give it a second name.\n" *
+                "Quantity: `$owner.$(d.name)`\n" *
+                "Module: `$mod`\n" *
+                "See the docstring of `@variable`.",
             ),
         )
     elseif d.kind !== nothing
@@ -229,31 +249,37 @@ function defined(mod::Module, d::Definition, kind::Type)
     existing = getglobal(mod, d.name)
     isfamily = d.indices !== nothing
     type = existing isa Family ? eltype(typeof(existing)) : typeof(existing)
+    what = isfamily ? "a family of quantities" : "a quantity"
     existing isa (isfamily ? Family : PNFunction) || throw(
         ArgumentError(
-            "`$(d.name)` is already defined in `$mod`, as `$(repr(existing))`, which " *
-            "is not " *
-            (isfamily ? "a family of quantities" : "a quantity"),
+            "\nA definition cannot give `$(d.name)` a formula, because `$(d.name)` is\n" *
+            "already defined in this module as something that is not\n" *
+            "$what.\n" *
+            "Got `$(repr(existing))`.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
     nameof(existing) === d.name || throw(
         ArgumentError(
-            "`$(d.name)` is another name of `$(nameof(existing))`; a formula is given " *
-            "under the first name",
+            "\n`$(d.name)` is another name of `$(nameof(existing))`, and a formula is\n" *
+            "given under the first name.\n" *
+            "See the docstring of `@variable`.",
         ),
     )
     type <: kind || throw(
         ArgumentError(
-            "`$(d.name)` is not a `$(nameof(kind))`, so `@$(macro_name(kind))` cannot " *
-            "define it",
+            "\n`$(d.name)` is not a `$(nameof(kind))`, so `@$(macro_name(kind))`\n" *
+            "cannot give it a formula.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
         ),
     )
     isfamily &&
         ndims(existing) != length(d.indices) &&
         throw(
             ArgumentError(
-                "a member of `$(d.name)` has $(ndims(existing)) indices; got " *
-                "$(length(d.indices))",
+                "\nA member of `$(d.name)` has $(ndims(existing)) indices.\n" *
+                "Got `$(d.name)[$(join(d.indices, ", "))]`.\n" *
+                "See the docstring of `@pn_expression`.",
             ),
         )
     return existing
@@ -293,8 +319,10 @@ end
 # A kind that is stated again, for a quantity that exists, has to be the kind that it has.
 function same_kind(d::Definition)
     message =
-        "`$(d.name)` was not defined as a `$(d.kind)`, and the kind of a quantity is " *
-        "stated where the quantity is first defined"
+        "\nThe kind of a quantity is stated where the quantity is first\n" *
+        "defined, and `$(d.name)` was not defined with this kind.\n" *
+        "Got `$(d.name)::$(d.kind)`.\n" *
+        "See the docstring of `@variable`."
     return :(
         $supertype($typeof($(d.name))) === $(d.kind) || $throw($ArgumentError($message))
     )
@@ -323,8 +351,10 @@ function labeled(d::Definition)
     d.indices === nothing && return d.name
     all(index -> index isa Integer, d.indices) || throw(
         ArgumentError(
-            "a label belongs to one quantity, and `$(d.name)[$(join(d.indices, ", "))]` " *
-            "is the formula of every member that has none of its own",
+            "\nA label belongs to one quantity, and\n" *
+            "`$(d.name)[$(join(d.indices, ", "))]` is the formula of every member\n" *
+            "that does not have its own.\n" *
+            "See the docstring of `@pn_expression`.",
         ),
     )
     return :($(d.name)[$(d.indices...)])
@@ -423,15 +453,20 @@ function quantity(reading::Reading, name::Symbol)
     value = getglobal(reading.mod, name)
     (value isa AbstractIrrational && !isreference(reading.mod)) && throw(
         ArgumentError(
-            "the constant `$name` would be rounded by Julia's arithmetic; a formula " *
-            "with such a number is written in a module made by `@pn_reference`",
+            "\nThe constant `$name` would be rounded by Julia's arithmetic.\n" *
+            "A formula with such a number should be written in a module\n" *
+            "made by `@pn_reference`, where it stays exact.\n" *
+            "See the docstring of `@pn_reference`, and \"How a formula is\n" *
+            "evaluated\" in the Design section of the documentation.",
         ),
     )
     value isa PNFunction || return nothing
     (reading.kind === Variable && value isa PNExpression) && throw(
         ArgumentError(
-            "the formula of a variable names only variables, so that its value does " *
-            "not depend on any order, and `$name` is a PN expression",
+            "\nThe formula of a variable should name only variables, so\n" *
+            "that its value does not depend on any order, and `$name` is a\n" *
+            "PN expression.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
         ),
     )
     return value
@@ -495,7 +530,10 @@ end
 isself(reading::Reading, name) = name === reading.name && name ∉ reading.locals
 function circular(name::Symbol)
     return ArgumentError(
-        "the formula of `$name` names `$name` itself, so its evaluation would never end"
+        "\nThe formula of `$name` names `$name` itself, so its evaluation\n" *
+        "would never end.  A formula can call its own quantity on\n" *
+        "another binary, as in `$name(swapped(binary))`.\n" *
+        "See the docstring of `@variable`.",
     )
 end
 
@@ -525,9 +563,11 @@ function translated_call(f, arguments, reading::Reading)
     elseif f === :/ && all(x -> x isa Integer, arguments) && !isreference(reading.mod)
         throw(
             ArgumentError(
-                "the ratio `$(join(arguments, " / "))` would be rounded by Julia's " *
-                "arithmetic; a formula with such a number is written in a module made " *
-                "by `@pn_reference`",
+                "\nThe ratio `$(join(arguments, " / "))` would be rounded by Julia's\n" *
+                "arithmetic.  A formula with such a number should be written\n" *
+                "in a module made by `@pn_reference`, where it stays exact.\n" *
+                "See the docstring of `@pn_reference`, and \"How a formula is\n" *
+                "evaluated\" in the Design section of the documentation.",
             ),
         )
     elseif f === :terms && length(arguments) > 1
@@ -619,13 +659,27 @@ end
 function translated_expansion(ex::Expr, reading::Reading)
     reading.kind === Variable && throw(
         ArgumentError(
-            "the formula of a variable cannot have an `@pn_expansion`, because its " *
-            "value does not depend on where a series is truncated; define a PN expression",
+            "\nThe formula of a variable cannot have an `@pn_expansion`,\n" *
+            "because its value does not depend on where a series is\n" *
+            "truncated.  Define a PN expression instead.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
         ),
     )
-    reading.inside && throw(ArgumentError("an `@pn_expansion` cannot stand inside another"))
-    length(ex.args) == 3 ||
-        throw(ArgumentError("`@pn_expansion` takes one series; got `$ex`"))
+    reading.inside && throw(
+        ArgumentError(
+            "\nAn `@pn_expansion` cannot be given inside another.  The\n" *
+            "outer one already marks the whole series.\n" *
+            "See the docstring of `@pn_expansion`.",
+        ),
+    )
+    length(ex.args) == 3 || throw(
+        ArgumentError(
+            "\n`@pn_expansion` takes one series, as in\n" *
+            "`@pn_expansion(1 + x)`.\n" *
+            "Got `$ex`.\n" *
+            "See the docstring of `@pn_expansion`.",
+        ),
+    )
     context = gensym(:context)
     inside = Reading(
         reading.mod,
@@ -652,8 +706,10 @@ end
 function named(::Type{Variable}, q::PNExpression, binary, approximation)
     return throw(
         ArgumentError(
-            "the formula of a variable names only variables, so that its value does " *
-            "not depend on any order, and `$q` is a PN expression",
+            "\nThe formula of a variable should name only variables, so\n" *
+            "that its value does not depend on any order, and `$q` is a\n" *
+            "PN expression.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
         ),
     )
 end
@@ -671,7 +727,7 @@ end
 # ratio.  `line` is where the expression stands, for the message.
 exact(x, line, allowed::Bool) = x
 function exact(x::AbstractFloat, line, allowed::Bool)
-    allowed || throw(ArgumentError(refusal(x, line)))
+    allowed || throw(refusal(x, line))
     return written_decimal(x)
 end
 function exact(ex::Expr, line, allowed::Bool)
@@ -689,7 +745,11 @@ end
 # The ratio that a decimal literal spells, as in `53//10` for `5.3`.
 function written_decimal(x::AbstractFloat)
     x isa Float64 || throw(
-        ArgumentError("the literal `$(repr(x))` is not a decimal; write it as a ratio")
+        ArgumentError(
+            "\nThe literal `$(repr(x))` is not a decimal, because it is not a\n" *
+            "`Float64`.  Write it as a ratio of whole numbers instead.\n" *
+            "See the docstring of `@decimals`.",
+        ),
     )
     # The shortest decimal that gives `x` back is the one that was typed, if it has no
     # more digits than a `Float64` holds.
@@ -699,26 +759,37 @@ function written_decimal(x::AbstractFloat)
     digits = whole * fraction
     length(strip(digits, '0')) ≤ 15 || throw(
         ArgumentError(
-            "the decimal literal `$x` has more than 15 significant digits, so it was " *
-            "rounded when it was read; write it as a ratio of whole numbers",
+            "\nA decimal literal should have at most 15 significant digits,\n" *
+            "because a longer one is rounded when it is read.  Write it\n" *
+            "as a ratio of whole numbers instead.\n" *
+            "Got `$x`.\n" *
+            "See the docstring of `@decimals`.",
         ),
     )
     power = parse(Int, exponent) - length(fraction)
     ratio = parse(BigInt, digits) * big(10)^max(power, 0)//big(10)^max(-power, 0)
     max(numerator(ratio), denominator(ratio)) ≤ typemax(Int) || throw(
         ArgumentError(
-            "the decimal literal `$x` is not a ratio of whole numbers that fit in an " *
-            "`Int`; write it as a smaller decimal times a power of ten",
+            "\nA decimal literal should be a ratio of whole numbers that\n" *
+            "fit in an `Int`.  Write a larger one as a smaller decimal\n" *
+            "times a power of ten.\n" *
+            "Got `$x`.\n" *
+            "See the docstring of `@decimals`.",
         ),
     )
     return Rational{Int}(x < 0 ? -ratio : ratio)
 end
 
-# The message that refuses a decimal, with where it stands and what to write.
+# The error that refuses a decimal, with where it stands and what to write.
 function refusal(x::AbstractFloat, line)
     place = line isa LineNumberNode ? " at $(basename(string(line.file))):$(line.line)" : ""
-    return "the decimal literal `$(repr(x))`$place is not allowed in a formula, where a " *
-           "number is written exactly: write a whole number or a ratio of whole " *
-           "numbers, as in `53 / 10` for `5.3`, or put `@decimals` in front of a formula " *
-           "that its paper prints with decimals"
+    return ArgumentError(
+        "\nA decimal literal is not allowed in a formula, where a\n" *
+        "number is written exactly.  Write a whole number or a ratio\n" *
+        "of whole numbers, as in `53 / 10` for `5.3`, or put\n" *
+        "`@decimals` in front of a formula that its paper prints with\n" *
+        "decimals.\n" *
+        "Got `$(repr(x))`$place.\n" *
+        "See the docstring of `@decimals`.",
+    )
 end

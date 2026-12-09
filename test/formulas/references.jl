@@ -36,7 +36,7 @@
 
     Bare.eval(:(const quarter = 1 / 4))
     @test Bare.quarter === 1//4
-    @test_throws "the decimal literal `0.5`" Bare.eval(:(const half = 0.5))
+    @test_throws "Got `0.5`" Bare.eval(:(const half = 0.5))
 
     directory = mktempdir()
     sound, unsound = joinpath(directory, "sound.jl"), joinpath(directory, "unsound.jl")
@@ -44,8 +44,8 @@
     write(unsound, "const tenth = 0.1\n")
     Bare.include(sound)
     @test Bare.fifth === 1//5
-    @test_throws "the decimal literal `0.1`" Bare.include(unsound)
-    @test_throws "the decimal literal `0.1`" Bare.include(identity, unsound)
+    @test_throws "Got `0.1`" Bare.include(unsound)
+    @test_throws "Got `0.1`" Bare.include(identity, unsound)
     @test !isdefined(Bare, :tenth)
 end
 
@@ -108,7 +108,7 @@ end
     @test Narrow.Wide.half === 1//2
     @test Narrow.Wide.iscompatible !== Narrow.iscompatible
     @test Narrow.Same.iscompatible === Narrow.iscompatible
-    @test_throws "Narrow.Same.iscompatible` specifies" Narrow.Same.once(binary)
+    @test_throws "Narrow.Same.iscompatible`\n" Narrow.Same.once(binary)
     @test Base.ispublic(Narrow, :Wide) && Base.ispublic(Narrow, :Same)
 
     # Julia keeps the docstring of a module in the module itself.
@@ -122,10 +122,10 @@ end
     # A module that states no domain, at the top or inside another.
     page(text) = Meta.parse("@pn_reference module $text\nend")
     here = @__MODULE__
-    @test_throws "`NoDomain` does not define `iscompatible`" Core.eval(
+    @test_throws "The reference module `NoDomain` does not define" Core.eval(
         here, page("NoDomain\nconst a = 1")
     )
-    @test_throws "`Inner` does not define `iscompatible`" Core.eval(
+    @test_throws "The reference module `Inner` does not define" Core.eval(
         here, page("Outer\niscompatible(binary, approximation) = true\nmodule Inner\nend")
     )
 end
@@ -144,19 +144,21 @@ end
 
     page(text) = Meta.parse("@pn_reference module Page\n$text\nend")
     refused = [
-        "const half = 0.5" => "the decimal literal `0.5`",
-        "f() = (1, 2.0)" => "the decimal literal `2.0`",
+        "const half = 0.5" => "Got `0.5`",
+        "f() = (1, 2.0)" => "Got `2.0`",
         "iscompatible(binary, approximation) = true\n\nconst late = 1.5" => "none:4",
-        "@testitem \"inside\" begin\nend" => "the test item \"inside\" is inside",
+        "@testitem \"inside\" begin\nend" => "The test item \"inside\" is inside",
         "f() = @testsnippet Inside begin\nend" => "is inside a reference module",
-        "using ..Vocabulary" => "`using ..Vocabulary` is inside a reference module",
-        "using ..Vocabulary: x" => "is brought in with `import`",
-        "begin\nusing LinearAlgebra: dot\nend" => "`using LinearAlgebra: dot` is inside",
+        "using ..Vocabulary" => "Got `using ..Vocabulary`.",
+        "using ..Vocabulary: x" => "Got `using ..Vocabulary: x`.",
+        "begin\nusing LinearAlgebra: dot\nend" => "Got `using LinearAlgebra: dot`.",
     ]
     for (text, message) ∈ refused
         @test_throws message macroexpand(@__MODULE__, page(text))
     end
-    @test_throws "applies to a module" macroexpand(@__MODULE__, :(@pn_reference f(x) = 1))
+    @test_throws "should be applied to a module" macroexpand(
+        @__MODULE__, :(@pn_reference f(x) = 1)
+    )
     @test macroexpand(@__MODULE__, page("@decimals const half = 0.5")) isa Expr
     @test macroexpand(@__MODULE__, page("import LinearAlgebra: dot")) isa Expr
     @test macroexpand(@__MODULE__, page("f() = :(using LinearAlgebra)")) isa Expr
@@ -164,7 +166,7 @@ end
     nested = page(
         "iscompatible(binary, approximation) = true\nmodule Inside\nf() = 0.25\nend"
     )
-    @test_throws "the decimal literal `0.25`" Core.eval(@__MODULE__, nested)
+    @test_throws "Got `0.25`" Core.eval(@__MODULE__, nested)
 end
 
 @testitem "A reference module that exists is evaluated into" setup = [ToyFormulas] begin
@@ -425,7 +427,7 @@ end
     @test problems == String[]
 
     # The same reading finds a mistake where there is one.
-    @test occursin("an index of `t`", problem(() -> Definition((:(t[k + 1] = 1),))))
+    @test occursin("An index of `t`", problem(() -> Definition((:(t[k + 1] = 1),))))
 end
 
 @testmodule Homogeneity begin

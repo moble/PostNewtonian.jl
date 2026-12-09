@@ -179,8 +179,10 @@ struct PNApproximation{
             half_integer = isinteger(order) || isinteger(order - 1//2)
             (0 ≤ order ≤ typemax(Int) && half_integer) || throw(
                 ArgumentError(
-                    "the order named `$name` has to be `Inf` or a multiple of 1/2 that " *
-                    "is not negative; got $order",
+                    "\nThe order named `$name` should be `Inf` or a non-negative\n" *
+                    "multiple of 1/2.\n" *
+                    "Got $order.\n" *
+                    "See the docstring of `PNApproximation`.",
                 ),
             )
             return Rational{Int}(order)

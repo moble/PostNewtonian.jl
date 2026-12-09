@@ -29,16 +29,27 @@ struct PNExpansion{O,V,C<:Tuple}
     function PNExpansion{O,V,C}(coefficients) where {O,V,C<:Tuple}
         (O isa Rational{Int} && V isa Type) || throw(
             ArgumentError(
-                "a series has a `Rational{Int}` for its order and a type for that of " *
-                "its value; got `$(repr(O))` and `$(repr(V))`",
+                "\nThe first parameter of a series should be its PN order, as a\n" *
+                "`Rational{Int}`, and the second should be the type of its\n" *
+                "value.\n" *
+                "Got `$(repr(O))` and `$(repr(V))`.\n" *
+                "See the docstring of `PNExpansion`.",
             ),
         )
         n = fieldcount(C)
-        (n == 0 || fieldtype(C, n) !== NoTerm) ||
-            throw(ArgumentError("the coefficients of a series do not end with `NoTerm()`"))
+        (n == 0 || fieldtype(C, n) !== NoTerm) || throw(
+            ArgumentError(
+                "\nThe coefficients of a series should end with a term, not\n" *
+                "with `NoTerm()`.\n" *
+                "See the docstring of `PNExpansion`.",
+            ),
+        )
         n ≤ kept(O, n) || throw(
             ArgumentError(
-                "a series of the order $O does not have the power $(n - 1) of 1/c"
+                "\nA series of the PN order $O was given a coefficient of the\n" *
+                "power $(n - 1) of 1/c, but it keeps only the powers through twice\n" *
+                "its order.\n" *
+                "See the docstring of `PNExpansion`.",
             ),
         )
         return new{O,V,C}(coefficients)
@@ -87,8 +98,10 @@ end
 function PNExpansion(a::PNTerm{O,k,C}, ::Val{O′}) where {O,k,C,O′}
     k < 0 && throw(
         ArgumentError(
-            "a series starts at its leading term, which has the power 0, so a term " *
-            "with the power $(-k) of c cannot be added to one",
+            "\nA term with the power $(-k) of c cannot be added to a series,\n" *
+            "because a series starts at its leading term, which has the\n" *
+            "power 0.\n" *
+            "See the docstring of `PNExpansion`.",
         ),
     )
     kept(O′, k + 1) ≤ k && return PNExpansion{O′,C}(())
@@ -248,7 +261,11 @@ end
 function power_of_order(order)
     half = Rational{Int}(order)
     denominator(half) ∈ (1, 2) && half ≥ 0 || throw(
-        ArgumentError("a PN order is a multiple of 1/2 that is not negative; got $order"),
+        ArgumentError(
+            "\nA PN order should be a non-negative multiple of 1/2.\n" *
+            "Got $order.\n" *
+            "See the docstring of `terms`.",
+        ),
     )
     return 2numerator(half) ÷ denominator(half)
 end

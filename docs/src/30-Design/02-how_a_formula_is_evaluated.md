@@ -49,20 +49,20 @@ similar as possible to the equation rendered by latex.  For it to
 compute anything, though, four things have to happen that are not
 immediately apparent in the code.
 
-1. The names `ν` and `x` have to become the numbers of one particular
-   binary.
+1. The names `ν` and `x` have to become the numbers of the particular
+   binary for which we want to know the value of `ℱ`.
 2. The powers of ``1/c`` have to be counted, so that the series can be
    truncated at the desired PN order.  The series is printed in powers
    of ``x``, and the factor of ``1/c^2`` in ``x`` does not appear
    anywhere in the line.
-3. This same code has to return a value when a value is asked for, and
-   a series when a series is asked for.
-4. The coefficients `-1247/336` and `4π` have to stay exact until the
-   type of number is known.  Julia by itself would round both to a
-   `Float64` at once — even if we want the answer with a different
-   precision.
+3. This same code has to return a value when a value is requested, and
+   a series when a series is requested.
+4. The coefficients — like `-1247/336` and `4π`, for example — have
+   to stay exact until the type of number is known.  Julia by itself
+   would round both to a `Float64` at once — even if we want the
+   answer with a different precision.
 
-Each of these four has a section below:
+Each of these four is explained more fully in a section below:
 
 * [Where a value comes from](@ref formula-value),
 * [Counting powers of 1/c](@ref formula-counting),
@@ -310,7 +310,10 @@ does not.
 
 ```jldoctest formula
 julia> ℱ(binary)
-ERROR: MissingApproximation: `ℱ` needs an approximation, and we do not assume one; call it as `ℱ(binary, approximation)`
+ERROR: MissingApproximation:
+`ℱ` needs an approximation, and we do not assume one, so
+it has to be called as `ℱ(binary, approximation)`.
+See the docstring of `PNApproximation`.
 [...]
 ```
 
@@ -682,9 +685,8 @@ converts its result to the number type of the binary, with
 
 By default, a decimal literal anywhere in a reference module is an
 error, so that a coefficient is not rounded by accident.  In some
-cases, papers my actually give provide approximate constants as
-decimals; in this case, marking them as [`@decimals`](@ref) allows
-them.
+cases, papers may actually provide approximate constants as decimals;
+in this case, marking them as [`@decimals`](@ref) allows them.
 
 ## [Where each piece is](@id formula-index)
 

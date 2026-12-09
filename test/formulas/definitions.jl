@@ -138,7 +138,7 @@ end
     # The same kind again is accepted, and another kind is an error when it is evaluated.
     Core.eval(sandbox, :(@variable k::PNExpansionVariable{1} = 2))
     @test sandbox.k isa PNExpansionVariable{1}
-    @test_throws "`k` was not defined as a `PNExpansionVariable{2}`" Core.eval(
+    @test_throws "Got `k::PNExpansionVariable{2}`." Core.eval(
         sandbox, :(@variable k::PNExpansionVariable{2} = 2)
     )
 
@@ -383,37 +383,37 @@ end
 
     refused = [
         # What a definition is.
-        (Paper, :(@variable 1 = 2)) => "the target of a definition is",
-        (Paper, :(@variable eq = "1" t = 1 extra)) => "got 3 arguments",
-        (Paper, :(@variable label = "4_6" t = 1)) => "the one keyword of a definition is",
+        (Paper, :(@variable 1 = 2)) => "The target of a definition should be",
+        (Paper, :(@variable eq = "1" t = 1 extra)) => "Got 3 arguments.",
+        (Paper, :(@variable label = "4_6" t = 1)) => "The only keyword of a definition",
         (Paper, :(@variable eq = 4_6 t = 1)) => "A label should be a string",
         (Paper, :(@variable eq = "4.6" t = 1)) => "A label should be a string",
         (Paper, :(@variable eq = "" t = 1)) => "A label should be a string",
-        (Paper, :(@variable t, τ = 1)) => "the ASCII spelling of the first",
-        (Paper, :(@variable t[k + 1] = 1)) => "an index of `t`",
+        (Paper, :(@variable t, τ = 1)) => "should be the ASCII spelling",
+        (Paper, :(@variable t[k + 1] = 1)) => "An index of `t`",
         (Paper, :(@pn_expression t::PNExpansionVariable{2} = 1)) => "states its kind",
         # What the name already is.
-        (Paper, :(@variable iscompatible = 1)) => "which is not a quantity",
+        (Paper, :(@variable iscompatible = 1)) => "is not\na quantity.",
         (Paper, :(@variable E = 1)) => "`E` is not a `Variable`",
         (Paper, :(@pn_expression ν = 1)) => "`ν` is not a `PNExpression`",
         (Paper, :(@pn_expression Eq_483 = 1)) => "`Eq_483` is another name of `ℱ`",
-        (Paper, :(@pn_expression E[1] = 1)) => "which is not a family of quantities",
-        (Modes, :(@pn_expression H = 1)) => "which is not a quantity",
-        (Modes, :(@pn_expression H[1] = 1)) => "a member of `H` has 2 indices; got 1",
-        (Modes, :(@pn_expression eq = "9" H[ℓ, m] = 1)) => "a label belongs to one",
+        (Paper, :(@pn_expression E[1] = 1)) => "is not\na family of quantities.",
+        (Modes, :(@pn_expression H = 1)) => "is not\na quantity.",
+        (Modes, :(@pn_expression H[1] = 1)) => "`H` has 2 indices.\nGot `H[1]`.",
+        (Modes, :(@pn_expression eq = "9" H[ℓ, m] = 1)) => "A label belongs to one",
         # What another module's quantity can be given.
-        (Paper, :(@pn_expression r)) => "it cannot be declared",
-        (Paper, :(@pn_expression r, separation = 1)) => "it cannot be declared",
-        (Paper, :(@variable ν::PNExpansionVariable{2} = 1)) => "it cannot be declared",
+        (Paper, :(@pn_expression r)) => "it cannot declare it",
+        (Paper, :(@pn_expression r, separation = 1)) => "it cannot declare it",
+        (Paper, :(@variable ν::PNExpansionVariable{2} = 1)) => "it cannot declare it",
         # What a formula can hold.
-        (Paper, :(@variable t = 2E)) => "names only variables",
+        (Paper, :(@variable t = 2E)) => "should name only variables",
         (Paper, :(@variable t = @pn_expansion(1 + x))) => "cannot have an `@pn_expansion`",
         (Paper, :(@pn_expression t = @pn_expansion(@pn_expansion(x)))) => "inside another",
         (Paper, :(@pn_expression t = @pn_expansion(1, x))) => "takes one series",
         (Paper, :(@pn_expression t = t + 1)) => "names `t` itself",
         (Paper, :(@pn_expression t = 1 + t(binary))) => "names `t` itself",
         (Paper, :(@pn_expression t = 1 + t(binary, approximation))) => "names `t` itself",
-        (Paper, :(@variable t = 2.5ν)) => "the decimal literal `2.5`",
+        (Paper, :(@variable t = 2.5ν)) => "Got `2.5`",
         (Paper, :(@pn_expansion(1 + x))) => "has no meaning anywhere else",
     ]
     for ((mod, definition), message) ∈ refused
@@ -426,8 +426,8 @@ end
     @test macroexpand(Paper, :(@variable t = Paper.E + 1)) isa Expr
     using .ToyFormulas: at, orbit
     using PostNewtonian: named, called, Variable
-    @test_throws "names only variables" named(Variable, Paper.E, orbit(), at(1))
-    @test_throws "names only variables" called(Variable, Modes.H[2, 2], orbit(), at(1))
+    @test_throws "name only variables" named(Variable, Paper.E, orbit(), at(1))
+    @test_throws "name only variables" called(Variable, Modes.H[2, 2], orbit(), at(1))
 end
 
 @testitem "Outside a reference module, a number that Julia would round is an error" setup = [
@@ -463,9 +463,9 @@ end
     @test_throws MissingVariable Vocabulary.Λ(orbit(), at(1))
 
     refused = [
-        :(@variable t = M₁ / 3 + 1 / 3) => "the ratio `1 / 3` would be rounded",
-        :(@variable t = 2π * M₁) => "the constant `π` would be rounded",
-        :(@variable t = 0.5 * M₁) => "the decimal literal `0.5`",
+        :(@variable t = M₁ / 3 + 1 / 3) => "The ratio `1 / 3` would be rounded",
+        :(@variable t = 2π * M₁) => "The constant `π` would be rounded",
+        :(@variable t = 0.5 * M₁) => "Got `0.5`",
     ]
     for (definition, message) ∈ refused
         @test_throws message macroexpand(StateFile, definition)
@@ -491,7 +491,7 @@ end
     @test written_decimal(1e-3) === 1//1000
     @test written_decimal(2.5e6) === 2500000//1
     @test written_decimal(0.0) === 0//1
-    @test_throws "more than 15 significant digits" written_decimal(0.1 + 0.2)
+    @test_throws "at most 15 significant digits" written_decimal(0.1 + 0.2)
     @test_throws "is not a decimal" written_decimal(1.5f0)
     @test_throws "fit in an `Int`" written_decimal(1e25)
 
@@ -519,7 +519,7 @@ end
     catch e
         sprint(showerror, e)
     end
-    @test occursin("the decimal literal `12.0`", message)
+    @test occursin("Got `12.0` at ", message)
     @test occursin(r"definitions\.jl:\d+", message)
     @test occursin("`@decimals`", message)
 end

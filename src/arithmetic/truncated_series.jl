@@ -76,9 +76,11 @@ the coefficients move down, and one that would move below the power 0 is an erro
     list = entries(:a, a)
     lost = findfirst(!isnothing, list[1:min(-k, end)])
     if lost !== nothing
+        power = -k - lost + 1
         message =
-            "a series starts at its leading term, which has the power 0, and this " *
-            "factor would move one of its terms to the power $(-k - lost + 1) of c"
+            "\nA factor would move a term of a series to the power $power of c,\n" *
+            "below the leading term of the series, which has the power 0.\n" *
+            "See the docstring of `PNExpansion`."
         return :(throw(ArgumentError($message)))
     end
     return coefficients_expression(Any[entry(list, i - k) for i ∈ 1:n])
@@ -186,8 +188,9 @@ end
 # What a ratio does where the series in its denominator has no term of the power 0.
 function no_leading_term()
     message =
-        "a series in a denominator has to have a term of the power 0, because its " *
-        "reciprocal is a series in 1/c only then"
+        "\nA series in a denominator should have a term of the power 0,\n" *
+        "because only then is its reciprocal a series in 1/c.\n" *
+        "See the docstring of `PNExpansion`."
     return :(throw(ArgumentError($message)))
 end
 
@@ -238,8 +241,10 @@ where ``f(x) = x / h(x)``, the coefficient ``b_k`` is the coefficient of ``x^{k-
     a = entries(:a, a)
     if entry(a, 1) !== nothing || entry(a, 2) === nothing
         message =
-            "a series that is reverted has a term of the power 1 and none of the " *
-            "power 0, because its inverse under composition is a series only then"
+            "\nA series that is reverted should have a term of the power 1\n" *
+            "and none of the power 0, because only then is its inverse\n" *
+            "under composition a series.\n" *
+            "See the docstring of `series_reversion`."
         return :(throw(ArgumentError($message)))
     end
     n = length(a) - 1

@@ -24,8 +24,10 @@ ascii_name(name::Symbol) = ascii_name(Val(name))
 function ascii_name(::Val{name}) where {name}
     isascii(String(name)) || throw(
         ArgumentError(
-            "the name `$name` has no ASCII spelling; a quantity is given one by its " *
-            "definition, as in `@variable $name, ascii_spelling`",
+            "\nThe name `$name` does not have an ASCII spelling.  A quantity\n" *
+            "should be given one when it is defined, as in\n" *
+            "`@variable $name, ascii_spelling`.\n" *
+            "See the docstring of `ascii_name`.",
         ),
     )
     return name

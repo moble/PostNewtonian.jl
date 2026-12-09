@@ -18,11 +18,13 @@ end
 function Base.showerror(io::IO, e::MissingVariable)
     return print(
         io,
-        "MissingVariable: `",
-        e.quantity,
-        "` is not stored in a binary of type `",
-        e.binary,
-        "`, and no formula gives it for one",
+        "MissingVariable:\n",
+        "A quantity is neither stored in the binary nor given by a\n",
+        "formula for a binary of its type.\n",
+        "Quantity: `$(e.quantity)`\n",
+        "Binary: `$(e.binary)`\n",
+        "See the docstring of `MissingVariable`, and \"How a formula\n",
+        "is evaluated\" in the Design section of the documentation.",
     )
 end
 
@@ -43,11 +45,10 @@ end
 function Base.showerror(io::IO, e::MissingApproximation)
     return print(
         io,
-        "MissingApproximation: `",
-        e.quantity,
-        "` needs an approximation, and we do not assume one; call it as `",
-        e.quantity,
-        "(binary, approximation)`",
+        "MissingApproximation:\n",
+        "`$(e.quantity)` needs an approximation, and we do not assume one, so\n",
+        "it has to be called as `$(e.quantity)(binary, approximation)`.\n",
+        "See the docstring of `PNApproximation`.",
     )
 end
 
@@ -73,16 +74,16 @@ end
 function Base.showerror(io::IO, e::IncompatibleBinary)
     return print(
         io,
-        "IncompatibleBinary: `",
-        e.reference,
-        ".",
-        e.quantity,
-        "` does not apply to a binary of type `",
-        e.binary,
-        "` under an approximation of type `",
-        e.approximation,
-        "`; `",
-        e.reference,
-        ".iscompatible` specifies where it does apply",
+        "IncompatibleBinary:\n",
+        "A formula was evaluated outside the domain of its reference\n",
+        "module, which is where the function `iscompatible` of that\n",
+        "module is true.\n",
+        "Formula: `$(e.reference).$(e.quantity)`\n",
+        "Domain: `$(e.reference).iscompatible`\n",
+        "Binary: `$(e.binary)`\n",
+        "Approximation: `$(e.approximation)`\n",
+        "See the docstring of `IncompatibleBinary`, and \"How a\n",
+        "formula is evaluated\" in the Design section of the\n",
+        "documentation.",
     )
 end

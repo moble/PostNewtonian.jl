@@ -219,8 +219,8 @@ end
 
     # A quantity that the binary stores cannot also be replaced, and a variable cannot be
     # replaced by a PN expression, whose value would depend on an order.
-    @test_throws "the binary stores `v`" v(binary, at(3; replacements=(v => 0.5,)))
-    @test_throws "replaces the variable `a₆` by the PN expression `E`" a₆(
+    @test_throws "The binary stores `v`" v(binary, at(3; replacements=(v => 0.5,)))
+    @test_throws "the variable `a₆` by the PN\nexpression `E`" a₆(
         binary, at(3; replacements=(a₆ => Paper.E,))
     )
 end
@@ -340,7 +340,7 @@ end
     @test expansion(Paper.logarithm, binary, at(1)).coefficients ===
         (1.0, NoTerm(), x * log(r))
 
-    @test_throws "nothing inside this `@pn_expansion` is counted" Paper.uncounted(
+    @test_throws "Nothing inside this `@pn_expansion` is counted" Paper.uncounted(
         binary, at(1)
     )
     @test Paper.counted_zero(binary, at(1)) === 0.0
@@ -566,8 +566,8 @@ end
     @test H[2, 2] === Modes.Eq_2
     @test H[Int8(2), 0x01] === H[2, 1]
     @test string(H[2, -1]) == "H[2, -1]" && string(H) == "H"
-    @test_throws "a member of `H` has 2 indices; got 3" H[2, 2, 0]
-    @test_throws "a member of `H` has 2 indices; got 1" H[2]
+    @test_throws "`H` has 2 indices.\nGot `H[2, 2, 0]`." H[2, 2, 0]
+    @test_throws "`H` has 2 indices.\nGot `H[2]`." H[2]
 
     # A declaration for `eltype(H)` holds for every member.
     waveform = at((default=1, waveform=3//2))

@@ -125,8 +125,10 @@ end
     if held !== nothing
         replaced === nothing || throw(
             ArgumentError(
-                "the binary stores `$q`, so the approximation cannot replace it; the " *
-                "two would contradict each other",
+                "\nThe binary stores `$q`, so the approximation cannot\n" *
+                "replace it, because the two would contradict each other.\n" *
+                "See the docstring of `PNFunction`, and \"How a formula is\n" *
+                "evaluated\" in the Design section of the documentation.",
             ),
         )
         return held
@@ -188,9 +190,11 @@ end
 function substituted(other::PNExpression, q::Variable, binary, approximation, reducer)
     return throw(
         ArgumentError(
-            "the approximation replaces the variable `$q` by the PN expression " *
-            "`$other`, whose value depends on where a series is truncated; a variable " *
-            "is replaced by a number or by another variable",
+            "\nThe approximation replaces the variable `$q` by the PN\n" *
+            "expression `$other`, whose value depends on where a series is\n" *
+            "truncated.  A variable can be replaced only by a number or\n" *
+            "by another variable.\n" *
+            "See the docstring of `PNApproximation`.",
         ),
     )
 end
@@ -316,10 +320,12 @@ end
 function reduced(reducer, number, ::Expanding)
     return throw(
         ArgumentError(
-            "nothing inside this `@pn_expansion` is counted, so nothing in it could " *
-            "ever be truncated; the orders are counted by `c`, by every quantity that " *
-            "declares a power of `1/c`, such as `v` and `x`, and by every PN " *
-            "expression that is named there",
+            "\nNothing inside this `@pn_expansion` is counted, so nothing\n" *
+            "in it could ever be truncated.  The orders are counted by\n" *
+            "`c`, by every quantity that declares a power of `1/c`, such\n" *
+            "as `v` and `x`, and by every PN expression that is named\n" *
+            "there.\n" *
+            "See the docstring of `@pn_expansion`.",
         ),
     )
 end
@@ -368,10 +374,12 @@ end
 function nonlinear()
     return throw(
         ArgumentError(
-            "this expression has a value but does not have a series, because its " *
-            "formula does more to an `@pn_expansion` than add to it and multiply it by a " *
-            "number; to give it a series, write the whole formula inside one " *
-            "`@pn_expansion`",
+            "\nThis expression has a value but does not have a series,\n" *
+            "because its formula does more to an `@pn_expansion` than add\n" *
+            "to it and multiply it by a number.  To give it a series,\n" *
+            "write the whole formula inside one `@pn_expansion`.\n" *
+            "See the docstring of `expansion`, and \"How a formula is\n" *
+            "evaluated\" in the Design section of the documentation.",
         ),
     )
 end
@@ -446,7 +454,11 @@ Base.@constprop :aggressive function Base.getindex(
 end
 function Base.getindex(::Family{name,N}, indices::Integer...) where {name,N}
     return throw(
-        ArgumentError("a member of `$name` has $N indices; got $(length(indices))")
+        ArgumentError(
+            "\nA member of `$name` has $N indices.\n" *
+            "Got `$name[$(join(indices, ", "))]`.\n" *
+            "See the docstring of `Family`.",
+        ),
     )
 end
 Base.eltype(::Type{Family{name,N,V}}) where {name,N,V} = V

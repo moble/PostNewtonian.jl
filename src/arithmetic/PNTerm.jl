@@ -25,8 +25,11 @@ struct PNTerm{O,k,C}
     function PNTerm{O,k,C}(coefficient) where {O,k,C}
         (O isa Rational{Int} && k isa Int) || throw(
             ArgumentError(
-                "a term has a `Rational{Int}` for its order and an `Int` for its " *
-                "power; got `$(repr(O))` and `$(repr(k))`",
+                "\nThe first parameter of a term should be its PN order, as a\n" *
+                "`Rational{Int}`, and the second should be its power of 1/c,\n" *
+                "as an `Int`.\n" *
+                "Got `$(repr(O))` and `$(repr(k))`.\n" *
+                "See the docstring of `PNTerm`.",
             ),
         )
         return new{O,k,C}(coefficient)
@@ -84,7 +87,9 @@ Base.@constprop :aggressive Base.:^(a::PNTerm, p::Rational) = PNBase.root(a, p)
 function Base.sqrt(a::PNTerm{O,k}) where {O,k}
     iseven(k) || throw(
         ArgumentError(
-            "the square root of a term in 1/c^$k is not a term of a series in 1/c"
+            "\nThe square root of a term in 1/c^$k is not a term of a\n" *
+            "series in 1/c, because $k is odd.\n" *
+            "See the docstring of `PNTerm`.",
         ),
     )
     return PNTerm{O,k ÷ 2}(sqrt(a.coefficient))
@@ -92,7 +97,11 @@ end
 
 function Base.cbrt(a::PNTerm{O,k}) where {O,k}
     k % 3 == 0 || throw(
-        ArgumentError("the cube root of a term in 1/c^$k is not a term of a series in 1/c"),
+        ArgumentError(
+            "\nThe cube root of a term in 1/c^$k is not a term of a\n" *
+            "series in 1/c, because $k is not a multiple of 3.\n" *
+            "See the docstring of `PNTerm`.",
+        ),
     )
     return PNTerm{O,k ÷ 3}(cbrt(a.coefficient))
 end

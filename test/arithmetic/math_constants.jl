@@ -62,6 +62,6 @@ end
     for n ∈ (-1, 0, 1, 2, 4, 5)
         @test_throws ArgumentError ζ(n)
     end
-    @test_throws "only ζ(3)" ζ(5)
+    @test_throws "Only ζ(3) is defined" ζ(5)
     @test_throws MethodError ζ(3.0)
 end
