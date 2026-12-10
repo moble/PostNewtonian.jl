@@ -231,6 +231,8 @@ end
 
     called(statement) = nothing
     function called(statement::Expr)
+        # CI tracks coverage, which adds one of these statements for each line of source.
+        statement.head === :code_coverage_effect && return nothing
         statement.head === :call || return statement.head
         f = statement.args[1]
         return f isa GlobalRef ? getglobal(f.mod, f.name) : f
