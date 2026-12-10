@@ -1,0 +1,75 @@
+# A `Binary`, composed of a `BinaryState` and a `BinaryParameters`.  A `Binary` is just
+# meant to encapsulate a set of numbers, their names, and the basic rules about whether they
+# evolve (putting them in `BinaryState`) or not (putting them in `BinaryParameters`).  It is
+# *not* meant to encode how those numbers are interpreted physically; those are features of
+# the `Scheme`.
+
+"""
+    BinaryState{N,T} <: FieldVector{N,T}
+
+The part of a binary that evolves: `N` numbers of type `T`, each in a separate field.
+
+The elements of a `BinaryState` can be accessed by the name of the field in the struct, or
+just as if the struct were a vector.
+
+A state is a subtype of `StaticArray`, so it can also be passed directly to an ODE solver.
+A 3-vector or a quaternion should be stored as components.  A state by itself can stand for
+a binary with no parameters; see [`Binary`](@ref).
+
+A new state type supplies four things.
+
+  - Fields, preferably named after quantities of the shared vocabulary from the module
+    `PNVariables`.
+  - Its traits — methods of [`spin_trait`](@ref) and [`orbit_trait`](@ref).  A state type
+    that doesn't declare any trait defaults to the most inclusive one.
+  - A formula for each variable that its traits require and it does not store, which
+    [`required_variables`](@ref) lists.
+  - A test item beside its definition that calls [`check_state`](@ref).
+"""
+abstract type BinaryState{N,T} <: FieldVector{N,T} end
+
+"""
+    BinaryParameters
+
+The part of a binary that does not evolve, such as the two body types, or tidal
+deformability coefficients.
+
+A subtype stores whatever a quantity may read that the state does not hold.  One kind of
+order belongs here.  Where the variables of a state are themselves defined by a series, as
+the averaged variables of a near-identity transformation are, the order of that series is
+part of what the numbers mean, and the parameters record it.  The order at which a formula
+is truncated is another thing, and belongs to an [`Approximation`](@ref).
+"""
+abstract type BinaryParameters end
+
+"""
+    NoParameters()
+
+The parameters of a binary of which only the state is known.
+
+A quantity whose value follows from the state alone can be evaluated on such a binary, and
+one that reads a body raises [`MissingVariable`](@ref).
+"""
+struct NoParameters <: BinaryParameters end
+
+"""
+    Binary(state, parameters)
+    Binary(state)
+
+A binary, composed of a [`BinaryState`](@ref), which evolves, and a
+[`BinaryParameters`](@ref), which does not.
+
+A binary is a set of numbers and their names.  It records neither the order at which a
+formula is truncated nor the conventions in which its numbers are read; those belong to an
+[`Approximation`](@ref), which a [`Scheme`](@ref) holds.  With a state alone, the parameters
+are [`NoParameters`](@ref).
+"""
+struct Binary{S<:BinaryState,P<:BinaryParameters}
+    state::S
+    parameters::P
+end
+
+Binary(state::BinaryState) = Binary(state, NoParameters())
+
+# The number type of a binary is that of its state.
+numbertype(::Type{<:Binary{S}}) where {S} = numbertype(S)
