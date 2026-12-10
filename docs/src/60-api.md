@@ -248,6 +248,13 @@ Modules = [PostNewtonian]
 Pages = ["schemes/Scheme.jl"]
 ```
 
+### The rates of the TaylorT schemes
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.TaylorTRates]
+Pages = ["schemes/TaylorT/rates.jl"]
+```
+
 ## The evolution
 
 ```@autodocs

@@ -157,13 +157,17 @@ public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
 using .PNExpressions: h
 public h
 
-# Schemes for evolving a binary.  We're well past the point where new formulas or variables
-# should be defined.  Expressions should come from above as well.
+# Schemes for evolving a binary.  From here on, formulas are written only from the
+# package's expressions above, as the rates of a scheme are in its formula module.
 include("schemes/Scheme.jl")
 public Scheme, tangent, termination, scheme, check_scheme
 
-include("schemes/TaylorT/TaylorT.jl")
+# The rates of change of `v` come before the TaylorT schemes, whose tangents use them.
 include("schemes/TaylorT/rates.jl")
+using .TaylorTRates: v̇ₜ₁, TaylorT1_v_dot
+public v̇ₜ₁, TaylorT1_v_dot
+
+include("schemes/TaylorT/TaylorT.jl")
 include("schemes/TaylorT/termination.jl")
 
 # Higher-level interfaces that just call out to the relevant scheme.
