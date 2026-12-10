@@ -171,6 +171,13 @@ Pages = ["variables/shared_notation.jl"]
 
 ## The kinds of binary
 
+### Circular orbits with aligned spins
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.QuasicircularVariables]
+Pages = ["binaries/Quasicircular.jl"]
+```
+
 ### The contract of a state type
 
 ```@autodocs

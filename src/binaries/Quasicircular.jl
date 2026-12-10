@@ -1,6 +1,51 @@
 # `Quasicircular`, the state of a binary on a circular orbit whose spins are along `ℓ̂`.
-#
-# It stores `M₁`, `M₂`, `χ₁ˡ`, `χ₂ˡ`, `v`, and `Φ`.  The file holds the struct, its two
-# traits, a formula module, and the test item that calls `check_state`.  The formula module
-# has a formula for each variable that the traits require and the state does not store,
-# such as the frame rotor and the spin vectors.
+
+"""
+    Quasicircular{T} <: BinaryState{6,T}
+    Quasicircular(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
+
+The state of a binary on a circular orbit whose spins are along the orbital angular
+velocity.
+
+It stores the masses [`M₁`](@ref) and [`M₂`](@ref), the components [`χ₁ˡ`](@ref) and
+[`χ₂ˡ`](@ref) of the spins along [`ℓ̂`](@ref), the frequency parameter [`v`](@ref), and the
+phase [`Φ`](@ref).  Spins along `ℓ̂` never precess, so `ℓ̂` stays along `ẑ`, and the frame
+of the binary turns about `ẑ` by the angle `Φ`.  The formulas of the variables that it does
+not store are in [`QuasicircularVariables`](@ref PostNewtonian.QuasicircularVariables).
+"""
+struct Quasicircular{T} <: BinaryState{6,T}
+    M₁::T
+    M₂::T
+    χ₁ˡ::T
+    χ₂ˡ::T
+    v::T
+    Φ::T
+end
+
+spin_trait(::Type{<:Quasicircular}) = AlignedSpins
+orbit_trait(::Type{<:Quasicircular}) = Circular
+
+"""
+    QuasicircularVariables
+
+The formula module of [`Quasicircular`](@ref PostNewtonian.Quasicircular), with a formula
+for each variable that the traits of that state require and that it does not store.
+
+The rotor is `R = exp(Φ 𝐤 / 2)`, where `𝐤` is the unit quaternion along `ẑ`, so the frame
+is turned about `ẑ` by the angle `Φ`, and the spins are `χ⃗₁ = χ₁ˡ ℓ̂` and `χ⃗₂ = χ₂ˡ ℓ̂`.
+The module also gives `ℓ̂ = ẑ` directly, which is exact for this state and does not
+evaluate `R`.
+"""
+@formulas module QuasicircularVariables
+import PostNewtonian: Quasicircular, R, χ⃗₁, χ⃗₂, Φ, χ₁ˡ, χ₂ˡ, ℓ̂
+import Quaternionic: 𝐤
+
+iscompatible(binary, approximation) = true
+
+@variable R(binary::Binary{<:Quasicircular}) = exp(Φ / 2 * 𝐤)
+# The orbit of this state does not precess, so `ℓ̂` is ẑ, in the number type of the state.
+@variable ℓ̂(binary::Binary{<:Quasicircular}) = Base.one(Φ) * 𝐤
+@variable χ⃗₁(binary::Binary{<:Quasicircular}) = χ₁ˡ * ℓ̂
+@variable χ⃗₂(binary::Binary{<:Quasicircular}) = χ₂ˡ * ℓ̂
+
+end
