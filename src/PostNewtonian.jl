@@ -175,6 +175,7 @@ include("schemes/TaylorT/termination.jl")
 # Higher-level interfaces that just call out to the relevant scheme.  The solver's packages
 # are named here first.
 using OrdinaryDiffEqVerner: Vern9
+using SciMLBase: SciMLBase
 
 include("evolution/defaults.jl")
 include("evolution/problem.jl")
