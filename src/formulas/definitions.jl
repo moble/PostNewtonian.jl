@@ -43,6 +43,7 @@ end
     @pn_expression name(binary::Binary{<:SomeState}) = formula
     @pn_expression name, ascii_name = formula
     @pn_expression eq="4_6" name = formula
+    @pn_expression name = Derivative(q, variable)
 
 Define a [`PNExpression`](@ref): a quantity whose value depends on where a series is
 truncated.
@@ -58,6 +59,13 @@ indices is a member of a family, such as the modes `h[ℓ, m]`: given explicit i
 A formula usually contains an [`@pn_expansion`](@ref), which marks its series.  A formula
 with no expansion of its own is still that of a PN expression if it names one, because its
 value depends on where the series of that one is truncated.
+
+The last form names a quantity that is made from others when the module is loaded, such as
+a [`Derivative`](@ref).  Its formula is a call of the type of that quantity, and the name is
+bound to what the call returns, so `ℰ′` in
+`@pn_expression ℰ′, binding_energy_deriv = Derivative(ℰ, v)` is `Derivative(ℰ, v)` itself.
+It does not have a formula of its own, so its target is a name, with at most its ASCII
+spelling and a label.
 """
 macro pn_expression(arguments...)
     return esc(definition(__module__, __source__, PNExpression, arguments))
@@ -241,6 +249,11 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
             "See the docstring of `@pn_expression`.",
         ),
     )
+    made = quantity_type(mod, d.formula)
+    if made !== nothing
+        target = first(arguments[end].args)
+        return Expr(:block, binding(d, kind, made, target), naming(source, d)...)
+    end
     existing = defined(mod, d, kind)
     statements = Any[]
     if existing === nothing
@@ -260,11 +273,61 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     elseif d.kind !== nothing
         push!(statements, same_kind(d))
     end
-    push!(statements, documented(source, d.name))
-    d.spelling === nothing || append!(statements, second_name(source, d))
-    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    append!(statements, naming(source, d))
     d.formula === nothing || push!(statements, method(mod, source, d, kind))
     return Expr(:block, statements...)
+end
+
+# The type of quantity that a formula calls, as `Derivative` in `Derivative(ℰ, v)`, or
+# `nothing`.  Such a formula makes a quantity when the module is loaded, and the definition
+# names that quantity.
+quantity_type(::Module, ::Nothing) = nothing
+function quantity_type(mod::Module, formula::Some)
+    call = something(formula)
+    Meta.isexpr(call, :call) || return nothing
+    callee = resolved(mod, first(call.args))
+    return callee isa Type && callee <: Quantity ? callee : nothing
+end
+
+# What a name, or a name with modules in front, refers to in a module, or `nothing`.
+resolved(mod::Module, name::Symbol) = isdefined(mod, name) ? getglobal(mod, name) : nothing
+function resolved(mod::Module, path::Expr)
+    (Meta.isexpr(path, :., 2) && path.args[2] isa QuoteNode) || return nothing
+    outer = resolved(mod, path.args[1])
+    return outer isa Module ? resolved(outer, path.args[2].value) : nothing
+end
+resolved(::Module, _) = nothing
+
+# The constant that names the quantity made by the formula of a definition, as in
+# `const ℰ′ = Derivative(ℰ, v)`.  That quantity does not have a formula of its own.
+function binding(d::Definition, kind::Type, made::Type, target)
+    (d.indices === nothing && d.binary === Binary && d.kind === nothing) || throw(
+        ArgumentError(
+            "\nA definition whose formula makes a quantity, as\n" *
+            "`ℰ′ = Derivative(ℰ, v)` does, names that quantity, so its\n" *
+            "target is a name, with at most its ASCII spelling.\n" *
+            "Got `$target`.\n" *
+            "See the docstring of `@pn_expression`.",
+        ),
+    )
+    made <: kind || throw(
+        ArgumentError(
+            "\nThe formula of this definition makes a quantity that is\n" *
+            "not a `$(nameof(kind))`, so `@$(macro_name(kind))` cannot name it.\n" *
+            "Got `$(d.name) = $(something(d.formula))`.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
+        ),
+    )
+    return :(const $(d.name) = $(something(d.formula)))
+end
+
+# The statements that attach a docstring to the name of a definition and bind its second
+# name and its label.
+function naming(source::LineNumberNode, d::Definition)
+    statements = Any[documented(source, d.name)]
+    d.spelling === nothing || append!(statements, second_name(source, d))
+    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    return statements
 end
 
 # Whether the arithmetic of a module is the package's own, which is what makes it a
