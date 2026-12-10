@@ -153,16 +153,17 @@ The [`Approximation`](@ref) of the post-Newtonian schemes.  It has four parts.
     are read: a [`Coordinates`](@ref) and a [`SpinVariables`](@ref).
   - `incomplete` is the rule for an order at which an expression is only partly known: an
     [`IncompleteOrders`](@ref).
-  - `replacements` is a tuple of pairs, each of which gives a quantity a value, as in
-    `a₆ᶜ¹ => -239`.  The value is a number or another quantity.  This is how a coefficient
-    that a paper leaves open or a gauge constant is supplied, and how a formula is replaced
-    by another.
+  - `replacements` is a tuple of pairs, each of which gives a quantity a value, as in `a₆ᶜ¹
+    => -239`.  The value is a number or another quantity.  This is how a coefficient that a
+    paper leaves open or a gauge constant is supplied, and how a formula is replaced by
+    another.
 
-This form states every part and assumes nothing, and for now it is the only one.  The form
-for everyday use will be `PNApproximation(orders, replacements...; coordinates,
-spin_variables, incomplete)`, in which whatever is left out takes the package's default, and
-that includes a default value for each symbol that the literature leaves open.  It will be
-defined beside those defaults, in `pn_expressions/choices.jl`, when they are written.
+In this form, every part is stated rather than assumed.  In the form for everyday use,
+`PNApproximation(orders, replacements...; coordinates, spin_variables, incomplete)`,
+whatever is left out takes the package's default, and that includes a default value for each
+symbol that the literature leaves open.  That form is defined beside those defaults, in
+`pn_expressions/choices.jl`, and has a [docstring of its own](@ref
+PNApproximation(::NamedTuple, ::Pair...)).
 """
 struct PNApproximation{
     O,C<:Coordinates,S<:SpinVariables,I<:IncompleteOrders,R<:Tuple{Vararg{Pair}}
