@@ -32,7 +32,7 @@ import PostNewtonian: M as m, ν, δ
 # along the Newtonian orbital angular momentum, as the package's `ℓ̂` does.  The paper
 # writes ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the component of ``\mathbf{S}``
 # along ``\boldsymbol{\ell}``, and ``Σ_\ell`` likewise.
-import PostNewtonian: Sₗ, Σₗ
+import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 
 # Section IV introduces the constants that set the multipoles induced by the spin of a
 # body: ``κ`` for the quadrupole, in Eq. (4.7), and ``λ`` for the octupole, in Eq. (4.11).

@@ -151,6 +151,24 @@ Modules = [PostNewtonian.PNVariables]
 Pages = ["variables/orbit.jl"]
 ```
 
+### Spins
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/spins.jl"]
+```
+
+### Notation that papers share
+
+These names are neither public nor brought into `PostNewtonian`, so a
+paper imports them from `PostNewtonian.PNVariables` under its own
+spelling.
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/shared_notation.jl"]
+```
+
 ## The kinds of binary
 
 ### The contract of a state type

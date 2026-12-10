@@ -33,7 +33,7 @@ import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, ν
 # ``\boldsymbol{v} \equiv \boldsymbol{v}_1 - \boldsymbol{v}_2`` is the relative velocity.
 # The paper writes the components of a vector with subscripts, as in
 # ``S_\ell = \boldsymbol{S} \cdot \boldsymbol{\ell}``.
-import PostNewtonian: Sₗ, Σₗ
+import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 
 # The same section defines the orbital frequency ``ω`` by
 # ``\dot{\boldsymbol{n}} = ω \boldsymbol{λ}``, Eq. (3.3a), and Eq. (3.10) defines

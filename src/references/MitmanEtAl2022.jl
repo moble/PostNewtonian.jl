@@ -36,7 +36,8 @@ import PostNewtonian: x, Φ as ψ
 # modes with odd ``m``.  The components of ``\vec{S}`` along these vectors are ``S_n``,
 # ``S_λ``, and ``S_\ell``, and those of ``\vec{Σ}`` are named in the same way.  Eqs. (A1f)
 # and (A1p) write ``S_l`` and ``Σ_l`` for ``S_\ell`` and ``Σ_\ell``.
-import PostNewtonian: S⃗, Σ⃗, Sₙ, Sλ, Sₗ, Σₙ, Σλ, Σₗ
+import PostNewtonian: S⃗, Σ⃗
+import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sλ, Sˡ as Sₗ, Σⁿ as Σₙ, Σλ, Σˡ as Σₗ
 
 # Eq. (32) defines the Moreschi supermomentum ``Ψ_\text{M}``, and Eq. (39) gives it, apart
 # from the Arnowitt–Deser–Misner mass ``M_\text{ADM}``, as an integral of ``|\dot{h}|^2``,
