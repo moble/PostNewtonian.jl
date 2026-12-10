@@ -192,7 +192,7 @@ include("evolution/generated.jl")
 # Use a Trajectory (including its Scheme) to generate a waveform (which is defined from the
 # references and pn_expressions; no new formulas or variables should be defined here).
 include("waveforms/mode_weights.jl")
-public mode_weights!, h!, Ψ_M!
+public mode_weights!, h!, Ψ_M!, spin_weight
 
 include("waveforms/sampling.jl")
 public uniform_in_phase
