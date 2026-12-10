@@ -253,7 +253,7 @@ The PN order through which the package's expression `q` is completely known, for
 of the given traits, counted from the leading term as [`order`](@ref) is.
 
 It is declared beside the assembly of each of the package's expressions, as in
-`complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 4`, and a
+`complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 3 / 2`, and a
 declaration for a trait holds for every narrower trait that has none of its own.  Under
 [`TruncateIncomplete`](@ref), an expression stops at this order.  An expression with no
 declaration has no such limit, which is the order `1//0`.

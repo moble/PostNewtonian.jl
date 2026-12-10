@@ -152,8 +152,8 @@ end
 # The package's choice of formula for each quantity.  These should just come from the
 # references above; there shouldn't be any new formulas or variables defined here.
 include("pn_expressions/PNExpressions.jl")
-using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv
-public ℰ, binding_energy, ℰ′, binding_energy_deriv
+using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
+public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
 
 # Schemes for evolving a binary.  We're well past the point where new formulas or variables
 # should be defined.  Expressions should come from above as well.
