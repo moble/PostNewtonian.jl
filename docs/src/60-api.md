@@ -220,6 +220,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/choices.jl"]
 ```
 
+### The binding energy
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/binding_energy.jl"]
+```
+
 ## Schemes
 
 ```@autodocs
