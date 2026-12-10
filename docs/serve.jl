@@ -8,7 +8,11 @@ import LiveServer: servedocs
 # watched.
 notes_dir = joinpath("docs", "src", "99-local_notes")
 
+# With `literate_dir`, a change to a Literate source starts a rebuild, and a change to the
+# page generated from it does not, so the rebuild does not start another.
 servedocs(;
     include_dirs=["src/"; isdir(notes_dir) ? [realpath(notes_dir)] : String[]],
+    include_files=[joinpath("docs", "make_literate.jl")],
+    literate_dir=joinpath("docs", "literate_input"),
     launch_browser=true,
 )
