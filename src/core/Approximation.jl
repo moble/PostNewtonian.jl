@@ -243,10 +243,11 @@ order(approximation::Approximation, q::Function) = order(approximation, order_na
     order_name(q)
 
 The name of the order at which the series of the quantity `q` are truncated, which is
-`:default` unless `q` declares another.
+`:default` unless another is declared for `q`.
 
-A quantity declares another with a method, as in `order_name(::typeof(h)) = :waveform`, so
-that an approximation can truncate the modes of the strain at an order of their own.
+Another name is declared with a method of this function, for one quantity or, as in
+`order_name(::eltype(h)) = :waveform`, for every member of a family at once, so that the
+modes of the strain can be truncated at an order of their own.
 """
 order_name(::Function) = :default
 

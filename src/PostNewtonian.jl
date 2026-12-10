@@ -154,6 +154,8 @@ end
 include("pn_expressions/PNExpressions.jl")
 using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
 public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
+using .PNExpressions: h
+public h
 
 # Schemes for evolving a binary.  We're well past the point where new formulas or variables
 # should be defined.  Expressions should come from above as well.
