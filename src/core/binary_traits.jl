@@ -150,3 +150,16 @@ Whether the state type of `binary` allows an eccentric orbit and describes only 
 spins: `iseccentric(binary) && isspinaligned(binary)`.
 """
 iseccentricnonprecessing(binary) = iseccentric(binary) && isspinaligned(binary)
+
+# The predicates of the traits, which `check_state` checks.  The last two are not imported
+# by formula modules, because they are for choosing defaults rather than domains.
+const PREDICATES = (
+    isnonspinning,
+    isspinaligned,
+    isnoneccentric,
+    isbound,
+    isquasicircular,
+    isquasispherical,
+    iseccentric,
+    iseccentricnonprecessing,
+)
