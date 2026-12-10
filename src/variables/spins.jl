@@ -1,6 +1,85 @@
 # The spins and their combinations.
-#
-# The spins are `χ⃗₁` and `χ⃗₂`, and their combinations are `S⃗` and `Σ⃗`, `χ⃗ₛ` and `χ⃗ₐ`, and
-# the components of each in the frame of the binary.  `sₗ` and `σₗ` are the components of
-# `S⃗` and `Σ⃗` along `ℓ̂`, divided by `M²`.  `χₑ` and `χₚ` are the effective spin and the
-# effective precessing spin.
+
+"""
+    χ⃗₁(binary)
+    chi1(binary)
+
+The dimensionless spin of body 1, as a `QuatVec` of Quaternionic.
+
+It is ``c \\vec{J}_1 / (G M_1^2)``, where ``\\vec{J}_1`` is the angular momentum of the
+body, and its magnitude is the LVK's ``χ_1`` (Table 3 of [AbacEtAl2025](@cite)).  Which
+vector of the body is meant, such as the one of conserved norm under the covariant
+condition, is a convention of the approximation; see [`spin_variables`](@ref).  It does
+not have a formula here: a state stores it, or a formula for it is given in the file of the
+state.
+"""
+@variable χ⃗₁, chi1
+
+"""
+    χ⃗₂(binary)
+    chi2(binary)
+
+The dimensionless spin of body 2, as a `QuatVec` of Quaternionic.  It is defined as
+[`χ⃗₁`](@ref) is.
+"""
+@variable χ⃗₂, chi2
+
+"""
+    χ₁ˡ(binary)
+    chi1_ell(binary)
+
+The component of the spin of body 1 along the orbital angular velocity, `χ₁ˡ = χ⃗₁ ⋅ ℓ̂`.
+
+A state whose spins stay along [`ℓ̂`](@ref) may store it in place of [`χ⃗₁`](@ref).
+"""
+@variable χ₁ˡ, chi1_ell = χ⃗₁ ⋅ ℓ̂
+
+"""
+    χ₂ˡ(binary)
+    chi2_ell(binary)
+
+The component of the spin of body 2 along the orbital angular velocity, `χ₂ˡ = χ⃗₂ ⋅ ℓ̂`.
+
+A state whose spins stay along [`ℓ̂`](@ref) may store it in place of [`χ⃗₂`](@ref).
+"""
+@variable χ₂ˡ, chi2_ell = χ⃗₂ ⋅ ℓ̂
+
+"""
+    S⃗₁(binary)
+    S1(binary)
+
+The spin of body 1, `S⃗₁ = G M₁² χ⃗₁`, which is `c` times the angular momentum of the body.
+
+This is the spin of [BoheEtAl2012](@cite) and of the papers that follow it, in which a
+power of `1/c` is not hidden in a spin.  The LVK's ``\\vec{S}_1`` is the angular momentum,
+which is `S⃗₁ / c` (Table 3 of [AbacEtAl2025](@cite)).
+"""
+@variable S⃗₁, S1 = G * M₁^2 * χ⃗₁
+
+"""
+    S⃗₂(binary)
+    S2(binary)
+
+The spin of body 2, `S⃗₂ = G M₂² χ⃗₂`, which is `c` times the angular momentum of the body,
+as for [`S⃗₁`](@ref).
+"""
+@variable S⃗₂, S2 = G * M₂^2 * χ⃗₂
+
+"""
+    S⃗(binary)
+    total_spin(binary)
+
+The total spin, `S⃗ = S⃗₁ + S⃗₂`, as in Eq. (3.1) of [BoheEtAl2012](@cite).
+"""
+@variable S⃗, total_spin = S⃗₁ + S⃗₂
+
+"""
+    Σ⃗(binary)
+    Sigma(binary)
+
+The combination of the spins `Σ⃗ = M (S⃗₂ / M₂ - S⃗₁ / M₁)`, as in Eq. (3.1) of
+[BoheEtAl2012](@cite) and Eq. (3.1) of [MarsatEtAl2013](@cite).
+
+It changes sign when the labels of the bodies are exchanged.
+"""
+@variable Σ⃗, Sigma = M * (S⃗₂ / M₂ - S⃗₁ / M₁)

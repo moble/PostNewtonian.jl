@@ -28,7 +28,7 @@ import PostNewtonian: M as m, ν, δ
 # ``\boldsymbol{\ell} = \mathbf{n} \times \mathbf{v} / |\mathbf{n} \times \mathbf{v}|``,
 # and ``\boldsymbol{λ}``, which completes it.  It writes
 # ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the projection of a spin.
-import PostNewtonian: Sₗ, Σₗ
+import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 
 # The quadrupole that a body's spin induces is proportional to the constant ``κ`` of
 # Eq. (2.5), which the paper calls the quadrupolar polarisability.  The constants of the two

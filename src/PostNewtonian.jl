@@ -87,6 +87,10 @@ using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, �
 using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
 public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+using .PNVariables: χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+using .PNVariables: S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
+public χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+public S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.

@@ -17,7 +17,10 @@ so that a paper's module can name it.
 The fields of a state store the quantities of this module, unless another module is
 declared for the state type with [`vocabulary`](@ref).  Every quantity of this module is
 public in `PostNewtonian`, in both of its spellings, so a paper's module imports one as in
-`import PostNewtonian: M as m`.
+`import PostNewtonian: M as m`.  The exception is the notation that several papers share
+and the package itself does not use, such as the components of the spins along `n̂` and
+`ℓ̂`, which a paper imports from this module, as in
+`import PostNewtonian.PNVariables: Sˡ as Sₗ`.
 """
 @formulas module PNVariables
 
@@ -29,6 +32,7 @@ include("physical_constants.jl")
 include("masses.jl")
 include("orbit.jl")
 include("spins.jl")
+include("shared_notation.jl")
 include("finite_size.jl")
 
 end
