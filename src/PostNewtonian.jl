@@ -75,6 +75,8 @@ public Derivative, rate
 
 # The shared vocabulary.  These are general definitions; state types don't get used yet.
 include("variables/PNVariables.jl")
+using .PNVariables: c, G
+public c, G
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.

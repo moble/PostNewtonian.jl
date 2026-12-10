@@ -123,6 +123,20 @@ Modules = [PostNewtonian]
 Pages = ["formulas/derivatives.jl"]
 ```
 
+## The shared vocabulary
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/PNVariables.jl"]
+```
+
+### Physical constants
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/physical_constants.jl"]
+```
+
 ## The kinds of binary
 
 ### The contract of a state type
