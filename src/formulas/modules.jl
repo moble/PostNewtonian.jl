@@ -23,6 +23,15 @@ A decimal literal anywhere in the module is an error unless [`@decimals`](@ref) 
 and so is a test item, which would never run there; the tests of a paper stand below the
 `end` of its module.
 
+The default imports include the predicates in which a domain is written, such as
+[`isnoneccentric`](@ref) and [`isharmonic`](@ref), and four names that many formulas use:
+`c` and `G` from the vocabulary, and [`swapped`](@ref) and [`aligned`](@ref).  A module that
+imports one of those four names, or defines it with `@variable` or `@pn_expression`, in the
+statements of its body, and not in a file that it includes, keeps its own; any other
+definition under one of them is an error.  Inside the package, a module that is made before
+one of them exists is made without it: the vocabulary defines `c` and `G`, and the formula
+modules of the states come before `swapped` and `aligned` are declared.
+
 # The domain
 
 Every formula module defines `iscompatible(binary, approximation)`, which says where its
@@ -30,7 +39,7 @@ formulas can be correctly applied.
 
   - It is a conjunction of the restrictions on the binary, such as [`isnoneccentric`](@ref)
     and [`isspinaligned`](@ref), and of the conventions on which the formulas depend, as in
-    `coordinates(approximation) isa Harmonic`.
+    [`isharmonic`](@ref)`(approximation)`.
   - It depends only on the types of the binary and of the approximation, and never on the
     values that the binary stores.  A condition on values, such as a limit on the
     inclination of a spin, is stated in the documentation of the module's domain and is not
@@ -68,7 +77,7 @@ macro formulas(expression)
             $mark
         end)
     end
-    block = Expr(:block, prelude(name).args..., statements..., mandatory_domain(name))
+    block = Expr(:block, prelude(name, body).args..., statements..., mandatory_domain(name))
     bare = Expr(:module, expression.args[1:(end - 3)]..., false, name, block)
     return esc(Expr(:toplevel, Expr(:public, name), bare, mark))
 end
@@ -95,14 +104,21 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian: GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
     using PostNewtonian: isnonspinning, isspinaligned, isnoneccentric, isbound
     using PostNewtonian: isquasicircular, isquasispherical
-    using PostNewtonian: coordinates, Harmonic, ADM
+    using PostNewtonian: coordinates, Harmonic, ADM, isharmonic, isadm
     using PostNewtonian: spin_variables, ConservedNormCovariant, CanonicalNewtonWigner
+    using PostNewtonian: isconservednormcovariant, iscanonicalnewtonwigner
     """)
+
+# The names that a formula module imports only if they exist when it is made, with the
+# path of the module of each; Julia warns of an import of a name that does not exist yet.
+const LATER_NAMES = [
+    (:PNVariables,) => :c, (:PNVariables,) => :G, () => :swapped, () => :aligned
+]
 
 # The first statements of a formula module: the imports, and then the module's own `eval`
 # and `include`, which check what they are given, because `@formulas` does not see code
 # that arrives through them.
-function prelude(name::Symbol)
+function prelude(name::Symbol, body::Expr)
     own = quote
         eval(expression) = Core.eval($name, $checked(expression))
         # ExplicitImports reads a one-argument call of `include` as the inclusion of a file.
@@ -111,7 +127,76 @@ function prelude(name::Symbol)
             return Base.include(expression -> $checked(mapexpr(expression)), $name, path)
         end
     end
-    return Expr(:block, PRELUDE.args..., own.args...)
+    return Expr(:block, PRELUDE.args..., later_imports(body)..., own.args...)
+end
+
+# The imports of those of `LATER_NAMES` that exist now and that the body neither defines
+# nor imports.  A module's own definition or import of such a name would conflict with an
+# import of the package's.
+function later_imports(body::Expr)
+    own = own_names(body)
+    imports = Expr[]
+    for (path, name) ∈ LATER_NAMES
+        source = package_module(path)
+        if source !== nothing && isdefined(source, name) && name ∉ own
+            from = Expr(:., nameof(@__MODULE__), path...)
+            push!(imports, Expr(:using, Expr(:(:), from, Expr(:., name))))
+        end
+    end
+    return imports
+end
+
+# The module of the package at the end of `path`, or `nothing` if it does not exist yet.
+function package_module(path)
+    mod = @__MODULE__
+    for part ∈ path
+        isdefined(mod, part) || return nothing
+        mod = getglobal(mod, part)
+    end
+    return mod
+end
+
+# The names that the statements of a module's body bring in with `import` or define with
+# `@variable` or `@pn_expression`, with or without a docstring in front.  A file that the
+# body includes is not read.
+function own_names(body::Expr)
+    names = Set{Symbol}()
+    for statement ∈ body.args
+        if ismacro(statement, Symbol("@doc"))
+            statement = statement.args[end]
+        end
+        if Meta.isexpr(statement, :import)
+            foreach(path -> add_imported!(names, path), statement.args)
+        elseif ismacro(statement, Symbol("@variable")) ||
+            ismacro(statement, Symbol("@pn_expression"))
+            name = quantity_name(statement.args[end])
+            name === nothing || push!(names, name)
+        end
+    end
+    return names
+end
+
+# `import A: b, c as d` brings in `b` and `d`, `import A.b` brings in `b`, and
+# `import A as B` brings in `B`.
+add_imported!(names, path) = names
+function add_imported!(names, path::Expr)
+    if path.head === :(:)
+        foreach(item -> add_imported!(names, item), path.args[2:end])
+    elseif path.head === :as
+        push!(names, path.args[2])
+    elseif path.head === :. && path.args[end] isa Symbol
+        push!(names, path.args[end])
+    end
+    return names
+end
+
+# The name of the quantity that the target of a definition names, as in `x`, `x = formula`,
+# `x::Kind`, `x, ascii_name`, `h[ℓ, m]`, or `x(binary::SomeBinary)`, or `nothing`.
+quantity_name(target::Symbol) = target
+quantity_name(target) = nothing
+function quantity_name(target::Expr)
+    target.head ∈ (:(=), :tuple, :(::), :ref, :call) || return nothing
+    return quantity_name(target.args[1])
 end
 
 # The last statement of a formula module, which is an error unless the module has stated
