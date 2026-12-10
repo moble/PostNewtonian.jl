@@ -20,13 +20,49 @@ abstract type Scheme end
 
 """
     tangent(binary, scheme)
+    tangent(binary, q => rate, …)
 
 The rate of change of each number that the state of `binary` stores, under `scheme`.
 
 It is returned in the layout of the state, because the solver adds it to one, so its field
-`v` holds the rate of change of `v`, etc.
+`v` is the rate of change of `v`, and so on.  With the second form, the tangent of a scheme
+can be written without reference to the fields of a state: each pair gives the rate of
+change of a quantity that the state stores, as in `v => v̇`, and every stored number that is
+not named is constant.  At least one pair is needed.
 """
 function tangent end
+
+function tangent(
+    binary::Binary{S}, first_pair::Pair{<:Quantity}, more::Pair{<:Quantity}...
+) where {S}
+    pairs = (first_pair, more...)
+    if !all(map(pair -> isstored(pair.first, S), pairs))
+        q = first(pair.first for pair ∈ pairs if !isstored(pair.first, S))
+        throw(
+            ArgumentError(
+                "\nA tangent gives the rates of change of quantities that the\n" *
+                "state of the binary stores, and this state does not store\n" *
+                "one of the quantities that are named.\n" *
+                "Quantity: `$q`\n" *
+                "State: `$S`\n" *
+                "See the docstring of `tangent`.",
+            ),
+        )
+    end
+    T = promote_type(eltype(S), map(typeof ∘ last, pairs)...)
+    numbers = ntuple(i -> named_rate(fieldname(S, i), T, pairs...), Val(fieldcount(S)))
+    return StaticArrays.similar_type(S, T)(numbers)
+end
+
+# The rate that the pairs give for the field `name` of a state, or zero if it is not named.
+named_rate(name, ::Type{T}) where {T} = zero(T)
+function named_rate(name, ::Type{T}, pair, rest...) where {T}
+    return if nameof(pair.first) === name
+        convert(T, pair.second)
+    else
+        named_rate(name, T, rest...)
+    end
+end
 
 """
     termination(binary, tangent, scheme)

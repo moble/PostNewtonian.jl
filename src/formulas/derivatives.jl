@@ -60,8 +60,7 @@ end
 function seeded(
     binary::Binary{S}, d::Derivative{q,variable}, ::Type{T}
 ) where {S,q,variable,T}
-    name = nameof(variable)
-    (parentmodule(variable) === vocabulary(S) && hasfield(S, name)) || throw(
+    isstored(variable, S) || throw(
         ArgumentError(
             "\nA derivative is taken with respect to a variable that the\n" *
             "state of the binary stores, with the other stored numbers\n" *
@@ -71,6 +70,7 @@ function seeded(
             "See the docstring of `Derivative`.",
         ),
     )
+    name = nameof(variable)
     state = binary.state
     numbers = ntuple(Val(length(state))) do i
         x = state[i]

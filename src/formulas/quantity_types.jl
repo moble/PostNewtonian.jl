@@ -164,11 +164,15 @@ vocabulary(binary::Binary) = vocabulary(typeof(binary))
 @inline function stored(q::Quantity, binary::Binary{S,P}) where {S,P}
     name = nameof(q)
     isempty(typeof(q).parameters) || return nothing
-    parentmodule(q) === vocabulary(S) || return nothing
-    hasfield(S, name) && return getfield(binary.state, name)
-    hasfield(P, name) && return getfield(binary.parameters, name)
+    isstored(q, S) && return getfield(binary.state, name)
+    if parentmodule(q) === vocabulary(S) && hasfield(P, name)
+        return getfield(binary.parameters, name)
+    end
     return nothing
 end
+
+# Whether a field of the state type `S` stores the quantity `q`.
+isstored(q, S) = parentmodule(q) === vocabulary(S) && hasfield(S, nameof(q))
 
 # What an approximation gives in place of the formula of a quantity, or `nothing`.
 @inline function replacement(approximation::Approximation, q::Quantity)
