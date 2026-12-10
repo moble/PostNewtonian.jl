@@ -3,8 +3,10 @@
 
 """
     spin_weight(family)
+    spin_weight(waveform)
 
-The spin weight of the members of a family of modes: −2 for the strain `h`.
+The spin weight of the members of a family of modes, or of the family of the modes of a
+[`Waveform`](@ref): −2 for the strain `h`.
 
 A mode `(ℓ, m)` of spin weight `s` exists only where `ℓ ≥ |s|`, so
 [`mode_weights!`](@ref) sets every mode with a smaller `ℓ` to zero.  The spin weight of a
