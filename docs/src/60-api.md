@@ -206,6 +206,20 @@ Modules = [PostNewtonian]
 Pages = ["binaries/relations.jl"]
 ```
 
+## The package's expressions
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/PNExpressions.jl"]
+```
+
+### Defaults and the everyday approximation
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/choices.jl"]
+```
+
 ## Schemes
 
 ```@autodocs
