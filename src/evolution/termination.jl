@@ -31,7 +31,12 @@ function failed_condition(f::RightHandSide, u, t, integrator, dtmin)
     abs(integrator.dt) ≤ dtmin && return :dtmin
     binary = relabeled(f, u)
     rates = relabeled(typeof(binary.state), get_du(integrator))
-    conditions = termination(binary, rates, f.scheme)
+    return first_failed(termination(binary, rates, f.scheme))
+end
+
+# The name of the first of the named numbers `conditions` that is not positive, or
+# `nothing`.  `NaN` is not positive.
+function first_failed(conditions)
     index = findfirst(condition -> !(condition > 0), values(conditions))
     return index === nothing ? nothing : keys(conditions)[index]
 end
