@@ -441,8 +441,9 @@ A family of quantities with `N` whole numbers for indices, such as the modes `h[
 
 `h[2, 2]` is the member with those indices.  It is a quantity whose type has the indices as
 parameters, so the formula of a member is found when the code is compiled.  `eltype(h)` is
-the type of every member, for a declaration that holds for the whole family, as in
-`order_name(::eltype(h)) = :waveform`.
+the type of every member, and [`family`](@ref) leads from a member back to `h`.  A
+declaration that holds for the whole family is made for the family itself, as in
+`@order_name h = :waveform`.
 """
 struct Family{name,N,V} end
 
@@ -466,6 +467,18 @@ Base.eltype(::Type{Family{name,N,V}}) where {name,N,V} = V
 Base.ndims(::Family{name,N}) where {name,N} = N
 Base.nameof(::Family{name}) where {name} = name
 Base.show(io::IO, family::Family) = print(io, nameof(family))
+
+"""
+    family(q)
+
+The [`Family`](@ref) of which the quantity `q` is a member, as `h` is that of `h[2, 2]`, or
+`nothing` for a quantity that is not a member of a family.
+"""
+family(::Quantity) = nothing
+
+# A member of a family has the order name of its family, unless it declares one of its own.
+order_name(q::Quantity) = isnothing(family(q)) ? :default : order_name(family(q))
+order_name(::Family) = :default
 
 # A quantity is shown as its name, and a member of a family with its indices.  It is
 # printed in the same way, as in a message, where Julia would print a function otherwise.

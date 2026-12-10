@@ -242,13 +242,34 @@ order(approximation::Approximation, q::Function) = order(approximation, order_na
 """
     order_name(q)
 
-The name of the order at which the series of the quantity `q` are truncated, which is
-`:default` unless `q` declares another.
+The name of the order at which the series of the quantity `q`, or of the members of the
+family `q`, are truncated, which is `:default` unless another is declared.
 
-A quantity declares another with a method, as in `order_name(::typeof(h)) = :waveform`, so
-that an approximation can truncate the modes of the strain at an order of their own.
+Another name is declared with [`@order_name`](@ref), for one quantity or — as in
+`@order_name h = :waveform` — for a family, so that the modes of the strain can be truncated
+at an order of their own.  A member of a family has the name of its family, unless one is
+declared for the member itself.
 """
 order_name(::Function) = :default
+
+"""
+    @order_name q = name
+
+Declare that the series of the quantity `q`, or of every member of the family `q`, are
+truncated at the order named `name`, as in `@order_name h = :waveform`.  The declaration is
+the method `order_name(::typeof(q)) = name` of [`order_name`](@ref).
+"""
+macro order_name(declaration)
+    Meta.isexpr(declaration, :(=), 2) || throw(
+        ArgumentError(
+            "\nAn order name is declared as `@order_name q = :name`.\n" *
+            "Got `@order_name $declaration`.\n" *
+            "See the docstring of `@order_name`.",
+        ),
+    )
+    q, name = declaration.args
+    return :($(@__MODULE__).order_name(::typeof($(esc(q)))) = $(esc(name)))
+end
 
 """
     coordinates(approximation)

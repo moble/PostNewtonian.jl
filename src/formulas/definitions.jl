@@ -390,8 +390,9 @@ macro_name(::Type{Variable}) = :variable
 macro_name(::Type{PNExpression}) = :pn_expression
 
 # The declaration of a quantity: a type of which the quantity is the one instance, or for a
-# family, a type with a parameter for each index.  The type is named `#name`, as Julia names
-# the type of a function, so that `nameof` gives the name of the quantity.
+# family, a type with a parameter for each index and the method of `family` that leads from
+# each member to the family.  The type is named `#name`, as Julia names the type of a
+# function, so that `nameof` gives the name of the quantity.
 function declaration(source::LineNumberNode, d::Definition, kind::Type)
     name, T = d.name, Symbol("#", d.name)
     supertype = something(d.kind, kind)
@@ -402,10 +403,12 @@ function declaration(source::LineNumberNode, d::Definition, kind::Type)
         family = :($Family{$(QuoteNode(name)),$(length(parameters)),$T}())
         type, quantity = :($T{$(parameters...)}), family
     end
-    return Any[
+    declarations = Any[
         Expr(:struct, false, :($type <: $supertype), Expr(:block, source)),
         :(const $name = $quantity),
     ]
+    d.indices === nothing || push!(declarations, :($(@__MODULE__).family(::$T) = $name))
+    return declarations
 end
 
 # A kind that is stated again, for a quantity that exists, has to be the kind that it has.

@@ -234,6 +234,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/flux.jl"]
 ```
 
+### The modes of the strain
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/modes.jl"]
+```
+
 ## Schemes
 
 ```@autodocs

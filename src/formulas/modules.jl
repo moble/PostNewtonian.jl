@@ -100,6 +100,7 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian: @formulas
     using PostNewtonian: PNExpansionVariable, terms
     import PostNewtonian: c⁻¹exponent, order_name, complete_order
+    using PostNewtonian: @order_name
     using PostNewtonian: Binary
     using PostNewtonian: GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
     using PostNewtonian: isnonspinning, isspinaligned, isnoneccentric, isbound
