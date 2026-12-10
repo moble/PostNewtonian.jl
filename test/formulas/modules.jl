@@ -547,3 +547,64 @@ end
     @test close(scaling(series(Mistakes.right_logarithm), 0.23), 10)
     @test scaling(series(Mistakes.twice_counted_logarithm), 0.23) === nothing
 end
+
+@testitem "A formula module imports `c`, `G`, `swapped`, and `aligned`" setup = [
+    ToyFormulas
+] begin
+    # The first statements of a formula module import the predicates of the conventions,
+    # `c` and `G` from the vocabulary, and `swapped` and `aligned` from the package, each
+    # of the last four only if it exists when the module is made and only if the body of
+    # the module neither defines nor imports it.  This item makes a module after the
+    # package has loaded, which has all of them as the package's own; a module that
+    # defines `c` and `G`, and one that imports another quantity as `c`, which keep their
+    # own; and it reads the vocabulary, made before `c` and `G` exist, and the formula
+    # module of `Quasicircular`, made before `swapped` and `aligned` exist.  Every
+    # comparison is of identity.  A failure means that a paper's formula would read a
+    # `c` that is not the one it names, or that a module could not be made.
+    using PostNewtonian: PostNewtonian, @formulas, PNVariables, QuasicircularVariables
+
+    @formulas module Plain
+    iscompatible(binary, approximation) = true
+    end
+
+    @formulas module OwnConstants
+    iscompatible(binary, approximation) = true
+    "A speed of light of the module's own."
+    @variable c::PNExpansionVariable{-1} = 1
+    @variable G = 1
+    end
+
+    @formulas module ImportedSpeed
+    import ..ToyFormulas.Vocabulary: c
+    iscompatible(binary, approximation) = true
+    end
+
+    shared = (:c, :G, :swapped, :aligned, :isharmonic, :isadm)
+    shared = (shared..., :isconservednormcovariant, :iscanonicalnewtonwigner)
+    for name ∈ shared
+        @test getglobal(Plain, name) === getglobal(PostNewtonian, name)
+    end
+
+    @test parentmodule(OwnConstants.c) === OwnConstants
+    @test parentmodule(OwnConstants.G) === OwnConstants
+    @test OwnConstants.swapped === PostNewtonian.swapped
+    @test ImportedSpeed.c === ToyFormulas.Vocabulary.c !== PostNewtonian.c
+    @test ImportedSpeed.G === PostNewtonian.G
+
+    @test parentmodule(PNVariables.c) === PNVariables
+    @test !isdefined(PNVariables, :swapped) && !isdefined(PNVariables, :aligned)
+    @test QuasicircularVariables.c === PostNewtonian.c
+    @test !isdefined(QuasicircularVariables, :swapped)
+    @test !isdefined(QuasicircularVariables, :aligned)
+
+    # Only the statements of the module's own body are read, so a `c` defined in a file
+    # that the module includes is refused, as stated in the docstring of `@formulas`.
+    file = joinpath(mktempdir(), "speed.jl")
+    write(file, "@variable c::PNExpansionVariable{-1} = 1\n")
+    page = Meta.parse(
+        "@formulas module Included\n" *
+        "iscompatible(binary, approximation) = true\n" *
+        "include($(repr(file)))\nend",
+    )
+    @test_throws "already declared as an import" Core.eval(@__MODULE__, page)
+end
