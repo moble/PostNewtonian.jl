@@ -26,6 +26,9 @@ abstract type Approximation end
 
 The coordinates in which the numbers of a binary are read: [`Harmonic`](@ref) or
 [`ADM`](@ref).  They are a convention of an [`Approximation`](@ref).
+
+Each is tested in a domain by its predicate, [`isharmonic`](@ref) or [`isadm`](@ref), and a
+new subtype needs a predicate as well.
 """
 abstract type Coordinates end
 
@@ -63,6 +66,9 @@ struct ADM <: Coordinates end
 The variables in which the spins of a binary are read, which are the spin supplementary
 condition together with the choice of spin vector: [`ConservedNormCovariant`](@ref) or
 [`CanonicalNewtonWigner`](@ref).  They are a convention of an [`Approximation`](@ref).
+
+Each is tested in a domain by its predicate, [`isconservednormcovariant`](@ref) or
+[`iscanonicalnewtonwigner`](@ref), and a new subtype needs a predicate as well.
 """
 abstract type SpinVariables end
 
@@ -248,17 +254,54 @@ order_name(::Function) = :default
 
 The [`Coordinates`](@ref) in which an approximation reads the numbers of a binary.
 
-A formula module whose formulas depend on the coordinates names them in its domain, as in
-`coordinates(approximation) isa Harmonic`.
+A formula module whose formulas depend on the coordinates names them in its domain through
+their predicate, as in [`isharmonic`](@ref)`(approximation)`.
 """
 coordinates(approximation::PNApproximation) = approximation.coordinates
+
+"""
+    isharmonic(approximation)
+
+Whether an approximation reads the numbers of a binary in [`Harmonic`](@ref) coordinates.
+"""
+isharmonic(approximation) = coordinates(approximation) isa Harmonic
+
+"""
+    isadm(approximation)
+
+Whether an approximation reads the numbers of a binary in [`ADM`](@ref) coordinates.
+"""
+isadm(approximation) = coordinates(approximation) isa ADM
 
 """
     spin_variables(approximation)
 
 The [`SpinVariables`](@ref) in which an approximation reads the spins of a binary.
+
+A formula module whose formulas depend on the spin variables names them in its domain
+through their predicate, as in [`isconservednormcovariant`](@ref)`(approximation)`.
 """
 spin_variables(approximation::PNApproximation) = approximation.spin_variables
+
+"""
+    isconservednormcovariant(approximation)
+
+Whether an approximation reads the spins of a binary as [`ConservedNormCovariant`](@ref)
+spins.
+"""
+function isconservednormcovariant(approximation)
+    return spin_variables(approximation) isa ConservedNormCovariant
+end
+
+"""
+    iscanonicalnewtonwigner(approximation)
+
+Whether an approximation reads the spins of a binary as [`CanonicalNewtonWigner`](@ref)
+spins.
+"""
+function iscanonicalnewtonwigner(approximation)
+    return spin_variables(approximation) isa CanonicalNewtonWigner
+end
 
 """
     incomplete(approximation)

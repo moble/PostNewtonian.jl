@@ -51,6 +51,7 @@ public Approximation,
     CanonicalNewtonWigner,
     KeepIncomplete,
     TruncateIncomplete
+public isharmonic, isadm, isconservednormcovariant, iscanonicalnewtonwigner
 public order, order_name, orders, coordinates, spin_variables, approximation
 public incomplete, replacements, atorder
 public Coordinates, SpinVariables, IncompleteOrders
