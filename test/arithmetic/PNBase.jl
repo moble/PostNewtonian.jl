@@ -63,6 +63,10 @@
     complex_too_large() = (3037000500 + im) * (3037000500 - im)
     factorial_too_large() = factorial(21)
     double_factorial(n) = doublefactorial(n)
+
+    # Coefficients that overflow a machine integer, where they meet `x`.
+    factorial_ratio(x) = factorial(25) / factorial(23) * x
+    beyond_floats(x) = factorial(171) * x
     end
 
     # The terms of `Formulas.polynomial` in Julia's own arithmetic.
@@ -272,30 +276,70 @@ end
     end
 end
 
-@testitem "A coefficient that overflows is an error" setup = [ExactFormulas] begin
+@testitem "A coefficient that overflows a machine integer stays exact" setup = [
+    ExactFormulas, Allocations
+] begin
     # Julia's integers wrap around without a word: `typemax(Int) + 1` is negative.  A
     # coefficient of a high-order formula can exceed 2^63 on the way to a small result, as a
     # factorial does, and it would then be wrong with no sign of it.  So the exact
-    # arithmetic checks every operation on integers and rationals.  Each formula here
-    # overflows in a different operation, and each must raise an error.  The double
-    # factorial is tested at the last argument that fits and at the first that does not.
+    # arithmetic checks every operation on integers and rationals, and where one overflows
+    # it keeps the operation as an `Exact` number, to be evaluated in the number type of
+    # the binary.  Each formula here overflows in a different operation.  Its result must
+    # be an `Exact` number, and its value in `BigFloat` must agree with the same operations
+    # in `BigInt`, which are exact, to within `ϵ = 32eps(BigFloat)`.  The largest error is
+    # that of `(1/3)^41`, where the rounding of one third, at most half a unit, is
+    # multiplied by 41 in the power.  A result that had wrapped around would be wrong by a
+    # factor of order one, or in its sign.  The double factorial is tested at the last
+    # argument that fits a machine integer and at the first that does not.
+    using .ExactFormulas: Formulas
+    using PostNewtonian: PNBase
+
+    ϵ = 32eps(BigFloat)
+    for (formula, value) ∈ (
+        Formulas.sum_too_large => big(9223372036854775807) + 1,
+        Formulas.difference_too_large => -big(9223372036854775807) - 2,
+        Formulas.product_too_large => big(3037000500)^2,
+        Formulas.negation_too_large => big(9223372036854775807) + 1,
+        Formulas.power_too_large => big(2)^64,
+        Formulas.denominator_too_large => 1 / big(3)^41,
+        Formulas.complex_too_large => big(3037000500)^2 + 1,
+        Formulas.factorial_too_large => factorial(big(21)),
+    )
+        @test formula() isa PNBase.Exact
+        @test PNBase.inexact(BigFloat, formula()) ≈ value rtol = ϵ
+    end
+    @test Formulas.double_factorial(33) === Int(prod(big(1):2:33))
+    @test Formulas.double_factorial(35) isa PNBase.Exact
+    @test PNBase.inexact(BigFloat, Formulas.double_factorial(35)) == prod(big(1):2:35)
+    @test_throws DomainError Formulas.double_factorial(-2)
+
+    # The overflow is found when the code is compiled, so the type of a formula that meets
+    # `x` is still known, and for a `Float64` the value of the coefficient is computed
+    # then, so nothing is allocated.  `25! / 23!` is 600.  Its value in `Float64` is
+    # rounded in the last three multiplications of `25!`, in the last of `23!`, and in the
+    # ratio, so it agrees with 600 to within `ϵ = 8eps()`.
+    ϵ = 8eps()
+    @test @inferred(Formulas.factorial_ratio(0.5)) ≈ 300 rtol = ϵ
+    @test allocations(Formulas.factorial_ratio, 0.5) == 0
+end
+
+@testitem "An exact number too large for its number type is an error" setup = [
+    ExactFormulas
+] begin
+    # An exact number may be larger than any `Float64`: `171!` is about 1.2e309, and the
+    # largest `Float64` is about 1.8e308.  Evaluated in `Float64`, it would be infinite,
+    # and a ratio of two such numbers would be not a number, or zero where only the
+    # denominator is infinite, which looks like a valid result.  So the value of an exact
+    # number in a type of floats must be finite, or an `OverflowError` is raised.  A
+    # `BigFloat` holds the same number.  Its value is a product of 171 factors, each of
+    # whose 170 multiplications rounds by at most half a unit, so it agrees with Julia's
+    # exact `factorial(big(171))` to within `ϵ = 86eps(BigFloat)`.
     using .ExactFormulas: Formulas
 
-    for formula ∈ (
-        Formulas.sum_too_large,
-        Formulas.difference_too_large,
-        Formulas.product_too_large,
-        Formulas.negation_too_large,
-        Formulas.power_too_large,
-        Formulas.denominator_too_large,
-        Formulas.complex_too_large,
-        Formulas.factorial_too_large,
-    )
-        @test_throws OverflowError formula()
-    end
-    @test Formulas.double_factorial(33) == prod(big(1):2:33)
-    @test_throws OverflowError Formulas.double_factorial(35)
-    @test_throws DomainError Formulas.double_factorial(-2)
+    @test_throws OverflowError Formulas.beyond_floats(0.5)
+    ϵ = 86eps(BigFloat)
+    x = big"0.5"
+    @test Formulas.beyond_floats(x) ≈ factorial(big(171)) * x rtol = ϵ
 end
 
 @testitem "A power that is a ratio is a root and then a whole power" setup = [
