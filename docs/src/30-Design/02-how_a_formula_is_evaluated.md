@@ -22,8 +22,9 @@ section](@ref formula-index).
 ## Example formula
 
 Equation (483) of [Blanchet2024](@citet) gives the energy flux
-``\mathcal{F}`` of the gravitational waves from a binary on a circular
-orbit, as a factor times a series.  Its first three terms are
+``\mathcal{F}`` of the gravitational waves from a binary on a
+quasicircular orbit, as a factor times a series.  Its first three
+terms are
 
 ```math
 \mathcal{F} = \frac{32c^5}{5G} ν^2 x^5 \biggl\{ 1
@@ -74,10 +75,12 @@ line becomes, and list where each piece is in the source.
 
 ## What the examples need
 
-The package does not yet have the shared definitions and the kinds of
-binary that a formula needs, so the examples on this page define small
-ones.  Their names begin with `Simple`, so that they are not mistaken
-for the package's own.  The examples are run whenever the
+The package has the shared definitions that a formula needs, in the
+module [`PNVariables`](@ref PostNewtonian.PNVariables), and one kind
+of binary, [`Quasicircular`](@ref).  Both are larger than an example
+needs, so the examples on this page define small ones, which can be
+read whole.  Their names begin with `Simple`, so that they are not
+mistaken for the package's own.  The examples are run whenever the
 documentation is built, and what they print is checked against what is
 shown here.
 
@@ -88,7 +91,7 @@ orbital speed `v` and the orbital phase `Φ`.  Those are two numbers of
 the type `T`, so `2` and `T` are the parameters of its supertype,
 `BinaryState{2,T}`.  The parameters are the two masses, which do not
 evolve in this example.  With the line after the two structs, a state
-of this type is declared to describe only circular orbits.  (The
+of this type is declared to describe only quasicircular orbits.  (The
 second and third lines of the example bring in names that the package
 does not export.)
 
@@ -180,25 +183,17 @@ Next, we will set out what is entailed in our [`Approximation`](@ref)
 — the PN orders at which series are truncated, the conventions in
 which the numbers of a binary are read, and any values that need to be
 given in place of formulas or "unknown" constants found in references.
-The constructor for everyday use is not written yet, and the one that
-exists requires every part, so the examples use a helper, `pn`, which
-takes the PN order and any replacements.
-
-```jldoctest formula
-julia> pn(order, replacements...) = PNApproximation(
-           (default=order,),            # the PN order at which series are truncated
-           Harmonic(),                  # the coordinates
-           ConservedNormCovariant(),    # the spin variables
-           KeepIncomplete(),            # the rule for an order that is only partly known
-           replacements,                # values that are given in place of formulas
-       );
-```
+The constructor for everyday use,
+[`PNApproximation`](@ref PNApproximation(::NamedTuple, ::Pair...)),
+takes the PN order and any replacements, and the package's default is
+used for each of the other parts.
 
 The orders of an approximation have names, so that some quantities can
 be truncated at an order of their own.  For example, the dynamics may
 be truncated at one order, and the waveform at another.  Our example
 needs only `default`, which is the name of the order for every
-quantity that does not have another order specified.
+quantity that does not have another order specified.  A single number,
+as in `PNApproximation(1)`, becomes the order named `default`.
 
 With these, the flux can be evaluated at any order, and so can its
 series.
@@ -208,10 +203,12 @@ julia> using .SimpleVocabulary: M₁, v, ν, x
 
 julia> using .SimpleBlanchet2024: ℱ
 
-julia> ℱ(binary, pn(0)), ℱ(binary, pn(1)), ℱ(binary, pn(3//2))
+julia> ℱ(binary, PNApproximation(0)),
+       ℱ(binary, PNApproximation(1)),
+       ℱ(binary, PNApproximation(3//2))
 (1.5271469093799572e-7, 1.1707745427535011e-7, 1.4042677172092576e-7)
 
-julia> expansion(ℱ, binary, pn(3//2))
+julia> expansion(ℱ, binary, PNApproximation(3//2))
 PNExpansion{3//2}((1.5271469093799572e-7)/c^0 + (-3.563723666264561e-8)/c^2 + (2.3349317445575628e-8)/c^3 + 𝒪(1/c^4))
 ```
 
@@ -233,9 +230,9 @@ a Julia object that stands for one physical quantity.  Like a Julia
 instance of a type of its own, so its type alone identifies it when
 code is compiled.  Inside a formula, the name of a quantity stands for
 its value.  Outside a formula, a quantity is called as a function of a
-binary and an approximation, as in `ℱ(binary, pn(1))`.  The
-approximation may be left out whenever the value does not depend on
-it, as in `ν(binary)`.
+binary and an approximation, as in `ℱ(binary, PNApproximation(1))`.
+The approximation may be left out whenever the value does not depend
+on it, as in `ν(binary)`.
 
 There are two kinds of quantity.  [`Quantity`](@ref) is the
 supertype of both, and it is a subtype of [`Function`](@extref Julia
@@ -284,7 +281,7 @@ julia> v(binary), M₁(binary)         # stored: `v` in the state, `M₁` in the
 julia> ν(binary)                     # `ν` is not stored, so its formula is evaluated
 0.24
 
-julia> ν(binary, pn(1, ν => 0.2))    # an approximation that replaces `ν`
+julia> ν(binary, PNApproximation(1, ν => 0.2))  # `ν` is replaced
 0.2
 ```
 
@@ -443,7 +440,8 @@ each variable becomes just an ordinary number.  Inside an
 and calls two quantities with it.
 
 ```jldoctest formula
-julia> context = PostNewtonian.Expanding(ℱ, binary, pn(1));
+julia> context =
+           PostNewtonian.Expanding(ℱ, binary, PNApproximation(1));
 
 julia> x(binary, context), ν(binary, context)
 ((0.0529)/c^2, 0.24)
@@ -511,11 +509,11 @@ power 3, which is the last power of a series at 1.5PN.
 
 All of the counting is settled when the code is compiled, because the
 orders and the powers are parameters of types.  The orders of an
-approximation are a parameter of its type, so `pn(1)` and `pn(3//2)`
-have different types.  The order passes from there into the type of
-the context, `Expanding{O}`, and from the context into the type of
-every term that a quantity returns.  The type of a series also records
-which powers the series has.
+approximation are a parameter of its type, so `PNApproximation(1)` and
+`PNApproximation(3//2)` have different types.  The order passes from
+there into the type of the context, `Expanding{O}`, and from the
+context into the type of every term that a quantity returns.  The type
+of a series also records which powers the series has.
 
 ```jldoctest counting
 julia> typeof(series)
@@ -540,9 +538,10 @@ the terms that are present.
 `reducer` to the series that the arithmetic has built.  There are two
 reducers.
 
-* `sum` is the reducer when a value is asked for, as in `ℱ(binary,
-  pn(1))`.  The expansion is then a number, the sum of the truncated
-  series, and the factor in front multiplies that number.
+* `sum` is the reducer when a value is asked for, as in
+  `ℱ(binary, PNApproximation(1))`.  The expansion is then a number,
+  the sum of the truncated series, and the factor in front multiplies
+  that number.
 * [`LinearSeries`](@ref) is the reducer when the series is asked for,
   with [`expansion`](@ref).  The expansion is then the series itself,
   in a wrapper, and the factor in front multiplies each of its
@@ -579,10 +578,11 @@ julia> @formulas module Nested
        @pn_expression outside = a * a
        end;
 
-julia> Nested.inside(binary, pn(1)), Nested.outside(binary, pn(1))
+julia> Nested.inside(binary, PNApproximation(1)),
+       Nested.outside(binary, PNApproximation(1))
 (1.1058, 1.10859841)
 
-julia> expansion(Nested.inside, binary, pn(1))
+julia> expansion(Nested.inside, binary, PNApproximation(1))
 PNExpansion{1//1}((1.0)/c^0 + (0.1058)/c^2 + 𝒪(1/c^3))
 ```
 
@@ -593,9 +593,9 @@ in ``x^2`` is dropped.  The same difference distinguishes two familiar
 ways of evolving an orbit: TaylorT1 divides the flux by the derivative
 of the binding energy as two numbers, and TaylorT4 expands that ratio
 as one series, as `(1 + v) / (1 - v)` was expanded above.  The
-package's own flux will also be made inside one expansion, which names
-the fluxes of several papers so that their series are added term by
-term.
+package's own flux, [`ℱ`](@ref PostNewtonian.ℱ), is also made inside
+one expansion, which names the fluxes of different papers so that
+their series are added term by term.
 
 In all, a name inside an expansion stands for one of three things.
 Which one is determined by the type of the quantity, in the internal
