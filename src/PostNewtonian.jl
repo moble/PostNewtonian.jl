@@ -122,6 +122,7 @@ include("binaries/examples.jl")
 include("references/BoheEtAl2012.jl")
 include("references/MarsatEtAl2013.jl")
 include("references/Blanchet2013.jl")
+include("references/Blanchet2024.jl")
 
 if false
     include("references/Kidder1995.jl")
@@ -145,7 +146,6 @@ if false
     include("references/BiniEtAl2020c.jl")
     include("references/MitmanEtAl2022.jl")
     include("references/BlanchetEtAl2023c.jl")
-    include("references/Blanchet2024.jl")
     include("references/PortoRiva2026.jl")
 end
 
