@@ -1,7 +1,36 @@
 # The bodies, and the parameters made of two of them.
-#
-# `BlackHole` is a body with no fields, and `NeutronStar` a body with `Λ`, `κ`, and `λ`.
-# `Bodies` is the parameters that hold two bodies, and `BBH`, `BHNS`, and `NSNS` are the
-# binaries of two black holes, of a black hole and a neutron star, and of two neutron stars.
-# Each parameter of a body, such as `Λ₁`, is given the formula that reads it from the body,
-# in a formula module of this file.
+
+"""
+    BlackHole()
+
+A black hole, as a body of a binary.  It does not have any fields, because a black hole is
+described by its mass and its spin, which the state stores.
+"""
+struct BlackHole end
+
+"""
+    Bodies(body₁, body₂)
+
+The parameters of a binary that store its two bodies, such as two [`BlackHole`](@ref)s.
+
+The types of the bodies are the parameters `B₁` and `B₂` of the type `Bodies{B₁,B₂}`.  A
+body stores whatever describes it and does not evolve, so a black hole does not store
+anything.
+"""
+struct Bodies{B₁,B₂} <: BinaryParameters
+    body₁::B₁
+    body₂::B₂
+end
+
+"""
+    BBH{S}
+    BBH(state)
+
+A binary of two black holes, whose state has the type `S`.  `BBH{S}` is
+`Binary{S,Bodies{BlackHole,BlackHole}}`.
+
+`BBH(state)` makes the binary of two black holes with that state, as in
+`BBH(Quasicircular(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ))`.
+"""
+const BBH{S} = Binary{S,Bodies{BlackHole,BlackHole}}
+BBH(state::BinaryState) = BBH{typeof(state)}(state, Bodies(BlackHole(), BlackHole()))

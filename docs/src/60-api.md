@@ -178,6 +178,13 @@ Modules = [PostNewtonian, PostNewtonian.QuasicircularVariables]
 Pages = ["binaries/Quasicircular.jl"]
 ```
 
+### The bodies
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/bodies.jl"]
+```
+
 ### The contract of a state type
 
 ```@autodocs

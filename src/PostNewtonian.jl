@@ -98,7 +98,11 @@ include("binaries/Quasicircular.jl")
 export Quasicircular
 
 include("binaries/Quasispherical.jl")
+
 include("binaries/bodies.jl")
+export BBH
+public BlackHole, Bodies
+
 include("binaries/validity.jl")
 include("binaries/check_state.jl")
 public required_variables, check_state
