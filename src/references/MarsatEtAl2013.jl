@@ -12,7 +12,8 @@
 #
 # Section III A defines the total mass ``m \equiv m_1 + m_2``, the symmetric mass ratio
 # ``ν \equiv m_1 m_2 / m^2``, and the mass difference ``δm \equiv m_1 - m_2``.
-import PostNewtonian: M as m, δm, ν
+import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, ν
+@variable δm = m₁ - m₂
 
 # Eq. (3.1) combines the spins as
 # ```math

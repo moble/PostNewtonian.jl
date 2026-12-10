@@ -137,6 +137,13 @@ Modules = [PostNewtonian.PNVariables]
 Pages = ["variables/physical_constants.jl"]
 ```
 
+### Masses
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/masses.jl"]
+```
+
 ## The kinds of binary
 
 ### The contract of a state type

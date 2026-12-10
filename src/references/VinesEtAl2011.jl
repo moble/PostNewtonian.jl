@@ -21,9 +21,11 @@
 # ```math
 # M = M_1 + M_2 , \quad χ_1 = M_1/M , \quad χ_2 = M_2/M , \quad μ = η M = χ_1 χ_2 M .
 # ```
-# The paper's ``χ_1`` and ``χ_2`` are the package's mass fractions `X₁` and `X₂`, not
-# spins, and its ``η`` is the package's `ν`.
-import PostNewtonian: M₂, M, X₁ as χ₁, X₂ as χ₂, μ, ν as η
+# The paper's ``χ_1`` and ``χ_2`` are mass fractions, not spins, and its ``η`` is the
+# package's `ν`.
+import PostNewtonian: M₁, M₂, M, μ, ν as η
+@variable χ₁ = M₁ / M
+@variable χ₂ = M₂ / M
 
 # Eq. (2.2a) gives the quadrupole of body 2 as ``Q_2^{ij} = λ G_2^{ij}``, where
 # ``G_2^{ij}`` is the tidal moment that body 2 feels.  Footnote 3 relates the tidal

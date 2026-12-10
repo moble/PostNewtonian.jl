@@ -16,8 +16,12 @@
 #
 # Section 7.3 defines the total mass ``m = m_1 + m_2``, the relative difference of the
 # masses ``Δ = (m_1 - m_2)/m``, the reduced mass ``μ = m_1 m_2/m``, the symmetric mass ratio
-# ``ν = μ/m`` of Eq. (215), and the ratios ``X_1 = m_1/m`` and ``X_2 = m_2/m``.
-import PostNewtonian: μ, ν, δ as Δ, X₁, X₂
+# ``ν = μ/m`` of Eq. (215), and the ratios ``X_1 = m_1/m`` and ``X_2 = m_2/m``.  The masses
+# keep the package's names `M₁`, `M₂`, and `M` here, because ``m`` also names the azimuthal
+# number of a mode.
+import PostNewtonian: M₁, M₂, M, μ, ν, δ as Δ
+@variable X₁ = M₁ / M
+@variable X₂ = M₂ / M
 
 # Below Eqs. (304), Section 9.1 defines the function
 # ``σ_\ell(ν) \equiv X_2^{\ell-1} + (-)^\ell X_1^{\ell-1}``, which Eqs. (330) use.
