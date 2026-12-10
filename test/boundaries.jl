@@ -185,25 +185,31 @@
         return names
     end
 
-    # `arguments` holds the arguments of the methods around `ex`.  A call of one of them,
-    # as in `apply(q, x) = q(x)`, calls whatever was passed, and names nothing of the
-    # package, even where a later part defines a `q`.
+    # `arguments` is the set of the arguments of the methods around `ex`, and of the type
+    # parameters of the methods, the structs, and the `where` clauses around it.  A call of
+    # an argument, as in `apply(q, x) = q(x)`, calls whatever was passed, and does not name
+    # anything of the package, even where a later part defines a `q`.  A type parameter, as
+    # the `R` of `f(r::R) where {R}`, is local in the same way.
     add_used_names!(names, ex, arguments) = nothing
     function add_used_names!(names, ex::Expr, arguments)
         if is_method(ex)
             arguments = add_arguments!(copy(arguments), ex.args[1])
+        elseif ex.head === :struct
+            arguments = add_parameters!(copy(arguments), ex.args[2])
+        elseif ex.head === :where
+            arguments = foldl(add_parameter!, ex.args[2:end]; init=copy(arguments))
         end
         if ex.head === :call && ex.args[1] isa Symbol
             ex.args[1] ∈ arguments || push!(names, ex.args[1])
             if ex.args[1] ∈ (:isa, :<:, :>:) && length(ex.args) == 3
-                add_type_names!(names, ex.args[3])
+                add_type_names!(names, ex.args[3], arguments)
             end
         elseif ex.head === :macrocall && ex.args[1] isa Symbol
             push!(names, ex.args[1])
         elseif ex.head === :(::)
-            add_type_names!(names, ex.args[end])
+            add_type_names!(names, ex.args[end], arguments)
         elseif ex.head ∈ (:curly, :<:, :>:, :where)
-            foreach(arg -> add_type_names!(names, arg), ex.args)
+            foreach(arg -> add_type_names!(names, arg, arguments), ex.args)
         elseif ex.head ∈ (:using, :import)
             foreach(path -> add_import_names!(names, path), ex.args)
         end
@@ -231,17 +237,38 @@
             foreach(arg -> add_arguments!(names, arg), ex.args[2:end])
         elseif ex.head ∈ (:tuple, :parameters)
             foreach(arg -> add_arguments!(names, arg), ex.args)
-        elseif ex.head ∈ (:kw, :..., :where) || Meta.isexpr(ex, :(::), 2)
+        elseif ex.head === :where
+            add_arguments!(names, ex.args[1])
+            foreach(parameter -> add_parameter!(names, parameter), ex.args[2:end])
+        elseif ex.head ∈ (:kw, :...) || Meta.isexpr(ex, :(::), 2)
             add_arguments!(names, ex.args[1])
         end
         return names
     end
 
-    add_type_names!(names, ex) = nothing
-    add_type_names!(names, ex::Symbol) = push!(names, ex)
-    function add_type_names!(names, ex::Expr)
+    # The type parameters that the head of a struct binds, as the `T` of
+    # `struct S{T<:Real} <: A`.
+    add_parameters!(names, ex) = names
+    function add_parameters!(names, ex::Expr)
+        ex.head === :<: && return add_parameters!(names, ex.args[1])
+        ex.head === :curly && foldl(add_parameter!, ex.args[2:end]; init=names)
+        return names
+    end
+
+    # One type parameter, alone or with a bound, as `T` or `T<:Real`.
+    add_parameter!(names, ex) = names
+    add_parameter!(names, ex::Symbol) = push!(names, ex)
+    function add_parameter!(names, ex::Expr)
+        ex.head ∈ (:<:, :>:) && add_parameter!(names, ex.args[1])
+        return names
+    end
+
+    # The names in a type, apart from the type parameters in `bound`.
+    add_type_names!(names, ex, bound) = nothing
+    add_type_names!(names, ex::Symbol, bound) = ex ∈ bound || push!(names, ex)
+    function add_type_names!(names, ex::Expr, bound)
         if ex.head ∈ (:curly, :<:, :>:, :where, :(::))
-            foreach(arg -> add_type_names!(names, arg), ex.args)
+            foreach(arg -> add_type_names!(names, arg, bound), ex.args)
         elseif ex.head === :. && ex.args[1] isa Symbol
             push!(names, ex.args[1])
         end
