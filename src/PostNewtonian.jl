@@ -116,8 +116,11 @@ public aligned, swapped, with, solved
 include("binaries/construction.jl")
 include("binaries/examples.jl")
 
-# One file for each source, in order of publication.  A page cannot load until the
-# vocabulary that it imports is written, so each one stays in this block until then.
+# One file for each source.  A page cannot load until the vocabulary that it imports is
+# written, so each one stays in the block below until then.  The pages are included in
+# order of publication, both above the block and inside it.
+include("references/BoheEtAl2012.jl")
+
 if false
     include("references/Kidder1995.jl")
     include("references/Alvi2001.jl")
@@ -128,7 +131,6 @@ if false
     include("references/VinesEtAl2011.jl")
     include("references/FayeEtAl2012a.jl")
     include("references/Fujita2012.jl")
-    include("references/BoheEtAl2012.jl")
     include("references/JaranowskiSchafer2013.jl")
     include("references/BiniDamour2013a.jl")
     include("references/MarsatEtAl2013.jl")
