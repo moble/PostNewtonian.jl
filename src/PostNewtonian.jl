@@ -1,5 +1,6 @@
 module PostNewtonian
 
+using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
 using Quaternionic: AbstractQuaternion
 using StaticArrays: StaticArrays, FieldVector, SArray, Size

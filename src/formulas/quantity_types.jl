@@ -205,9 +205,10 @@ end
 
 The formula of the quantity `q`, which [`@variable`](@ref) and [`@pn_expression`](@ref)
 write as a method of this function: the first form for a variable, and the second for a PN
-expression.  Nothing else evaluates a formula, and a quantity is never called through this
-function, because the value of a quantity is its formula only where the binary does not
-store it and the approximation does not replace it.
+expression.  A [`Derivative`](@ref) has a method of its own.  A formula is evaluated only
+through this function, and a quantity is never called through it, because the value of a
+quantity is its formula only where the binary does not store it and the approximation does
+not replace it.
 """
 function formula end
 
