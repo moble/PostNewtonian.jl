@@ -4,6 +4,9 @@ using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
 using Quaternionic: AbstractQuaternion
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
+# A test item may stand in the source, as one does beside each state; its macro does not
+# add any code to the package.
+using TestItems: @testitem
 
 # Numbers and series; nothing here refers to a binary.
 include("arithmetic/numbers.jl")

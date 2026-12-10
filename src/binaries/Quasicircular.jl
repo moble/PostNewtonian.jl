@@ -49,3 +49,15 @@ iscompatible(binary, approximation) = true
 @variable χ⃗₂(binary::Binary{<:Quasicircular}) = χ₂ˡ * ℓ̂
 
 end
+
+@testitem "Quasicircular supplies what its traits require" begin
+    # `check_state` checks the contract of a state type: its traits are constants when the
+    # code is compiled, every variable that its traits require evaluates without
+    # allocating and with a type that the compiler infers, its fields are quantities of
+    # the vocabulary, and it survives a change of number type.  An empty list means that
+    # `Quasicircular` keeps the contract, and otherwise each problem is described in a
+    # sentence of the list.
+    using PostNewtonian: check_state
+
+    @test isempty(check_state(Quasicircular))
+end
