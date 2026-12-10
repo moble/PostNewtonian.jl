@@ -95,6 +95,8 @@ public S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.
 include("binaries/Quasicircular.jl")
+export Quasicircular
+
 include("binaries/Quasispherical.jl")
 include("binaries/bodies.jl")
 include("binaries/validity.jl")
