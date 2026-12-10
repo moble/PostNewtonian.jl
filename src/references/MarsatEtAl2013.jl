@@ -53,8 +53,8 @@ import PostNewtonian: x
 # norm that [BoheEtAl2012](@citet) define (Section III A), so the domain names both.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The energy flux
 #

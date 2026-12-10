@@ -120,6 +120,7 @@ include("binaries/examples.jl")
 # written, so each one stays in the block below until then.  The pages are included in
 # order of publication, both above the block and inside it.
 include("references/BoheEtAl2012.jl")
+include("references/MarsatEtAl2013.jl")
 
 if false
     include("references/Kidder1995.jl")
@@ -133,7 +134,6 @@ if false
     include("references/Fujita2012.jl")
     include("references/JaranowskiSchafer2013.jl")
     include("references/BiniDamour2013a.jl")
-    include("references/MarsatEtAl2013.jl")
     include("references/Blanchet2013.jl")
     include("references/BiniDamour2013b.jl")
     include("references/FayeEtAl2014.jl")
