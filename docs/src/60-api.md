@@ -259,7 +259,10 @@ Pages = ["schemes/TaylorT/rates.jl"]
 
 ```@autodocs
 Modules = [PostNewtonian]
-Pages = ["schemes/TaylorT/TaylorT.jl"]
+Pages = [
+    "schemes/TaylorT/TaylorT.jl",
+    "schemes/TaylorT/termination.jl",
+]
 ```
 
 ## The evolution
