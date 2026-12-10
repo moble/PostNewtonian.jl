@@ -182,7 +182,7 @@ include("evolution/defaults.jl")
 include("evolution/problem.jl")
 include("evolution/termination.jl")
 include("evolution/Trajectory.jl")
-public times, states, terminated_by
+public Trajectory, Solved, Sampled, times, states, terminated_by
 
 include("evolution/orbital_evolution.jl")
 export orbital_evolution

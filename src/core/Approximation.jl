@@ -21,6 +21,9 @@ A new subtype should implement methods for [`orders`](@ref), [`coordinates`](@re
 """
 abstract type Approximation end
 
+# An approximation is one value in broadcasting, as in `q.(trajectory, approximation)`.
+Base.broadcastable(approximation::Approximation) = Ref(approximation)
+
 """
     Coordinates
 
