@@ -12,6 +12,7 @@ using PostNewtonian
 using Documenter
 using DocumenterCitations
 using DocumenterInterLinks
+using Literate
 using Revise
 
 # When run via `docs/serve.jl`, this ensures that any changes in the docstrings are picked
@@ -19,6 +20,7 @@ using Revise
 Revise.revise()
 
 include("local_notes.jl")
+include("make_literate.jl")
 
 DocMeta.setdocmeta!(
     PostNewtonian, :DocTestSetup, :(using PostNewtonian); recursive=true, warn=false

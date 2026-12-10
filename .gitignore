@@ -44,3 +44,8 @@ notes
 .githooks
 memory
 apps/ZeroEccParamsFromPNApp
+
+# The pages that docs/make_literate.jl generates from the Literate sources in
+# docs/literate_input.  The overview is the only page of the physics tests written by hand.
+docs/src/50-Physics_tests/*
+!docs/src/50-Physics_tests/01-overview.md
