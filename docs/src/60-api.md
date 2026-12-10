@@ -227,6 +227,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/binding_energy.jl"]
 ```
 
+### The energy flux
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/flux.jl"]
+```
+
 ## Schemes
 
 ```@autodocs
