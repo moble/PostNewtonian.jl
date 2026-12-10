@@ -288,8 +288,8 @@ Modules = [PostNewtonian]
 Pages = [
     "waveforms/mode_weights.jl",
     "waveforms/sampling.jl",
+    "waveforms/Waveform.jl",
     "waveforms/coorbital.jl",
     "waveforms/inertial.jl",
-    "waveforms/Waveform.jl",
 ]
 ```

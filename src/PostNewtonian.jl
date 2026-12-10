@@ -197,14 +197,15 @@ public mode_weights!, h!, Ψ_M!, spin_weight
 include("waveforms/sampling.jl")
 public uniform_in_phase
 
+# The container comes before the functions that return it.
+include("waveforms/Waveform.jl")
+public Waveform, trajectory
+
 include("waveforms/coorbital.jl")
 export coorbital_waveform
 
 include("waveforms/inertial.jl")
 export inertial_waveform
-
-include("waveforms/Waveform.jl")
-public trajectory
 
 # The compatibility layer for code written against GWFrames.
 include("GWFrames.jl")
