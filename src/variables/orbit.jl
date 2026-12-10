@@ -1,7 +1,139 @@
 # The orbital variables and the frame of the binary.
-#
-# The orbital variables are `v`, `x`, `Φ`, and `Ω`, and `x = v²`.  `v` and `Φ` are tied to
-# the (2,2) mode, because the results at 4PN are expressed in its frequency: `Ω = c³ v³ /
-# (G M)` is half the frequency of that mode, and `Φ` is the phase in which the modes are
-# expanded.  The frame is the rotor `R` and the unit vectors `n̂`, `λ̂`, and `ℓ̂`.  `γₚₙ` and
-# `r` are declared here with no formula.
+
+import Quaternionic: QuatVec, 𝐢, 𝐣, 𝐤
+
+"""
+    v(binary)
+
+The frequency parameter: `Ω = c³ v³ / (G M)` is half the frequency of the (2,2) mode.
+
+It does not have a formula; a state stores it.  `v` is the [`PNExpansionVariable`](@ref)
+of the power 1 of `1/c`, so inside [`@pn_expansion`](@ref) it is counted as `v/c`.  It is
+defined from the (2,2) mode, and not from the orbital frequency, because the results at 4PN
+are expressed in the frequency of that mode [Trestini2025](@cite); the orbital frequency
+differs from `Ω` at 4PN.  The name is its own ASCII spelling.
+"""
+@variable v::PNExpansionVariable{1}
+
+"""
+    x(binary)
+
+The square of the frequency parameter, `x = v²`, which many papers use in place of `v`.
+
+`x` is the [`PNExpansionVariable`](@ref) of the power 2 of `1/c`, so inside
+[`@pn_expansion`](@ref) it is counted as `x/c²`.  Papers define it from the orbital
+frequency ``ω``, as ``x = (G M ω / c^3)^{2/3}``, and here it is defined from `Ω`, which
+differs from ``ω`` at 4PN; see [`v`](@ref).  The name is its own ASCII spelling.
+"""
+@variable x::PNExpansionVariable{2} = v^2
+
+"""
+    Φ(binary)
+    Phi(binary)
+
+The phase in which the modes are expanded.
+
+It does not have a formula; a state stores it.  `Φ` is the variable ``ψ`` of the papers on
+the modes: the (2,2) mode is a complex amplitude times ``e^{-2iψ}``, and from 2.5PN the
+amplitude has a small phase of its own.  `Φ` and the orbital phase differ at 4PN, as `Ω`
+and the orbital frequency do; see [`v`](@ref).  A reference module that writes ``ψ``
+imports `Φ` under that name.
+"""
+@variable Φ, Phi
+
+"""
+    Ω(binary)
+    Omega(binary)
+
+Half the frequency of the (2,2) mode, `Ω = c³ v³ / (G M)`.
+
+The orbital frequency differs from `Ω` at 4PN, because `v` is defined from the (2,2) mode;
+see [`v`](@ref).
+"""
+@variable Ω, Omega = c^3 * v^3 / (G * M)
+
+"""
+    R(binary)
+
+The orientation of the frame of the binary, as a `Rotor` of Quaternionic, which takes the
+unit vectors x̂, ŷ, and ẑ to [`n̂`](@ref), [`λ̂`](@ref), and [`ℓ̂`](@ref).
+
+It does not have a formula here.  A formula for it is given in the file of each state, from
+what the state stores.  The name is its own ASCII spelling.
+"""
+@variable R
+
+"""
+    n̂(binary)
+    n_hat(binary)
+
+The first vector of the frame of the binary, `n̂ = R x̂ R̄`, as a `QuatVec` of Quaternionic.
+
+In the papers, `n` points from body 2 to body 1.  The angle of `n̂` in the orbital plane is
+the phase [`Φ`](@ref), so `n̂` and that direction differ at 4PN, as `Φ` and the orbital phase
+do.
+"""
+@variable n̂, n_hat = QuatVec(R * 𝐢 * conj(R))
+
+"""
+    λ̂(binary)
+    lambda_hat(binary)
+
+The second vector of the frame of the binary, `λ̂ = R ŷ R̄ = ℓ̂ × n̂`, as a `QuatVec` of
+Quaternionic.  With [`n̂`](@ref) and [`ℓ̂`](@ref), it makes a right-handed triad.
+"""
+@variable λ̂, lambda_hat = QuatVec(R * 𝐣 * conj(R))
+
+"""
+    ℓ̂(binary)
+    ell_hat(binary)
+
+The third vector of the frame of the binary, `ℓ̂ = R ẑ R̄`, as a `QuatVec` of Quaternionic.
+It is normal to the orbital plane, along the orbital angular velocity.
+"""
+@variable ℓ̂, ell_hat = QuatVec(R * 𝐤 * conj(R))
+
+"""
+    γₚₙ(binary, approximation)
+    inverse_separation(binary, approximation)
+
+The PN parameter ``γ_\\mathrm{PN} = G M / (r c^2)``, which papers write as ``γ``.
+
+Its value on a circular orbit comes from a series in `x`, and that formula is not written
+yet, so a call raises [`MissingVariable`](@ref PostNewtonian.MissingVariable) unless the
+binary stores `γₚₙ` or the approximation replaces it.  It is declared here so that a
+reference module can name it.  It stands for a quantity with the power 2 of `1/c` in it, so
+inside [`@pn_expansion`](@ref) it is counted as `γₚₙ/c²`, as declared with
+[`c⁻¹exponent`](@ref).
+"""
+@pn_expression γₚₙ, inverse_separation
+c⁻¹exponent(::typeof(γₚₙ)) = 2
+
+"""
+    r(binary, approximation)
+    separation(binary, approximation)
+
+The separation of the bodies, in the coordinates of the approximation, with
+``r = G M / (γ_\\mathrm{PN} c^2)``.
+
+Its value on a circular orbit comes from the series of [`γₚₙ`](@ref), and that formula is
+not written yet, so a call raises [`MissingVariable`](@ref PostNewtonian.MissingVariable)
+unless the binary stores `r` or the approximation replaces it.  It is declared here so that
+a reference module can name it.  It stands for a quantity with the power −2 of `1/c` in it,
+so inside [`@pn_expansion`](@ref) it is counted as `r c²`, as declared with
+[`c⁻¹exponent`](@ref).
+"""
+@pn_expression r, separation
+c⁻¹exponent(::typeof(r)) = -2
+
+"""
+    r₀′(binary, approximation)
+    r0prime(binary, approximation)
+
+The gauge constant of harmonic coordinates, which appears in the logarithms at 3PN, as in
+``\\ln(r / r'_0)``.
+
+It drops out of every observable.  It does not have a formula, and the package does not yet
+have a default for it, so a formula that names it needs the approximation to replace it.
+"""
+@variable r₀′, r0prime
