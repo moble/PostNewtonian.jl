@@ -11,14 +11,16 @@ exact: `35 / 12` is a rational, and `4π`, `ln(2)`, and `√(15 / 14)` are
 [`PNBase.Exact`](@ref) numbers.  The operations of this module keep such a number exact
 until it is combined with an inexact one, such as a number from a `Binary`'s state, and then
 evaluate it in the number type of that one.  The arithmetic of integers and rationals is
-checked for overflow, so a coefficient that is too large raises an error.  Two inexact
-numbers are combined by Julia's own operations.
+checked for overflow, and a result too large for a machine integer, such as `25!`, is kept
+as an `Exact` number too, so the size of an exact number has no limit.  A value too large
+for the number type in which it is evaluated raises an error.  Two inexact numbers are
+combined by Julia's own operations.
 """
 baremodule PNBase
 
-using Base: Base, @inline, AbstractArray, AbstractIrrational, Complex, Integer, Rational
-using Base: Val, denominator, imag, numerator, real
-using Base: !, !=, <, ==, >, factorial, iseven, isodd, max, min, ÷, ≤, ≥
+using Base: Base, @inline, AbstractArray, AbstractFloat, AbstractIrrational, Complex
+using Base: Integer, Rational, Val, denominator, imag, numerator, real
+using Base: !, !=, <, ==, >, iseven, isodd, max, min, ÷, ≤, ≥
 using LinearAlgebra: ×, ⋅
 using ..PostNewtonian: numbertype
 
@@ -29,10 +31,13 @@ export !, !=, <, ==, >, factorial, iseven, isodd, max, min, ÷, ≤, ≥
     Exact(operation, arguments)
 
 An exact number that has no exact machine representation, such as `4π`, `ln(2)`, or
-`√(15 / 14)`: the result of `operation` on the exact numbers `arguments`.
+`√(15 / 14)`, or that is too large for a machine integer, such as `25!`: the result of
+`operation` on the exact numbers `arguments`.
 
 It is a recipe.  [`PNBase.inexact`](@ref) carries it out in a number type, by evaluating
-each of the arguments in that type and applying the operation.
+each of the arguments in that type and applying the operation.  Where the value in a type
+of floats is infinite or not a number, the type cannot hold it, and an `OverflowError` is
+raised.
 """
 struct Exact{F,A<:Tuple}
     operation::F
@@ -90,10 +95,24 @@ end
 Base.@assume_effects :foldable folded(::Type{T}, x) where {T} = evaluated(T, x)
 @inline evaluated(::Type{T}, x::AbstractIrrational) where {T} = Base.convert(T, x)
 @inline function evaluated(::Type{T}, x::Exact{F,<:Tuple{Any}}) where {T,F}
-    return x.operation(inexact(T, x.arguments[1]))
+    return finite(x.operation(inexact(T, x.arguments[1])), x)
 end
 @inline function evaluated(::Type{T}, x::Exact{F,<:Tuple{Any,Any}}) where {T,F}
-    return x.operation(inexact(T, x.arguments[1]), inexact(T, x.arguments[2]))
+    return finite(x.operation(inexact(T, x.arguments[1]), inexact(T, x.arguments[2])), x)
+end
+
+# The value of the recipe `x`.  A float that is infinite or not a number cannot hold that
+# value, so it raises an error.  Other number types, such as dual numbers, are not checked.
+@inline finite(value, x) = value
+@inline function finite(value::Union{AbstractFloat,Complex{<:AbstractFloat}}, x)
+    Base.isfinite(value) && return value
+    message =
+        "\nAn exact number of a formula is too large for the number\n" *
+        "type of the binary.  A type with a wider range, such as\n" *
+        "`BigFloat`, can hold it.\n" *
+        "Got `$x`.\n" *
+        "See the docstring of `PNBase.Exact`."
+    return Base.throw(Base.OverflowError(message))
 end
 
 # An exact number as it meets an inexact one.  Julia combines an integer with any number
@@ -121,8 +140,32 @@ end
     return Exact(operation, (a, b))
 end
 @inline function combined(operation::F, ::Closed, ::Closed, a, b) where {F}
-    return closed(operation, checkable(a), checkable(b))
+    return exactly(Exact(operation, (a, b)))
 end
+
+"""
+    exactly(x::Exact)
+
+The value of the recipe `x`, whose arguments are closed numbers, as a closed number, or `x`
+itself where that value overflows a machine integer.
+
+Julia's checked arithmetic computes the value, and an `OverflowError` leaves the recipe as
+it is, to be evaluated in the number type of the binary like any open number.  The
+arguments are constants of a formula, so the compiler is told that it may compute the value
+once, when the code is compiled, and the type of the result is then known.  An array is
+not such a constant, so arithmetic with an array raises the error instead.
+"""
+Base.@assume_effects :foldable function exactly(
+    x::Exact{F,<:Tuple{Vararg{ClosedNumber}}}
+) where {F}
+    try
+        return closed(x.operation, x.arguments...)
+    catch error
+        error isa Base.OverflowError || Base.rethrow()
+        return x
+    end
+end
+@inline exactly(x::Exact) = closed(x.operation, x.arguments...)
 
 # Rational arithmetic is checked for overflow, and that of complex integers and of arrays of
 # integers is not, so each of those is made rational first.
@@ -130,16 +173,18 @@ end
 @inline checkable(x::Complex{<:Integer}) = Base.://(x, 1)
 @inline checkable(x::AbstractArray{<:Union{Integer,Complex{<:Integer}}}) = Base.://(x, 1)
 
-@inline closed(operation::F, a, b) where {F} = operation(a, b)
-@inline closed(::typeof(Base.:/), a, b) = Base.://(a, b)
+@inline closed(operation::F, a, b) where {F} = operation(checkable(a), checkable(b))
+@inline closed(::typeof(Base.:/), a, b) = Base.://(checkable(a), checkable(b))
 @inline closed(::typeof(Base.:+), a::Integer, b::Integer) = Base.checked_add(a, b)
 @inline closed(::typeof(Base.:-), a::Integer, b::Integer) = Base.checked_sub(a, b)
 @inline closed(::typeof(Base.:*), a::Integer, b::Integer) = Base.checked_mul(a, b)
+@inline closed(::typeof(Base.:-), a) = Base.:-(checkable(a))
+@inline closed(::typeof(Base.:-), a::Integer) = Base.checked_neg(a)
+@inline closed(power::Base.Fix2{typeof(Base.:^)}, a) = Base.:^(Base.://(a, 1), power.x)
 
 @inline negated(::Inexact, a) = Base.:-(a)
 @inline negated(::Open, a) = Exact(Base.:-, (a,))
-@inline negated(::Closed, a) = Base.:-(checkable(a))
-@inline negated(::Closed, a::Integer) = Base.checked_neg(a)
+@inline negated(::Closed, a) = exactly(Exact(Base.:-, (a,)))
 
 @inline √(a) = applied(Base.sqrt, kind(a), a)
 @inline ∛(a) = applied(Base.cbrt, kind(a), a)
@@ -165,7 +210,9 @@ end
 # not an argument, which would be evaluated in the number type.
 @inline raised(::ExactKind, ::Closed, a, b::Integer) = Exact(Base.Fix2(Base.:^, b), (a,))
 @inline raised(::ExactKind, ::Closed, a, b::Rational) = Exact(Base.Fix2(root, b), (a,))
-@inline raised(::Closed, ::Closed, a, b::Integer) = Base.:^(Base.://(a, 1), b)
+@inline function raised(::Closed, ::Closed, a, b::Integer)
+    return exactly(Exact(Base.Fix2(Base.:^, b), (a,)))
+end
 
 # A literal exponent, as in `x^2`, stays in a type, so the power of a term is known when
 # the code is compiled.
@@ -192,12 +239,27 @@ end
 @inline whole(a, n) = n == 1 ? a : Base.:^(a, n)
 
 """
+    factorial(n)
+
+The factorial ``n! = n (n - 1) ⋯ 1`` of an integer, with ``0! = 1``.  It is exact, and where
+it overflows a machine integer it is kept as a recipe, evaluated in the number type of the
+binary.
+"""
+@inline factorial(n::Integer) = exactly(Exact(factorial, (n,)))
+@inline closed(::typeof(factorial), n::Integer) = Base.factorial(n)
+
+"""
     doublefactorial(n)
 
 The double factorial ``n!! = n (n - 2) (n - 4) ⋯`` of an integer, which ends at 1 or 2, with
-``0!! = (-1)!! = 1``.  It is exact, and it raises an error where it overflows.
+``0!! = (-1)!! = 1``.  It is exact, and where it overflows a machine integer it is kept as a
+recipe, evaluated in the number type of the binary.
 """
-Base.@assume_effects :terminates_locally function doublefactorial(n::Integer)
+@inline doublefactorial(n::Integer) = exactly(Exact(doublefactorial, (n,)))
+
+Base.@assume_effects :terminates_locally function closed(
+    ::typeof(doublefactorial), n::Integer
+)
     n ≥ -1 || Base.throw(
         Base.DomainError(
             n,
@@ -210,6 +272,25 @@ Base.@assume_effects :terminates_locally function doublefactorial(n::Integer)
     while n > 1
         result = Base.checked_mul(result, n)
         n = Base.checked_sub(n, 2)
+    end
+    return result
+end
+
+# The value of a recipe of a factorial, as the product of its factors in the number type of
+# its argument.
+function factorial(x)
+    result = Base.one(x)
+    while x > 1
+        result = Base.:*(result, x)
+        x = Base.:-(x, 1)
+    end
+    return result
+end
+function doublefactorial(x)
+    result = Base.one(x)
+    while x > 1
+        result = Base.:*(result, x)
+        x = Base.:-(x, 2)
     end
     return result
 end
