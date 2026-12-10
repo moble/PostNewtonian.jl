@@ -1,0 +1,155 @@
+@testitem "The frequency is `v³/M`, and `x` is `v²`" setup = [VocabularySamples] begin
+    # In the units of the package `c = G = 1`, so `x = v²` and the frequency
+    # `Ω = c³ v³ / (G M)` is `v³ / M`, half the frequency of the (2,2) mode.  This item
+    # checks both in four number types to within `ϵ = 8eps(T)`, since each side is a few
+    # roundings from the exact value, and checks their scaling exactly: doubling the
+    # masses halves `Ω`, which is exact in binary floating point.  With dual numbers in
+    # `v`, the derivative along `v` itself is twice `x` and three times `Ω`, to within
+    # `ϵ`, which is Euler's theorem for their degrees in `v`.  A failure means that a
+    # factor of `c`, `G`, or the total mass is missing, or that the power of `v` is wrong.
+    using PostNewtonian: c, G, M, v, x, Ω
+    using ForwardDiff: Dual, value, partials
+
+    for T ∈ number_types, speed ∈ (1//10, 1//4, 2//5)
+        binary = sample(T; v=speed)
+        ϵ = 8eps(T)
+        @test (@inferred c(binary)) isa T && c(binary) == 1
+        @test (@inferred G(binary)) isa T && G(binary) == 1
+        @test (@inferred x(binary)) ≈ v(binary)^2 rtol = ϵ
+        @test (@inferred Ω(binary)) ≈ v(binary)^3 / M(binary) rtol = ϵ
+        @test Ω(sample(T; M₁=12//10, M₂=8//10, v=speed)) == Ω(binary) / 2
+    end
+
+    ϵ = 8eps()
+    for speed ∈ (0.1, 0.25, 0.4)
+        numbers = (Dual.((0.6, 0.4, 0.3, -0.2), 0.0)..., Dual(speed, speed), Dual(1.0, 0.0))
+        binary = Binary(Quasicircular(numbers...))
+        @test partials(x(binary))[1] ≈ 2value(x(binary)) rtol = ϵ
+        @test partials(Ω(binary))[1] ≈ 3value(Ω(binary)) rtol = ϵ
+    end
+end
+
+@testitem "Each variable of the orbit counts its power of 1/c" begin
+    # Inside an expansion, the PN order of a term is the sum of the powers of `1/c` that
+    # its quantities stand for, as declared for each with `c⁻¹exponent`.  `c` itself has
+    # the power −1, `v` stands for `v/c`, `x` for `x/c²`, the PN parameter `γₚₙ` for
+    # `G M / (r c²)`, and the separation `r` for `r c²`.  The answers are exact integers.
+    # A wrong power would put every term that contains the quantity at the wrong PN order,
+    # silently.
+    using PostNewtonian: c, v, x, γₚₙ, r, c⁻¹exponent
+
+    @test c⁻¹exponent(c) === -1
+    @test c⁻¹exponent(v) === 1
+    @test c⁻¹exponent(x) === 2
+    @test c⁻¹exponent(γₚₙ) === 2
+    @test c⁻¹exponent(r) === -2
+end
+
+@testitem "`γₚₙ`, `r`, and `r₀′` are errors unless they are replaced" setup = [
+    VocabularySamples
+] begin
+    # The PN parameter `γₚₙ` and the separation `r` come from a series that is not
+    # written yet, and the gauge constant `r₀′` does not have a formula or a default.  A
+    # quantity that is not written has to raise an error, never return a made-up value,
+    # and the approximation can give it a value in its place.  This item calls each one
+    # without a replacement and reads the error, and then with one.  The replaced values
+    # are compared exactly.
+    using PostNewtonian: γₚₙ, r, r₀′, MissingVariable
+
+    binary = sample()
+    approximation = PNApproximation()
+    @test_throws MissingVariable γₚₙ(binary, approximation)
+    @test_throws MissingVariable r(binary, approximation)
+    @test_throws MissingVariable r₀′(binary, approximation)
+
+    @test γₚₙ(binary, PNApproximation((;), γₚₙ => 1//10)) === 0.1
+    @test r(binary, PNApproximation((;), r => 10)) === 10.0
+    @test r₀′(binary, PNApproximation((;), r₀′ => 2)) === 2.0
+end
+
+@testitem "The frame is orthonormal, right-handed, and turns with `Φ`" setup = [
+    VocabularySamples
+] begin
+    # The frame of the binary is `n̂`, `λ̂`, and `ℓ̂`, the images of x̂, ŷ, and ẑ under the
+    # rotor `R`.  For a `Quasicircular` binary `R` turns the frame about ẑ by the phase
+    # `Φ`, so `n̂ = (cos Φ, sin Φ, 0)`, `λ̂ = (-sin Φ, cos Φ, 0)`, and `ℓ̂ = ẑ`.  This item
+    # checks those components, the products that make the frame orthonormal and
+    # right-handed, for phases in each quadrant in four number types.  Each component is
+    # within three roundings of its exact value, so the tolerance is the absolute
+    # `ϵ = 8eps(T)` of a unit vector.  With a dual number in `Φ`, the derivatives are
+    # `∂n̂/∂Φ = λ̂`, `∂λ̂/∂Φ = -n̂`, and `∂ℓ̂/∂Φ = 0`: the frame turns counterclockwise about
+    # `ℓ̂` as `Φ` grows, and `Ω > 0`, so `ℓ̂` is along the orbital angular velocity.  A
+    # failure means that the frame turns the wrong way, or that `n̂` is not at the angle
+    # `Φ`.
+    using PostNewtonian: Φ, Ω, n̂, λ̂, ℓ̂, numbertype
+    using LinearAlgebra: ⋅, ×
+    using ForwardDiff: Dual, value, partials
+
+    components(a) = (a.x, a.y, a.z)
+    for T ∈ number_types, phase ∈ (0, 1, 2, 4, 6, -3)
+        binary = sample(T; Φ=phase)
+        n, λ, ℓ = n̂(binary), λ̂(binary), ℓ̂(binary)
+        s, c = sincos(Φ(binary))
+        ϵ = 8eps(T)
+        for (a, expected) ∈ ((n, (c, s, 0)), (λ, (-s, c, 0)), (ℓ, (0, 0, 1)))
+            @test all(isapprox.(components(a), expected; atol=ϵ))
+            @test numbertype(a) === T
+        end
+        @test n ⋅ n ≈ 1 rtol = ϵ
+        @test λ ⋅ λ ≈ 1 rtol = ϵ
+        @test ℓ ⋅ ℓ ≈ 1 rtol = ϵ
+        @test abs(n ⋅ λ) ≤ ϵ && abs(λ ⋅ ℓ) ≤ ϵ && abs(ℓ ⋅ n) ≤ ϵ
+        @test all(isapprox.(components(n × λ), components(ℓ); atol=ϵ))
+        @test all(isapprox.(components(λ × ℓ), components(n); atol=ϵ))
+        @test all(isapprox.(components(ℓ × n), components(λ); atol=ϵ))
+        @inferred n̂(binary)
+    end
+
+    ϵ = 8eps()
+    for phase ∈ (0.0, 1.0, 2.0, 4.0, 6.0, -3.0)
+        numbers = (Dual.((0.6, 0.4, 0.3, -0.2, 0.25), 0.0)..., Dual(phase, 1.0))
+        binary = Binary(Quasicircular(numbers...))
+        n, λ, ℓ = components.((n̂(binary), λ̂(binary), ℓ̂(binary)))
+        derivative(a) = map(component -> partials(component)[1], a)
+        @test all(isapprox.(derivative(n), value.(λ); atol=ϵ))
+        @test all(isapprox.(derivative(λ), .-value.(n); atol=ϵ))
+        @test all(isapprox.(derivative(ℓ), 0; atol=ϵ))
+        @test value(Ω(binary)) > 0
+    end
+end
+
+@testitem "Each variable of the orbit has a public ASCII name" begin
+    # A caller who cannot type `Φ` writes `Phi`.  Both spellings of every name of the
+    # vocabulary are public, and neither is exported.  This item checks each pair of names
+    # of the orbital variables: that both are the same quantity, that each spelling is
+    # found from the other, and that both are public but not exported.  `c`, `G`, `v`,
+    # `x`, and `R` are their own ASCII spellings.  A failure means that a keyword or an
+    # import would reach the wrong quantity, or that a name is missing from the public
+    # names or is exported.
+    using PostNewtonian: PostNewtonian, ascii_name, unicode_name
+
+    pairs = (
+        :Φ => :Phi,
+        :Ω => :Omega,
+        :n̂ => :n_hat,
+        :λ̂ => :lambda_hat,
+        :ℓ̂ => :ell_hat,
+        :γₚₙ => :inverse_separation,
+        :r => :separation,
+        :r₀′ => :r0prime,
+    )
+    for (unicode, ascii) ∈ pairs
+        @test getglobal(PostNewtonian, ascii) === getglobal(PostNewtonian, unicode)
+        @test ascii_name(unicode) === ascii
+        @test unicode_name(ascii) === unicode
+        for name ∈ (unicode, ascii)
+            @test Base.ispublic(PostNewtonian, name)
+            @test !Base.isexported(PostNewtonian, name)
+        end
+    end
+    for name ∈ (:c, :G, :v, :x, :R)
+        @test ascii_name(name) === name
+        @test Base.ispublic(PostNewtonian, name)
+        @test !Base.isexported(PostNewtonian, name)
+    end
+end
