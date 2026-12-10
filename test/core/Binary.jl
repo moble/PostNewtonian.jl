@@ -70,3 +70,64 @@ end
         @test numbertype(typeof(binary)) === T
     end
 end
+
+@testitem "A state keeps its type when its number type changes" setup = [ToyStates] begin
+    # A state is evaluated in other number types: in `BigFloat` after `map(big, state)`,
+    # and in the dual numbers of a derivative.  StaticArrays alone would turn a parametric
+    # state into a plain `SVector`, without the names of its fields, so the package has a
+    # method of `similar_type` for every `BinaryState` that keeps the state type and puts
+    # the new number type in as its last parameter.  Where that rule does not apply, the
+    # answer is StaticArrays' own, which this item compares with the answer for a
+    # `FieldVector` of the same fields that is not a state: for a state type with a free
+    # parameter, a state type without parameters, one whose last parameter is not its
+    # number type, and an array of another size.  The answers are types, so every
+    # comparison is exact.  A failure of the first part means that a state would lose the
+    # names of its fields inside a derivative, and of the second that `check_state` could
+    # not report such a state type.
+    using PostNewtonian: NoSpins, Circular, BinaryState
+    using StaticArrays: FieldVector, Size, similar_type
+    using ForwardDiff: Dual
+
+    struct Fixed <: BinaryState{2,Float64}
+        v::Float64
+        Φ::Float64
+    end
+    struct Labeled{T,L} <: BinaryState{2,T}
+        v::T
+        Φ::T
+    end
+    struct Plain{T} <: FieldVector{2,T}
+        v::T
+        Φ::T
+    end
+    struct PlainFixed <: FieldVector{2,Float64}
+        v::Float64
+        Φ::Float64
+    end
+    struct PlainLabeled{T,L} <: FieldVector{2,T}
+        v::T
+        Φ::T
+    end
+
+    Undeclared, Toy = ToyStates.Undeclared, ToyStates.Toy{NoSpins,Circular}
+    D = Dual{Nothing,Float64,1}
+    for T ∈ (Float32, BigFloat, D)
+        @test similar_type(Undeclared{Float64}, T) === Undeclared{T}
+        @test similar_type(Toy{Float64}, T) === Toy{T}
+    end
+    state = Undeclared(0.25, 1.5)
+    @test map(big, state) isa Undeclared{BigFloat}
+    @test big(2) * state isa Undeclared{BigFloat}
+    @test map(x -> Dual(x, 1.0), state) isa Undeclared{D}
+
+    for T ∈ (Float32, Float64)
+        @test similar_type(Undeclared, T) === similar_type(Plain, T)
+    end
+    @test similar_type(Fixed, Float64) === Fixed
+    @test similar_type(Fixed, Float32) === similar_type(PlainFixed, Float32)
+    @test similar_type(Labeled{Float64,:a}, Float64) === Labeled{Float64,:a}
+    @test similar_type(Labeled{Float64,:a}, Float32) ===
+        similar_type(PlainLabeled{Float64,:a}, Float32)
+    @test similar_type(Undeclared{Float64}, Float64, Size(3)) ===
+        similar_type(Plain{Float64}, Float64, Size(3))
+end
