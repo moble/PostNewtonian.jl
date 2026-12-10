@@ -267,9 +267,18 @@ Pages = [
 
 ## The evolution
 
+### The problem for the solver
+
 ```@autodocs
 Modules = [PostNewtonian]
-Pages = ["evolution/orbital_evolution.jl", "evolution/Trajectory.jl"]
+Pages = ["evolution/problem.jl"]
+```
+
+### Trajectories and evolutions
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["evolution/Trajectory.jl", "evolution/orbital_evolution.jl"]
 ```
 
 ## Waveforms
