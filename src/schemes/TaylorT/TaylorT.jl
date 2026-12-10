@@ -24,3 +24,28 @@ function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT1)
         Φ => Ω(binary, approximation(scheme)),
     )
 end
+
+@testitem "TaylorT1 keeps the contract of a scheme" begin
+    # `check_scheme` checks the contract of a scheme on sample binaries: its approximation
+    # is an `Approximation`, and on each sample its tangent has the type of the state,
+    # finite numbers, and a type that the compiler infers, and its termination gives named
+    # numbers that include the validity of the binary.  The samples are binaries of
+    # `Quasicircular`, the one state for which the tangent of TaylorT1 is written, with
+    # unequal masses and spins and with equal masses without spins, with and without the
+    # bodies of `BBH`, in four number types, under 0PN, 3.5PN, and every known term.  An
+    # empty list means that TaylorT1 keeps the contract, and otherwise each problem is
+    # described in a sentence of the list.
+    using DoubleFloats: Double64
+    using PostNewtonian: check_scheme
+
+    states = ((6//10, 4//10, 3//10, -1//5, 1//4, 1), (1//2, 1//2, 0, 0, 1//5, 0))
+    samples = [
+        bodies(Binary(Quasicircular(T.(state)...))) for
+        T ∈ (Float32, Float64, Double64, BigFloat),
+        state ∈ states,
+        bodies ∈ (identity, binary -> BBH(binary.state))
+    ]
+    for approximation ∈ (PNApproximation(0), PNApproximation(7//2), PNApproximation())
+        @test isempty(check_scheme(TaylorT1(approximation), samples...))
+    end
+end
