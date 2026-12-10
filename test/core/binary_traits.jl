@@ -75,7 +75,7 @@ end
 end
 
 @testitem "A predicate is settled when the code is compiled" setup = [ToyStates] begin
-    # The domain of a reference module is a conjunction of predicates, which every formula
+    # The domain of a formula module is a conjunction of predicates, which every formula
     # of the module checks first.  The check may cost nothing when the code runs only if the
     # compiler can work out each predicate from the type of the binary.  Here each predicate
     # is put into a type, `Val`, and Julia is asked whether it can infer that type.  A

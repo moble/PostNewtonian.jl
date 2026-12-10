@@ -18,7 +18,7 @@
     @test occursin("MissingApproximation", missing_approximation)
     @test occursin("ℱ(binary, approximation)", missing_approximation)
 
-    # The module stands in for a reference module, and the message has to name it twice:
+    # The module stands in for a formula module, and the message has to name it twice:
     # once in front of the quantity, and once in front of the `iscompatible` to consult.
     # A domain may name a convention of the approximation, such as its coordinates, so the
     # message has to show the type of the approximation, which has the conventions in it.

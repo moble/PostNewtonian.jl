@@ -6,7 +6,7 @@
 # Section 3.4.3 of arXiv:1310.1528v6: the energy flux through 4.5PN of a binary without
 # spins on a quasicircular orbit, Eq. (483).
 
-@pn_reference module Blanchet2024
+@pn_formulas module Blanchet2024
 
 # ## Notation
 #

@@ -7,7 +7,7 @@
 # supermomentum, Eq. (46) and the equations of Appendix A of arXiv:2208.04356v2, with two
 # corrections to Eq. (46).
 
-@pn_reference module MitmanEtAl2022
+@pn_formulas module MitmanEtAl2022
 
 # ## Notation
 #

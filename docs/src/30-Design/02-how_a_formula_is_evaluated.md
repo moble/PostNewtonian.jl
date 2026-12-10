@@ -95,7 +95,7 @@ not export.)
 ```jldoctest formula
 julia> using PostNewtonian
 
-julia> using PostNewtonian: @pn_reference, Circular, expansion
+julia> using PostNewtonian: @pn_formulas, Circular, expansion
 
 julia> struct SimpleOrbit{T} <: BinaryState{2,T}
            v::T
@@ -112,15 +112,16 @@ julia> PostNewtonian.orbit_trait(::Type{<:SimpleOrbit}) = Circular;
 julia> binary = Binary(SimpleOrbit(0.23, 0.0), SimpleMasses(0.6, 0.4));
 ```
 
-Formulas are typed in **reference modules**, which the macro
-[`@pn_reference`](@ref) makes.  The first one here is the
-**vocabulary**, the module of the quantities that many papers share.
-Note that this is a simplified version of the vocabulary already in
-the package, which has many more quantities and formulas, but also
-already has each of these:
+Formulas are typed in **formula modules**, which the macro
+[`@pn_formulas`](@ref) makes.  A quantity can only be defined inside
+one, and a definition anywhere else is an error.  The first one here
+is the **vocabulary**, the module of the quantities that many papers
+share.  Note that this is a simplified version of the vocabulary
+already in the package, which has many more quantities and formulas,
+but also already has each of these:
 
 ```jldoctest formula
-julia> @pn_reference module SimpleVocabulary
+julia> @pn_formulas module SimpleVocabulary
        iscompatible(binary, approximation) = true
        @variable M₁
        @variable M₂
@@ -144,20 +145,20 @@ and `c` are about counting powers of ``1/c``, and they are explained
 in the section on [counting](@ref formula-counting).
 
 The line with `iscompatible` is the *domain* of the module: the
-binaries to which its formulas apply.  Every reference module has one,
+binaries to which its formulas apply.  Every formula module has one,
 and the formulas of this one apply to every binary.  The line after
 the module makes it the vocabulary of a `SimpleOrbit`, so that a field
 of the state, or of the parameters beside it, is read as the value of
 the quantity of the same name in this module.
 
-The second reference module we will write is for a reference paper.
-In the package, the module of a paper is named by the paper's BibTeX
-key, which is `Blanchet2024` for this one.  This one will be a greatly
-simplified version of that full module, which has many more quantities
-and formulas.
+The second formula module we will write is for a paper.  The formula
+module of a paper is called a **reference module**, and in the package
+it is named by the paper's BibTeX key, which is `Blanchet2024` for
+this one.  This one will be a greatly simplified version of that full
+module, which has many more quantities and formulas.
 
 ```jldoctest formula
-julia> @pn_reference module SimpleBlanchet2024
+julia> @pn_formulas module SimpleBlanchet2024
        import ..SimpleVocabulary: c, G, ν, x
        iscompatible(binary, approximation) = isnoneccentric(binary)
        @pn_expression ℱ =
@@ -390,11 +391,12 @@ Six things can be read from it.
    separate terms, according to `reducer`.
 6. **The rest is unchanged.**  The macro does not rewrite the
    arithmetic.  Calls to `+`, `*`, `/`, and `^` in the method are
-   calls of functions like any others.  In a reference module those
-   functions are not Julia's own but the ones of [`PNBase`](@ref),
-   which are described under [Exact numbers](@ref formula-exact), and
-   what they do depends on the types of their arguments.  The rest of
-   this page is about those types.
+   calls of functions like any others.  A formula is always in a
+   formula's module, where those calls are not the standard Julia
+   ones, but those of [`PNBase`](@ref), which are described under
+   [Exact numbers](@ref formula-exact), and what they do depends on
+   the types of their arguments.  The rest of this page is about those
+   types.
 
 A definition with `@variable` becomes a method in the same way.  Its
 method does not take a reducer, because the formula of a variable
@@ -566,7 +568,7 @@ once.  The next example defines a short series, `a`, and squares it
 inside an expansion and outside one.
 
 ```jldoctest formula
-julia> @pn_reference module Nested
+julia> @pn_formulas module Nested
        import ..SimpleVocabulary: x
        iscompatible(binary, approximation) = true
        @pn_expression a = @pn_expansion(1 + x)
@@ -624,16 +626,16 @@ flux, which begins at 5PN.
 ## [Exact numbers](@id formula-exact)
 
 In standard Julia, `-1247/336` is a `Float64`, which is rounded as
-soon as it is computed; similarly with `4*π`, `√2`, etc.  A reference
+soon as it is computed; similarly with `4*π`, `√2`, etc.  A formula
 module is a [`baremodule`](@extref Julia :jl:keyword:`baremodule`),
 though; in a `baremodule`, the functions `/`, `*`, and `√` (along with
-almost all others) are not defined.  However, `@pn_reference` begins
+almost all others) are not defined.  However, `@pn_formulas` begins
 the module with `using PostNewtonian.PNBase` instead, so `+`, `-`,
 `*`, `/`, and `^` in a formula are the functions of the module
 [`PNBase`](@ref), which keep an exact number exact.
 
 ```jldoctest formula
-julia> @pn_reference module Numbers
+julia> @pn_formulas module Numbers
        iscompatible(binary, approximation) = true
        coefficient = -1247/336
        four_pi = 4π
@@ -683,7 +685,7 @@ returns an exact number.  The last statement of `value` therefore
 converts its result to the number type of the binary, with
 `PNBase.inexact`.
 
-By default, a decimal literal anywhere in a reference module is an
+By default, a decimal literal anywhere in a formula module is an
 error, so that a coefficient is not rounded by accident.  In some
 cases, papers may actually provide approximate constants as decimals;
 in this case, marking them as [`@decimals`](@ref) allows them.
@@ -699,7 +701,7 @@ binary anywhere.
 
 | Name | What it is |
 | :-- | :-- |
-| [`PNBase`](@ref) | The arithmetic of a reference module, which keeps exact numbers exact. |
+| [`PNBase`](@ref) | The arithmetic of a formula module, which keeps exact numbers exact. |
 | [`PNBase.Exact`](@ref) | An exact number that the machine cannot represent, kept as a recipe. |
 | [`PNBase.inexact`](@ref) | An exact number, evaluated in a given number type.  For a type for which `isbitstype` is true, the evaluation is marked as foldable, with `Base.@assume_effects`, so that the compiler may do it once. |
 | [`numbertype`](@ref) | The real number type in which a computation with a value is carried out. |
@@ -734,7 +736,8 @@ The quantities, and the rule that gives a quantity its value, are in
 | [`expansion`](@ref) | The series of a PN expression. |
 | [`Family`](@ref) | A family of quantities with indices, such as the modes `H[ℓ, m]` of a waveform.  A member, such as `H[2, 2]`, is a quantity whose type has the indices as parameters, so its formula is found by dispatch. |
 
-The macros are in `src/formulas/definitions.jl` and `src/formulas/references.jl`.
+The macros are in `src/formulas/definitions.jl` and
+`src/formulas/modules.jl`.
 
 | Name | What it is |
 | :-- | :-- |
@@ -742,6 +745,7 @@ The macros are in `src/formulas/definitions.jl` and `src/formulas/references.jl`
 | [`@pn_expansion`](@ref) | The mark of a series inside a formula.  `@pn_expression` reads it, and it is an error anywhere else. |
 | `Definition` | The parts of one definition as they were typed, such as the name, any indices, and the formula. |
 | `definition` | Everything that a definition expands to. |
+| `isformulamodule` | Whether a module is a formula module, which is where a definition has to be. |
 | `declaration` | The type of a new quantity, and its one instance. |
 | `method` | The method of `formula` that a definition writes, with its check of the domain and its outer `let`. |
 | `translated` | The formula as it is evaluated, with its powers and its expansions rewritten. |
@@ -750,6 +754,6 @@ The macros are in `src/formulas/definitions.jl` and `src/formulas/references.jl`
 | `named` | In a method that a macro wrote, the value of a name with a module in front or with indices, such as `Blanchet2024.ℱ` or `H[2, 2]`.  A bare name is resolved when the macro is expanded, and a name of these two kinds when the code runs. |
 | `called` | In such a method, a quantity that is called on another binary, as in `ℱ(aligned(binary))`, under the same approximation. |
 | `exact` | The check that raises an error for a decimal literal. |
-| [`@pn_reference`](@ref) | The macro that makes a reference module. |
-| `prelude` | What a reference module has in place of `using Base`. |
-| `checked` | The check of one statement of a reference module. |
+| [`@pn_formulas`](@ref) | The macro that makes a formula module. |
+| `prelude` | What a formula module has in place of `using Base`. |
+| `checked` | The check of one statement of a formula module. |

@@ -10,7 +10,8 @@
     @variable eq="4_6" name = formula
 
 Define a [`Variable`](@ref): a quantity whose value does not depend on where any series is
-truncated.
+truncated.  A definition can be written only inside a formula module, which
+[`@pn_formulas`](@ref) makes.
 
   - The first form gives the variable its formula, which may name only other variables.
   - The second defines a variable with no formula.  A state or the parameters have to store
@@ -47,11 +48,12 @@ Define a [`PNExpression`](@ref): a quantity whose value depends on where a serie
 truncated.
 
 The forms are the same as those used for [`@variable`](@ref), and a formula is read in the
-same way.  A PN expression can be given its formula later.  A symbol that a paper leaves
-open is a variable instead, because its value does not depend on any order.  A PN expression
-with indices is a member of a family, such as the modes `h[ℓ, m]`: given explicit indices
-like `h[2, 1]`, it is the formula for that particular member; written with general indices
-like `h[ℓ, m]`, it is the formula for every member that has no explicit formula.
+same way.  Like a variable, a PN expression can be defined only inside a formula module.  A
+PN expression can be given its formula later.  A symbol that a paper leaves open is a
+variable instead, because its value does not depend on any order.  A PN expression with
+indices is a member of a family, such as the modes `h[ℓ, m]`: given explicit indices like
+`h[2, 1]`, it is the formula for that particular member; written with general indices like
+`h[ℓ, m]`, it is the formula for every member that has no explicit formula.
 
 A formula usually contains an [`@pn_expansion`](@ref), which marks its series.  A formula
 with no expansion of its own is still that of a PN expression if it names one, because its
@@ -79,7 +81,7 @@ power that is present in its operands.  When the value of the formula is used, t
 is the sum of the truncated series, and when called with [`expansion`](@ref), it is the
 series itself.
 """
-macro pn_expansion(series)
+macro pn_expansion(arguments...)
     return throw(
         ArgumentError(
             "\n`@pn_expansion` was used outside the formula of a\n" *
@@ -97,7 +99,7 @@ end
 
 State that the use of decimal literals inside is intentional.
 
-A decimal literal anywhere else in a reference module is an error, so that nobody writes
+A decimal literal anywhere else in a formula module is an error, so that nobody writes
 `12.0` for `12`.  This is for a formula given with decimals, such as the coefficients of a
 fit.
 """
@@ -128,8 +130,20 @@ function Definition(arguments)
             "See the docstring of `@variable`.",
         ),
     )
-    label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
     statement = arguments[end]
+    # Version 0.10 of the package took a function here, alone or after the position of its
+    # `PNSystem` among the arguments.
+    Meta.isexpr(statement, :function) && throw(
+        ArgumentError(
+            "\nThis is how a quantity was defined in version 0.10 of this\n" *
+            "package: as a function of a `PNSystem`.  Since version 1, a\n" *
+            "definition is `name = formula`, written inside a module made\n" *
+            "by `@pn_formulas`.\n" *
+            "Got `function $(statement.args[1])`.\n" *
+            "See the docstrings of `@pn_formulas` and `@pn_expression`.",
+        ),
+    )
+    label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
     target, formula = if Meta.isexpr(statement, :(=), 2)
         statement.args[1], Some{Any}(statement.args[2])
     else
@@ -208,6 +222,17 @@ end
 # which has the quantity from elsewhere.
 function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     d = Definition(arguments)
+    isformulamodule(mod) || throw(
+        ArgumentError(
+            "\nA quantity can be defined only inside a formula module,\n" *
+            "which is a module made by `@pn_formulas`.  The numbers of a\n" *
+            "formula stay exact there, and every formula checks the\n" *
+            "domain of its module first.\n" *
+            "Got `@$(macro_name(kind)) $(d.name)` in the module `$mod`.\n" *
+            "See the docstring of `@pn_formulas`, and \"How a formula is\n" *
+            "evaluated\" in the Design section of the documentation.",
+        ),
+    )
     (kind === Variable || d.kind === nothing) || throw(
         ArgumentError(
             "\nOnly a variable states its kind, as in\n" *
@@ -241,6 +266,10 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     d.formula === nothing || push!(statements, method(mod, source, d, kind))
     return Expr(:block, statements...)
 end
+
+# Whether the arithmetic of a module is the package's own, which is what makes it a
+# formula module: its numbers are exact, and its formulas check its domain first.
+isformulamodule(mod::Module) = isdefined(mod, :/) && getglobal(mod, :/) === PNBase.:/
 
 # The quantity or the family that the module has under the name of a definition, or
 # `nothing`, with an error for whatever the definition cannot be about.
@@ -384,16 +413,12 @@ function method(mod::Module, source::LineNumberNode, d::Definition, kind::Type)
         mod, kind, plain, q, locals, :approximation, reducer, false, Set{Symbol}()
     )
     body = translated(formula, reading)
-    check = if isreference(mod)
-        refused = :($IncompatibleBinary(
-            $(QuoteNode(name)), $mod, $typeof(binary), $typeof(approximation)
-        ))
-        Expr(
-            :||,
-            :($(GlobalRef(mod, :iscompatible))(binary, approximation)),
-            :($throw($refused)),
-        )
-    end
+    refused = :($IncompatibleBinary(
+        $(QuoteNode(name)), $mod, $typeof(binary), $typeof(approximation)
+    ))
+    check = Expr(
+        :||, :($(GlobalRef(mod, :iscompatible))(binary, approximation)), :($throw($refused))
+    )
     call = Expr(:call, :($here.formula), arguments...)
     signature = isempty(parameters) ? call : Expr(:where, call, parameters...)
     return Expr(
@@ -402,10 +427,6 @@ function method(mod::Module, source::LineNumberNode, d::Definition, kind::Type)
         Expr(:block, source, check, Expr(:let, bindings(reading), Expr(:block, body))),
     )
 end
-
-# Whether the arithmetic of a module is the package's own, which is what makes it a
-# reference module: its numbers are exact, and its formulas check its domain first.
-isreference(mod::Module) = isdefined(mod, :/) && getglobal(mod, :/) === PNBase.:/
 
 # The names that a formula assigns, or binds as the arguments of a function or as the
 # variables of a loop.  They are local to the formula, and hide a quantity of the same name.
@@ -451,15 +472,6 @@ end
 function quantity(reading::Reading, name::Symbol)
     (name ∉ reading.locals && isdefined(reading.mod, name)) || return nothing
     value = getglobal(reading.mod, name)
-    (value isa AbstractIrrational && !isreference(reading.mod)) && throw(
-        ArgumentError(
-            "\nThe constant `$name` would be rounded by Julia's arithmetic.\n" *
-            "A formula with such a number should be written in a module\n" *
-            "made by `@pn_reference`, where it stays exact.\n" *
-            "See the docstring of `@pn_reference`, and \"How a formula is\n" *
-            "evaluated\" in the Design section of the documentation.",
-        ),
-    )
     value isa PNFunction || return nothing
     (reading.kind === Variable && value isa PNExpression) && throw(
         ArgumentError(
@@ -560,16 +572,6 @@ function translated_call(f, arguments, reading::Reading)
     again(x) = translated(x, reading)
     if f === :^ && length(arguments) == 2
         return translated_power(arguments..., reading)
-    elseif f === :/ && all(x -> x isa Integer, arguments) && !isreference(reading.mod)
-        throw(
-            ArgumentError(
-                "\nThe ratio `$(join(arguments, " / "))` would be rounded by Julia's\n" *
-                "arithmetic.  A formula with such a number should be written\n" *
-                "in a module made by `@pn_reference`, where it stays exact.\n" *
-                "See the docstring of `@pn_reference`, and \"How a formula is\n" *
-                "evaluated\" in the Design section of the documentation.",
-            ),
-        )
     elseif f === :terms && length(arguments) > 1
         return Expr(:call, f, again(arguments[1]), map(chosen_orders, arguments[2:end])...)
     elseif isself(reading, f) && get(arguments, 1, nothing) === :binary
@@ -675,7 +677,8 @@ function translated_expansion(ex::Expr, reading::Reading)
     length(ex.args) == 3 || throw(
         ArgumentError(
             "\n`@pn_expansion` takes one series, as in\n" *
-            "`@pn_expansion(1 + x)`.\n" *
+            "`@pn_expansion(1 + x)`.  Since version 1 of this package, a\n" *
+            "`PNSystem` is not given in front of the series.\n" *
             "Got `$ex`.\n" *
             "See the docstring of `@pn_expansion`.",
         ),

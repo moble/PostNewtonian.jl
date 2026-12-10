@@ -6,7 +6,7 @@
 # any direction.  This page transcribes them, Eqs. (A5) of arXiv:1409.4431v2, with a
 # correction to the terms quadratic in the spins.
 
-@pn_reference module BoyleEtAl2014
+@pn_formulas module BoyleEtAl2014
 
 # ## Notation
 #

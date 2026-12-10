@@ -248,7 +248,7 @@ order_name(::Function) = :default
 
 The [`Coordinates`](@ref) in which an approximation reads the numbers of a binary.
 
-A reference module whose formulas depend on the coordinates names them in its domain, as in
+A formula module whose formulas depend on the coordinates names them in its domain, as in
 `coordinates(approximation) isa Harmonic`.
 """
 coordinates(approximation::PNApproximation) = approximation.coordinates

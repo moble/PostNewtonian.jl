@@ -55,12 +55,12 @@ end
 """
     IncompatibleBinary(quantity, reference, binary, approximation)
 
-The exception raised when a formula is evaluated outside the domain of its reference module.
+The exception raised when a formula is evaluated outside the domain of its formula module.
 
 `quantity` is the name of the quantity, `reference` is the module that holds its formula,
 and `binary` and `approximation` are the types of the binary and of the approximation.  The
 domain is whatever the `iscompatible` function of the module accepts, described in
-[`@pn_reference`](@ref).  It may depend on either type, because the conventions of an
+[`@pn_formulas`](@ref).  It may depend on either type, because the conventions of an
 approximation are parameters of its type.  A formula can be used outside of its domain only
 by mapping, as through [`aligned`](@ref).
 """
@@ -75,7 +75,7 @@ function Base.showerror(io::IO, e::IncompatibleBinary)
     return print(
         io,
         "IncompatibleBinary:\n",
-        "A formula was evaluated outside the domain of its reference\n",
+        "A formula was evaluated outside the domain of its formula\n",
         "module, which is where the function `iscompatible` of that\n",
         "module is true.\n",
         "Formula: `$(e.reference).$(e.quantity)`\n",

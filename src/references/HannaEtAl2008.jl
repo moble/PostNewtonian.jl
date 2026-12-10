@@ -7,7 +7,7 @@
 # bodies without spin, Eq. (5) of arXiv:0801.4297v2, with a correction of its denominator,
 # and the orbital angular frequency at the ISCO that follows from it.
 
-@pn_reference module HannaEtAl2008
+@pn_formulas module HannaEtAl2008
 
 # ## Notation
 #

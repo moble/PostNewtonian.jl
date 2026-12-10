@@ -1,13 +1,16 @@
-# `@pn_reference`, `iscompatible`, and `check_reference`.
+# `@pn_formulas`, `iscompatible`, and `check_reference`.
 
 """
-    @pn_reference module Name
+    @pn_formulas module Name
         ⋮
     end
 
-Make a reference module: the module of one paper, named by its BibTeX key, in which each
-formula is typed as the paper prints it.  The vocabulary, the package's own expressions, and
-the rates of a scheme are written in modules of the same kind.
+Make a formula module: a module in which formulas are written, with exact arithmetic and a
+stated domain.  [`@variable`](@ref) and [`@pn_expression`](@ref) can be used only inside a
+formula module.  A *reference module* is the formula module of one paper, named by its
+BibTeX key, in which each formula is typed as the paper prints it.  The vocabulary, the
+package's own expressions, the rates of a scheme, and the variables that the file of a state
+supplies are written in formula modules as well.
 
 The module is a [`baremodule`](@extref Julia :jl:keyword:`baremodule`), with some very basic
 imports.  For example, multiplication and division are redefined to use exact arithmetic, so
@@ -22,7 +25,7 @@ and so is a test item, which would never run there; the tests of a paper stand b
 
 # The domain
 
-Every reference module defines `iscompatible(binary, approximation)`, which says where its
+Every formula module defines `iscompatible(binary, approximation)`, which says where its
 formulas can be correctly applied.
 
   - It is a conjunction of the restrictions on the binary, such as [`isnoneccentric`](@ref)
@@ -39,12 +42,12 @@ formulas can be correctly applied.
     created as a sub-submodule, defining its own `iscompatible` or importing that of the
     submodule.
 """
-macro pn_reference(expression)
+macro pn_formulas(expression)
     Meta.isexpr(expression, :module) || throw(
         ArgumentError(
-            "\n`@pn_reference` should be applied to a module, as in\n" *
-            "`@pn_reference module Name … end`.\n" *
-            "See the docstring of `@pn_reference`.",
+            "\n`@pn_formulas` should be applied to a module, as in\n" *
+            "`@pn_formulas module Name … end`.\n" *
+            "See the docstring of `@pn_formulas`.",
         ),
     )
     # The name and the body are counted from the end, because a later Julia puts the
@@ -56,8 +59,8 @@ macro pn_reference(expression)
         # An edited file is being evaluated again, and the module stays the same object.
         precompiling() && throw(
             ArgumentError(
-                "\nThe reference module `$name` is defined twice.\n" *
-                "See the docstring of `@pn_reference`.",
+                "\nThe formula module `$name` is defined twice.\n" *
+                "See the docstring of `@pn_formulas`.",
             ),
         )
         return esc(quote
@@ -74,7 +77,7 @@ end
 # a name that is used twice.
 precompiling() = ccall(:jl_generating_output, Cint, ()) == 1
 
-# What a reference module has in place of `using Base`.  The names that a module extends
+# What a formula module has in place of `using Base`.  The names that a module extends
 # with methods of its own are imported by name: a power of `1/c`, the name of an order, and
 # a complete order.  `iscompatible` is not among them, because each module defines its own.
 # The statements are kept as text, because ExplicitImports would take a quoted `using` for
@@ -85,7 +88,7 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian.PNBase
     using PostNewtonian: γₑ, ζ
     using PostNewtonian: @variable, @pn_expression, @pn_expansion, @decimals
-    using PostNewtonian: @pn_reference
+    using PostNewtonian: @pn_formulas
     using PostNewtonian: PNExpansionVariable, terms
     import PostNewtonian: c⁻¹exponent, order_name, complete_order
     using PostNewtonian: Binary
@@ -96,8 +99,8 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian: spin_variables, ConservedNormCovariant, CanonicalNewtonWigner
     """)
 
-# The first statements of a reference module: the imports, and then the module's own `eval`
-# and `include`, which check what they are given, because `@pn_reference` does not see code
+# The first statements of a formula module: the imports, and then the module's own `eval`
+# and `include`, which check what they are given, because `@pn_formulas` does not see code
 # that arrives through them.
 function prelude(name::Symbol)
     own = quote
@@ -111,20 +114,20 @@ function prelude(name::Symbol)
     return Expr(:block, PRELUDE.args..., own.args...)
 end
 
-# The last statement of a reference module, which is an error unless the module has stated
+# The last statement of a formula module, which is an error unless the module has stated
 # its domain or imported that of another.
 function mandatory_domain(name::Symbol)
     message =
-        "\nThe reference module `$name` does not define where\n" *
-        "its formulas are correct.  Every reference module must\n" *
-        "define a function `iscompatible(binary, approximation)` for\n" *
-        "that, or import the function of its parent.\n" *
-        "See the docstring of `@pn_reference`, and \"How a formula is\n" *
+        "\nThe formula module `$name` does not define where\n" *
+        "its formulas are correct.  Every formula module must define\n" *
+        "a function `iscompatible(binary, approximation)` for that,\n" *
+        "or import the function of its parent.\n" *
+        "See the docstring of `@pn_formulas`, and \"How a formula is\n" *
         "evaluated\" in the Design section of the documentation."
     return :($isdefined($name, :iscompatible) || $throw($ArgumentError($message)))
 end
 
-# The statements of a reference module's body as they are evaluated.
+# The statements of a formula module's body as they are evaluated.
 function checked_statements(body::Expr, line)
     return map(body.args) do statement
         statement isa LineNumberNode && (line = statement)
@@ -132,39 +135,39 @@ function checked_statements(body::Expr, line)
     end
 end
 
-# One statement of a reference module.  A module inside becomes a reference module as well,
-# so that the macro reaches everything inside, and is checked when it is made.  In every
-# other statement a decimal that `@decimals` does not allow is an error, and so are a test
-# item, which the test runner would never find there, and a `using`.
+# One statement of a formula module.  A module inside becomes a formula module as well, so
+# that the macro reaches everything inside, and is checked when it is made.  In every other
+# statement a decimal that `@decimals` does not allow is an error, and so are a test item,
+# which the test runner would never find there, and a `using`.
 checked(statement) = checked(statement, nothing)
 function checked(statement, line)
     if Meta.isexpr(statement, :module)
-        again = GlobalRef(@__MODULE__, Symbol("@pn_reference"))
+        again = GlobalRef(@__MODULE__, Symbol("@pn_formulas"))
         return Expr(:macrocall, again, something(line, LineNumberNode(0)), statement)
     elseif Meta.isexpr(statement, :macrocall) && Meta.isexpr(statement.args[end], :module)
-        # A module with a docstring in front, or one that has `@pn_reference` already.
-        ismacro(statement, Symbol("@pn_reference")) && return statement
+        # A module with a docstring in front, or one that has `@pn_formulas` already.
+        ismacro(statement, Symbol("@pn_formulas")) && return statement
         inside = checked(statement.args[end], line)
         return Expr(:macrocall, statement.args[1:(end - 1)]..., inside)
     end
     test = misplaced_test(statement)
     test === nothing || throw(
         ArgumentError(
-            "\nThe test item $(repr(test.args[3])) is inside a reference module,\n" *
+            "\nThe test item $(repr(test.args[3])) is inside a formula module,\n" *
             "where the test runner does not look, so it would never run.\n" *
             "Put it below the `end` of the module, in the same file.\n" *
-            "See the docstring of `@pn_reference`.",
+            "See the docstring of `@pn_formulas`.",
         ),
     )
     brought = written_using(statement)
     brought === nothing || throw(
         ArgumentError(
-            "\nA reference module brings in a name from another module with\n" *
+            "\nA formula module brings in a name from another module with\n" *
             "`import`, as in `import ..PNVariables: x`.  A `using` is\n" *
             "refused there, because a definition under a name that it\n" *
             "brought in would not give that quantity a formula.\n" *
             "Got `$brought`.\n" *
-            "See the docstring of `@pn_reference`.",
+            "See the docstring of `@pn_formulas`.",
         ),
     )
     return exact(statement, line, false)

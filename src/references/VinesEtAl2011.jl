@@ -7,7 +7,7 @@
 # arXiv:1101.1673v1, which is the only version on arXiv.  The tidal terms of both are of
 # 5PN and 6PN order.
 
-@pn_reference module VinesEtAl2011
+@pn_formulas module VinesEtAl2011
 
 # ## Notation
 #

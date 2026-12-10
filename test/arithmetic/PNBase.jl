@@ -1,5 +1,5 @@
 @testmodule ExactFormulas begin
-    # Formulas typed as a reference module types them: in a bare module, where the
+    # Formulas typed as a formula module types them: in a bare module, where the
     # arithmetic is that of `PNBase` and not that of `Base`.  Each one is a function, so
     # that the tests can look at the code that the compiler makes of it.
     using PostNewtonian: PostNewtonian

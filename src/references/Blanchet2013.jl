@@ -10,7 +10,7 @@
 # 3.5PN terms of the (3,3) and (3,1) modes from [FayeEtAl2014](@citet), whose page
 # transcribes them, and otherwise prints the same equations.
 
-@pn_reference module Blanchet2013
+@pn_formulas module Blanchet2013
 
 # ## Notation
 #

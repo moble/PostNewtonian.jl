@@ -8,7 +8,7 @@
 # transcribes the coefficient of that part, Eq. (32) of arXiv:1305.4884v1, and the package
 # uses it in place of the estimate.
 
-@pn_reference module BiniDamour2013a
+@pn_formulas module BiniDamour2013a
 
 # ## Notation
 #

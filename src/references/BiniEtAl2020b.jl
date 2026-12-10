@@ -8,7 +8,7 @@
 # [BiniDamour2013b](@citet) left undetermined, ``a_{6.5}^{c1}``, which is zero, and the
 # nonlocal part of another, ``a_6^{c1}``.
 
-@pn_reference module BiniEtAl2020b
+@pn_formulas module BiniEtAl2020b
 
 # ## Notation
 #

@@ -5,7 +5,7 @@
     # those that it uses.  The masses are in units of the total mass, and `v` is the speed
     # over `c`.
     using PostNewtonian
-    using PostNewtonian: PostNewtonian, @pn_reference, BinaryState, BinaryParameters
+    using PostNewtonian: PostNewtonian, @pn_formulas, BinaryState, BinaryParameters
     using PostNewtonian: NoSpins, Circular
 
     # A state that stores the two masses and the speed.
@@ -39,7 +39,7 @@
     # The formatter is turned off for the modules, as it is for the papers' modules in
     # `src/references`, so that a formula looks like the printed one.
     #! format: off
-    @pn_reference module Vocabulary
+    @pn_formulas module Vocabulary
     iscompatible(binary, approximation) = true
     @variable c::PNExpansionVariable{-1} = 1
     @variable G = 1
@@ -61,7 +61,7 @@
     # A paper with a flux, an energy that leaves one coefficient open, and a separation.
     # The flux is the first three terms of Eq. (483) of Blanchet (2024), which section 3.5
     # of the plan follows from the printed equation to a number.
-    @pn_reference module Paper
+    @pn_formulas module Paper
     import ..Vocabulary: c, G, M, ν, v, x, r, a₆
     function iscompatible(binary, approximation)
         return isnoneccentric(binary) && coordinates(approximation) isa Harmonic
@@ -96,13 +96,13 @@
     end
 
     # A paper whose `v` is a speed without a power of `1/c`, defined as the paper does.
-    @pn_reference module OwnSpeed
+    @pn_formulas module OwnSpeed
     iscompatible(binary, approximation) = true
     @variable v = 2
     end
 
     # A flux and an energy that name orders of their own, and expressions made from them.
-    @pn_reference module Orders
+    @pn_formulas module Orders
     import ..Vocabulary: x
     iscompatible(binary, approximation) = true
     @pn_expression ℱ = @pn_expansion(1 + x + x^2 + x^3)
@@ -120,7 +120,7 @@
     # A family of modes: two that the paper prints, one that is a plain number, one whose
     # imaginary part begins above its leading term, and the rule for every other, which
     # gives negative `m` from positive `m`, and zero.
-    @pn_reference module Modes
+    @pn_formulas module Modes
     import ..Vocabulary: ν, δ, x
     iscompatible(binary, approximation) = true
     @pn_expression eq="2" H[2, 2] = @pn_expansion(1 + (-107/42 + 55/42 * ν)x + 2π * x^(3/2))
@@ -134,7 +134,7 @@
     end
 
     # Formulas whose values are vectors.
-    @pn_reference module Vectors
+    @pn_formulas module Vectors
     import ..Vocabulary: ν, v, x
     import StaticArrays: SVector
     iscompatible(binary, approximation) = true

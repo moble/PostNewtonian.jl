@@ -109,11 +109,11 @@ Modules = [PostNewtonian]
 Pages = ["formulas/definitions.jl"]
 ```
 
-### Reference modules
+### Formula modules
 
 ```@autodocs
 Modules = [PostNewtonian]
-Pages = ["formulas/references.jl"]
+Pages = ["formulas/modules.jl"]
 ```
 
 ### Derivatives

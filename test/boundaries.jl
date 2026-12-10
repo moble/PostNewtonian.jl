@@ -18,7 +18,7 @@
 
     # A call of one of these macros writes a formula, and formulas belong only in these parts.
     const FORMULA_MACROS = Symbol.([
-        "@variable", "@pn_expression", "@pn_expansion", "@pn_reference", "@decimals"
+        "@variable", "@pn_expression", "@pn_expansion", "@pn_formulas", "@decimals"
     ])
     const FORMULA_PARTS = [
         "variables/", "binaries/", "references/", "pn_expressions/", "schemes/"
@@ -167,7 +167,7 @@
                     add_name!(names, label_name(keyword))
                 end
             else
-                # A docstring, `@pn_reference`, or another macro around a definition.
+                # A docstring, `@pn_formulas`, or another macro around a definition.
                 foreach(arg -> add_definitions!(names, arg), arguments)
             end
         end
@@ -674,7 +674,7 @@ end
         include("evolution/solve.jl")
         end
         """
-    page(line) = "# A paper.\n@pn_reference module Paper\n$line\nend\n"
+    page(line) = "# A paper.\n@pn_formulas module Paper\n$line\nend\n"
     with_page(line, changes=Dict()) = breach(
         merge(
             Dict(

@@ -8,7 +8,7 @@
 # because the paper prints the coefficient linear in ``ν`` at 4PN only as a numerical
 # estimate.
 
-@pn_reference module JaranowskiSchafer2013
+@pn_formulas module JaranowskiSchafer2013
 
 # ## Notation
 #

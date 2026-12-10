@@ -6,7 +6,7 @@
 # page transcribes those two modes for quasicircular orbits, Eqs. (4.18) of
 # arXiv:1409.3546v2.
 
-@pn_reference module FayeEtAl2014
+@pn_formulas module FayeEtAl2014
 
 # ## Notation
 #

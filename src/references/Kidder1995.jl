@@ -10,7 +10,7 @@
 # [BoyleEtAl2014](@citet), whose spin–orbit terms at 1PN and 1.5PN agree with these two
 # equations.
 
-@pn_reference module Kidder1995
+@pn_formulas module Kidder1995
 
 # ## Notation
 #

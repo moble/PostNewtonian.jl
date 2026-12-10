@@ -9,13 +9,13 @@
     # made: the kind of the quantity, its name and its module, the names that are bound to
     # it, and its value, which is a whole number in each case, so the comparisons are exact.
     using .ToyFormulas: Separated, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, Variable, PNExpansionVariable
+    using PostNewtonian: PostNewtonian, @pn_formulas, Variable, PNExpansionVariable
     using PostNewtonian: PNExpression, Family, c⁻¹exponent, ascii_name, unicode_name
     using PostNewtonian: MissingVariable
 
     # The formatter is turned off, so that each form stays as the docstring writes it.
     #! format: off
-    @pn_reference module Forms
+    @pn_formulas module Forms
     import ..Separated
     iscompatible(binary, approximation) = true
     @variable plain = 3
@@ -92,18 +92,19 @@ end
     # overwrite a method while a package is precompiled, and the declaration of a type
     # defines its constructor.  A definition must also survive being evaluated a second
     # time, which is what Revise does to an edited file.  This item evaluates a block of
-    # definitions twice in one module and checks that the quantities are the same objects
-    # and that no method of `formula` was added.  It then reads the code that a definition
-    # expands to, which declares a type for a new quantity and not for one that exists.
+    # definitions twice in one formula module and checks that the quantities are the same
+    # objects and that no method of `formula` was added.  It then reads the code that a
+    # definition expands to, which declares a type for a new quantity and not for one that
+    # exists.
     #
     # A kind that is stated again has to be the kind that the quantity has, because a
     # power of `1/c` that was silently ignored would truncate a series at the wrong order.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, formula, PNExpansionVariable
+    using PostNewtonian: PostNewtonian, @pn_formulas, formula, PNExpansionVariable
 
-    sandbox = Module()
-    Core.eval(sandbox, :(using PostNewtonian: @variable, @pn_expression, @pn_expansion))
-    Core.eval(sandbox, :(using PostNewtonian: PNExpansionVariable))
+    @pn_formulas module Sandbox
+    iscompatible(binary, approximation) = true
+    end
     definitions = quote
         @variable k::PNExpansionVariable{1} = 2
         @pn_expression s
@@ -112,23 +113,23 @@ end
         @pn_expression members[2] = 2
         @variable ϰ, kappa = 5
     end
-    evaluated() = Core.eval(sandbox, Expr(:toplevel, definitions.args...))
+    evaluated() = Core.eval(Sandbox, Expr(:toplevel, definitions.args...))
 
     evaluated()
     names = (:k, :s, :members, :ϰ, :kappa)
-    first = map(name -> getglobal(sandbox, name), names)
+    first = map(name -> getglobal(Sandbox, name), names)
     types = map(typeof, first)
     count = length(methods(formula))
-    @test sandbox.s(orbit(), at(1)) === 3.0
+    @test Sandbox.s(orbit(), at(1)) === 3.0
 
     evaluated()
-    @test all(map((name, q) -> getglobal(sandbox, name) === q, names, first))
-    @test map(name -> typeof(getglobal(sandbox, name)), names) === types
+    @test all(map((name, q) -> getglobal(Sandbox, name) === q, names, first))
+    @test map(name -> typeof(getglobal(Sandbox, name)), names) === types
     @test length(methods(formula)) == count
-    @test sandbox.s(orbit(), at(1)) === 3.0
-    @test sandbox.members[2](orbit(), at(1)) === 2.0
+    @test Sandbox.s(orbit(), at(1)) === 3.0
+    @test Sandbox.members[2](orbit(), at(1)) === 2.0
 
-    declares(definition) = occursin("struct", string(macroexpand(sandbox, definition)))
+    declares(definition) = occursin("struct", string(macroexpand(Sandbox, definition)))
     @test declares(:(@variable new = 1))
     @test declares(:(@pn_expression fresh[1] = 1))
     @test !declares(:(@variable k = 3))
@@ -136,37 +137,28 @@ end
     @test !declares(:(@pn_expression members[3] = 3))
 
     # The same kind again is accepted, and another kind is an error when it is evaluated.
-    Core.eval(sandbox, :(@variable k::PNExpansionVariable{1} = 2))
-    @test sandbox.k isa PNExpansionVariable{1}
+    Core.eval(Sandbox, :(@variable k::PNExpansionVariable{1} = 2))
+    @test Sandbox.k isa PNExpansionVariable{1}
     @test_throws "Got `k::PNExpansionVariable{2}`." Core.eval(
-        sandbox, :(@variable k::PNExpansionVariable{2} = 2)
+        Sandbox, :(@variable k::PNExpansionVariable{2} = 2)
     )
 
-    # Julia lets a module add to a name that is its own or that it has by `import`.  A name
-    # that is there only because a module that it is `using` exports it is defined anew.
-    # A definition follows the same rule, so that a paper does not give the vocabulary's
-    # quantity a formula by defining a quantity of its own under the same name.
-    library = Core.eval(sandbox, :(module Library
-    using PostNewtonian: @variable
-    export w, y
-    @variable w = 1
+    # Julia lets a module add to a name that is its own or that it has by `import`, and a
+    # formula module refuses `using`.  A definition under a name that was imported
+    # therefore gives the quantity of the other module a formula, and does not declare a
+    # quantity of its own.
+    @pn_formulas module Library
+    iscompatible(binary, approximation) = true
     @variable y
-    end))
-    exported = Core.eval(sandbox, :(module Exported
-    using PostNewtonian: @variable
-    using ..Library
-    @variable w = 2
-    end))
-    imported = Core.eval(sandbox, :(module Imported
-    using PostNewtonian: @variable
+    end
+    @pn_formulas module Imported
     import ..Library: y
+    iscompatible(binary, approximation) = true
     @variable y = 3
-    end))
-    @test exported.w !== library.w
-    @test parentmodule(exported.w) === exported
-    @test (library.w(orbit()), exported.w(orbit())) === (1.0, 2.0)
-    @test imported.y === library.y
-    @test library.y(orbit()) === 3.0
+    end
+    @test Imported.y === Library.y
+    @test parentmodule(Imported.y) === Library
+    @test Library.y(orbit()) === 3.0
 end
 
 @testitem "A name in a formula is a quantity, unless the formula makes it local" setup = [
@@ -184,9 +176,9 @@ end
     # formula raises an error at its first call.  A name in call position, or with a module
     # in front, is found when the code runs, and may be defined below.
     using .ToyFormulas: ToyFormulas, Separated, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, swapped
+    using PostNewtonian: PostNewtonian, @pn_formulas, swapped
 
-    @pn_reference module Names
+    @pn_formulas module Names
     import ..ToyFormulas: ToyFormulas, Vocabulary, Vectors, Orbit, Separated
     import ..ToyFormulas.Vocabulary: M₁, M₂, M, ν, v, x
     import ..ToyFormulas.Vectors: λ̂
@@ -284,9 +276,9 @@ end
     # compared to a few rounding errors.  The position of each coefficient in its series
     # shows the power of `1/c` that the term was given.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm
+    using PostNewtonian: PostNewtonian, @pn_formulas, expansion, NoTerm
 
-    @pn_reference module Powers
+    @pn_formulas module Powers
     import ..ToyFormulas.Vocabulary: v, x
     iscompatible(binary, approximation) = true
     @variable outside = x^(3 / 2) + √x + x^(-1 / 2)
@@ -337,9 +329,9 @@ end
     # exactly with the coefficients of the whole series.  The orders are written as
     # literals, which the macro gives to the compiler, so each call must be inferred.
     using .ToyFormulas: Paper, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm, swapped
+    using PostNewtonian: PostNewtonian, @pn_formulas, expansion, NoTerm, swapped
 
-    @pn_reference module Selected
+    @pn_formulas module Selected
     import ..ToyFormulas.Paper: E
     import ..ToyFormulas.Modes: H
     import PostNewtonian: swapped
@@ -430,20 +422,86 @@ end
     @test_throws "name only variables" called(Variable, Modes.H[2, 2], orbit(), at(1))
 end
 
-@testitem "Outside a reference module, a number that Julia would round is an error" setup = [
+@testitem "A call written for version 0.10 of the package says what changed" setup = [
     ToyFormulas
 ] begin
-    # The file of a state gives the variables that are supplied from what the state stores,
-    # and it is not a reference module, so its arithmetic is Julia's own.  The same macros
-    # work there.  They raise an error for a ratio of two whole numbers, for an irrational
-    # constant, and for a decimal, each of which Julia's arithmetic would round to a
-    # `Float64` before it met the numbers of the binary.  The formula below, of the kind
-    # that such a file holds, gives the toy vocabulary's `Λ` for one kind of binary, and no
-    # domain is checked, because the module has none.  The state is this item's own, so
-    # that the formula reaches no other item.
+    # Version 0.10 of the package has `@pn_expression` and `@pn_expansion` under the same
+    # names, with other conventions.  A definition was a function of a `PNSystem`, with the
+    # position of that argument in front wherever it was not the first, and `@pn_expansion`
+    # could take the `PNSystem` in front of its series.  Someone who upgrades meets the
+    # present macros with such code, so each of those calls has to raise a message that
+    # says what the form was and what it is now.  The calls are expanded and not
+    # evaluated.  A function is refused in an ordinary module with the same message, and
+    # not with the one about formula modules, which would not help before the form is
+    # right.
+    using .ToyFormulas: Paper
+
+    module Plain
+    using PostNewtonian: @pn_expression, @pn_expansion
+    end
+    first_argument = :(@pn_expression function t(pnsystem)
+        return 1 + @pn_expansion(x)
+    end)
+    second_argument = :(@pn_expression 2 function t!(a, pnsystem)
+        return a
+    end)
+    calls = [
+        (Paper, first_argument) => "Got `function t(pnsystem)`.",
+        (Paper, second_argument) => "Got `function t!(a, pnsystem)`.",
+        (Plain, first_argument) => "Got `function t(pnsystem)`.",
+    ]
+    for ((mod, call), got) ∈ calls
+        @test_throws "defined in version 0.10" macroexpand(mod, call)
+        @test_throws "Since version 1" macroexpand(mod, call)
+        @test_throws "by `@pn_formulas`." macroexpand(mod, call)
+        @test_throws got macroexpand(mod, call)
+    end
+
+    inside = :(@pn_expression t = @pn_expansion(pnsystem, 1 + x))
+    @test_throws "takes one series" macroexpand(Paper, inside)
+    @test_throws "`PNSystem` is not given in front" macroexpand(Paper, inside)
+
+    # Outside a formula, two arguments give the same message as one.
+    outside = :(f(pnsystem) = @pn_expansion pnsystem 1 + x)
+    @test_throws "has no meaning anywhere else" macroexpand(Plain, outside)
+    @test !isdefined(Paper, :t)
+end
+
+@testitem "A definition outside a formula module is an error" setup = [ToyFormulas] begin
+    # `@variable` and `@pn_expression` can be used only inside a formula module, which
+    # `@pn_formulas` makes.  Anywhere else the arithmetic is Julia's own, which rounds a
+    # number such as `2/3` to a `Float64` before it meets the numbers of the binary, and no
+    # domain is checked.  The first part expands each form of a definition in an ordinary
+    # module and reads the error, which has to name the macro, the quantity, and the
+    # module.
+    #
+    # The second part is the case of the file of a state, which gives a formula for a
+    # variable that the state supplies from what it stores.  The formula is in a formula
+    # module of its own, which imports the state and the quantities that it names.  Its
+    # number is written as `(1 + 1) / 3`, which Julia's own arithmetic would round to a
+    # `Float64`.  The value on a binary of 256-bit numbers is compared exactly with the
+    # same arithmetic at that precision, and it differs in the seventeenth digit from the
+    # value with `2/3` rounded first.  The state is this item's own, so that the formula
+    # reaches no other item.
     using .ToyFormulas: Vocabulary, at, orbit
-    using PostNewtonian: PostNewtonian, @variable, @pn_expression, BinaryState
-    using PostNewtonian: MissingVariable
+    using PostNewtonian: PostNewtonian, @pn_formulas, BinaryState, MissingVariable
+
+    module Plain
+    using PostNewtonian: @variable, @pn_expression, Binary
+    end
+    refused = [
+        :(@variable t = 1) => "Got `@variable t` in the module",
+        :(@variable t) => "Got `@variable t` in the module",
+        :(@pn_expression t = 1) => "Got `@pn_expression t` in the module",
+        :(@pn_expression t[ℓ] = ℓ) => "Got `@pn_expression t` in the module",
+        :(@variable t(binary::Binary) = 1) => "Got `@variable t` in the module",
+    ]
+    for (definition, message) ∈ refused
+        @test_throws "only inside a formula module" macroexpand(Plain, definition)
+        @test_throws message macroexpand(Plain, definition)
+        @test_throws "Plain`." macroexpand(Plain, definition)
+    end
+    @test !isdefined(Plain, :t)
 
     struct Stretched{T} <: BinaryState{3,T}
         M₁::T
@@ -452,25 +510,21 @@ end
     end
     PostNewtonian.vocabulary(::Type{<:Stretched}) = Vocabulary
 
-    module StateFile
-    using PostNewtonian: @variable, Binary
-    import ..Stretched, ..Vocabulary
-    import ..Vocabulary: Λ, M₁
-    @variable Λ(binary::Binary{<:Stretched}) = 3 * binary.state.M₂ + M₁
+    @pn_formulas module StretchedVariables
+    import ..Stretched
+    import ..ToyFormulas.Vocabulary: Λ, M₁
+    iscompatible(binary, approximation) = true
+    @variable Λ(binary::Binary{<:Stretched}) = (1 + 1) / 3 * binary.state.M₂ + M₁
     end
 
-    @test Vocabulary.Λ(Binary(Stretched(0.6, 0.4, 0.23))) === 3 * 0.4 + 0.6
+    setprecision(BigFloat, 256) do
+        M₁, M₂ = big"0.6", big"0.4"
+        binary = Binary(Stretched(M₁, M₂, big"0.23"))
+        @test Vocabulary.Λ(binary) == BigFloat(2) / 3 * M₂ + M₁
+        @test Vocabulary.Λ(binary) != BigFloat(2 / 3) * M₂ + M₁
+    end
+    @test Vocabulary.Λ(Binary(Stretched(0.6, 0.4, 0.23))) === 2 / 3 * 0.4 + 0.6
     @test_throws MissingVariable Vocabulary.Λ(orbit(), at(1))
-
-    refused = [
-        :(@variable t = M₁ / 3 + 1 / 3) => "The ratio `1 / 3` would be rounded",
-        :(@variable t = 2π * M₁) => "The constant `π` would be rounded",
-        :(@variable t = 0.5 * M₁) => "Got `0.5`",
-    ]
-    for (definition, message) ∈ refused
-        @test_throws message macroexpand(StateFile, definition)
-    end
-    @test macroexpand(StateFile, :(@variable t = M₁ / 3)) isa Expr
 end
 
 @testitem "A decimal is an error unless `@decimals` allows it" setup = [ToyFormulas] begin
@@ -482,7 +536,7 @@ end
     # with the same decimals parsed at that precision, to 70 digits; a decimal that had
     # passed through a `Float64` would differ in the seventeenth.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, written_decimal, @decimals
+    using PostNewtonian: PostNewtonian, @pn_formulas, written_decimal, @decimals
 
     @test written_decimal(5.3) === 53//10
     @test written_decimal(153.8803) === 1538803//10000
@@ -495,7 +549,7 @@ end
     @test_throws "is not a decimal" written_decimal(1.5f0)
     @test_throws "fit in an `Int`" written_decimal(1e25)
 
-    @pn_reference module Fit
+    @pn_formulas module Fit
     import ..ToyFormulas.Vocabulary: ν, x
     iscompatible(binary, approximation) = true
     @decimals @variable whole = 153.8803 * ν - 0.1

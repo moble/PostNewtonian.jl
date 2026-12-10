@@ -7,7 +7,7 @@
 # potential ``A`` of the effective-one-body (EOB) formalism.  From it the package takes the
 # function ``a_7^{\ln 1}(ν)``, which [BiniDamour2013b](@citet) left undetermined.
 
-@pn_reference module BiniEtAl2020c
+@pn_formulas module BiniEtAl2020c
 
 # ## Notation
 #

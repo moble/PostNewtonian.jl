@@ -7,7 +7,7 @@
 # results, from Section VI of arXiv:2304.11186v4: the flux, Eq. (6.11), and the (2,2)
 # mode, Eq. (6.17).
 
-@pn_reference module BlanchetEtAl2023c
+@pn_formulas module BlanchetEtAl2023c
 
 # ## Notation
 #

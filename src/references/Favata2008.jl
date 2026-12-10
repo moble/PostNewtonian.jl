@@ -6,7 +6,7 @@
 # binary at that order.  This page transcribes the modes with ``m = 0`` that the paper
 # gives, from Sections IV and V A of arXiv:0812.0069v2.
 
-@pn_reference module Favata2008
+@pn_formulas module Favata2008
 
 # ## Notation
 #

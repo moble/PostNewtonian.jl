@@ -1,5 +1,5 @@
-@testitem "A reference module has exact arithmetic and few names" setup = [ToyFormulas] begin
-    # A reference module is a bare module with the package's arithmetic in place of
+@testitem "A formula module has exact arithmetic and few names" setup = [ToyFormulas] begin
+    # A formula module is a bare module with the package's arithmetic in place of
     # Julia's, so that `1 / 3` is a rational and `4π` stays exact until it meets a number
     # of the binary.  This item makes one and reads it: the numbers are exact, the
     # functions of `Base` are absent unless the module asks for them, and the names that a
@@ -7,11 +7,11 @@
     # is the exception, because each module defines its own.
     #
     # Code can also reach a module through its `eval` and its `include`, which
-    # `@pn_reference` does not see, so the module's own versions of both make the same
+    # `@pn_formulas` does not see, so the module's own versions of both make the same
     # check for decimals.  Every comparison is exact.
-    using PostNewtonian: PostNewtonian, @pn_reference, PNBase
+    using PostNewtonian: PostNewtonian, @pn_formulas, PNBase
 
-    @pn_reference module Bare
+    @pn_formulas module Bare
     iscompatible(binary, approximation) = true
     const third = 1 / 3
     const circle = 4π
@@ -49,10 +49,10 @@
     @test !isdefined(Bare, :tenth)
 end
 
-@testitem "Every formula of a reference module checks the module's domain first" setup = [
+@testitem "Every formula checks the domain of its formula module first" setup = [
     ToyFormulas, ToyStates
 ] begin
-    # A reference module defines where its formulas are correct with `iscompatible`, and
+    # A formula module defines where its formulas are correct with `iscompatible`, and
     # each of its formulas checks that before anything else, so that a formula is never
     # evaluated silently outside its domain.  The toy paper requires a circular orbit and
     # harmonic coordinates.  This item calls it outside each requirement and reads the
@@ -61,11 +61,11 @@ end
     # binary is of a state that stores nothing the formula names, so an error other than
     # `IncompatibleBinary` would mean that the check did not come first.
     #
-    # A module inside a reference module is a reference module too.  It states a domain of
+    # A module inside a formula module is a formula module too.  It states a domain of
     # its own or imports its parent's, and a module that does neither is an error when it
     # is made.
     using .ToyFormulas: Paper, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, IncompatibleBinary, NoSpins, Bound
+    using PostNewtonian: PostNewtonian, @pn_formulas, IncompatibleBinary, NoSpins, Bound
 
     binary = orbit()
     @test Paper.ℱ(binary, at(1)) isa Float64
@@ -84,7 +84,7 @@ end
     @test_throws IncompatibleBinary Paper.r(eccentric, at(1))
 
     "A paper for binaries with spins."
-    @pn_reference module Narrow
+    @pn_formulas module Narrow
     import ..ToyFormulas.Vocabulary: M
     iscompatible(binary, approximation) = !isnonspinning(binary)
     @variable twice = 2M
@@ -120,18 +120,18 @@ end
     @test docstring(Narrow.Wide) == "A part with a wider domain."
 
     # A module that states no domain, at the top or inside another.
-    page(text) = Meta.parse("@pn_reference module $text\nend")
+    page(text) = Meta.parse("@pn_formulas module $text\nend")
     here = @__MODULE__
-    @test_throws "The reference module `NoDomain` does not define" Core.eval(
+    @test_throws "The formula module `NoDomain` does not define" Core.eval(
         here, page("NoDomain\nconst a = 1")
     )
-    @test_throws "The reference module `Inner` does not define" Core.eval(
+    @test_throws "The formula module `Inner` does not define" Core.eval(
         here, page("Outer\niscompatible(binary, approximation) = true\nmodule Inner\nend")
     )
 end
 
-@testitem "Anything that does not belong in a reference module is an error" begin
-    # `@pn_reference` reads every statement of its module before any of them is evaluated.
+@testitem "Anything that does not belong in a formula module is an error" begin
+    # `@pn_formulas` reads every statement of its module before any of them is evaluated.
     # A decimal literal anywhere in it is an error, in a formula or out of one, unless
     # `@decimals` allows it.  So is a test item, because the test runner does not look
     # inside the module and the item would never run.  So is a `using`, bare or with names,
@@ -140,15 +140,15 @@ end
     # of the decimal, and the item reads the line from it.  Nothing is evaluated here
     # except the last module, whose decimal is inside a module of its own and is found when
     # that module is made.
-    using PostNewtonian: PostNewtonian, @pn_reference
+    using PostNewtonian: PostNewtonian, @pn_formulas
 
-    page(text) = Meta.parse("@pn_reference module Page\n$text\nend")
+    page(text) = Meta.parse("@pn_formulas module Page\n$text\nend")
     refused = [
         "const half = 0.5" => "Got `0.5`",
         "f() = (1, 2.0)" => "Got `2.0`",
         "iscompatible(binary, approximation) = true\n\nconst late = 1.5" => "none:4",
         "@testitem \"inside\" begin\nend" => "The test item \"inside\" is inside",
-        "f() = @testsnippet Inside begin\nend" => "is inside a reference module",
+        "f() = @testsnippet Inside begin\nend" => "is inside a formula module",
         "using ..Vocabulary" => "Got `using ..Vocabulary`.",
         "using ..Vocabulary: x" => "Got `using ..Vocabulary: x`.",
         "begin\nusing LinearAlgebra: dot\nend" => "Got `using LinearAlgebra: dot`.",
@@ -157,7 +157,7 @@ end
         @test_throws message macroexpand(@__MODULE__, page(text))
     end
     @test_throws "should be applied to a module" macroexpand(
-        @__MODULE__, :(@pn_reference f(x) = 1)
+        @__MODULE__, :(@pn_formulas f(x) = 1)
     )
     @test macroexpand(@__MODULE__, page("@decimals const half = 0.5")) isa Expr
     @test macroexpand(@__MODULE__, page("import LinearAlgebra: dot")) isa Expr
@@ -169,18 +169,18 @@ end
     @test_throws "Got `0.25`" Core.eval(@__MODULE__, nested)
 end
 
-@testitem "A reference module that exists is evaluated into" setup = [ToyFormulas] begin
+@testitem "A formula module that exists is evaluated into" setup = [ToyFormulas] begin
     # When a file is edited, Revise evaluates the changed text again.  A module made by
-    # `@pn_reference` is one statement to it, so the whole module arrives again while the
+    # `@pn_formulas` is one statement to it, so the whole module arrives again while the
     # module exists.  The statements are then evaluated in the module that exists, which
     # stays the same object, so that whatever imported a quantity from it still has the
     # quantity.  This item makes a module, makes it again with one formula changed and one
     # added, and checks that the module and the quantity are the same objects and that the
     # values are the new ones.  The comparisons are exact.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference
+    using PostNewtonian: PostNewtonian, @pn_formulas
 
-    @pn_reference module Edited
+    @pn_formulas module Edited
     iscompatible(binary, approximation) = true
     @pn_expression first = 1
     @pn_expression modes[1] = 1
@@ -189,7 +189,7 @@ end
     before = (Edited, Edited.first, Edited.modes, typeof(Edited.first))
     @test Edited.first(binary, pn) === 1.0
 
-    @pn_reference module Edited
+    @pn_formulas module Edited
     iscompatible(binary, approximation) = true
     @pn_expression first = 2
     @pn_expression modes[1] = 3
@@ -219,14 +219,14 @@ end
     # compared with the printed formula evaluated by hand, exactly where the numbers are
     # whole and to a few rounding errors otherwise.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference, expansion, NoTerm, swapped
+    using PostNewtonian: PostNewtonian, @pn_formulas, expansion, NoTerm, swapped
     using PostNewtonian: PNExpansionVariable
     using StaticArrays: SVector
 
     # The formatter is turned off, as it is in `src/references`, so that each definition
     # stays as typed.
     #! format: off
-    @pn_reference module Copied
+    @pn_formulas module Copied
     import ..ToyFormulas.Vocabulary: c, G, M, M₁, M₂, ν, v, x
     import PostNewtonian: swapped
     import StaticArrays: SVector
@@ -317,26 +317,26 @@ end
     # that read the other paper's quantity of the same name would differ from its expected
     # value in the third digit.
     using .ToyFormulas: Vocabulary, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_reference
+    using PostNewtonian: PostNewtonian, @pn_formulas
 
     # The formatter is turned off, as it is in `src/references`, so that each definition
     # stays as typed.
     #! format: off
-    @pn_reference module First
+    @pn_formulas module First
     import ..ToyFormulas.Vocabulary: ν as η, x
     iscompatible(binary, approximation) = true
     @variable ν = 3x
     @pn_expression E = η * @pn_expansion(1 + ν * x)
     end
 
-    @pn_reference module Second
+    @pn_formulas module Second
     import ..ToyFormulas.Vocabulary: ν, x
     iscompatible(binary, approximation) = true
     @variable η = 7x^2
     @pn_expression ℱ = ν * @pn_expansion(1 + η * x)
     end
 
-    @pn_reference module Both
+    @pn_formulas module Both
     import ..First, ..Second
     import ..First: E, ν as ν₁
     import ..Second: ℱ, η as η₂
@@ -378,14 +378,14 @@ end
 @testitem "Every definition in `src/references` is one that the macros can read" begin
     # The reference modules of the papers, in `src/references`, cannot load until the
     # vocabulary is written, so this item reads their files without evaluating anything.
-    # Each file is expanded one level by `@pn_reference`, which checks its statements for
+    # Each file is expanded one level by `@pn_formulas`, which checks its statements for
     # decimals and for test items, and each `@variable` and `@pn_expression` in it is parsed
     # as the macros parse a definition, which checks its target and its label.  A failure
     # lists the file, the line, and the message, and the last test shows that a mistaken
     # target is found.  The formulas themselves are not read, because that needs the
     # quantities that they name; loading the modules will do that, and will take the place
     # of this item.
-    using PostNewtonian: PostNewtonian, @pn_reference, Definition, ismacro
+    using PostNewtonian: PostNewtonian, @pn_formulas, Definition, ismacro
 
     # Every `@variable` and `@pn_expression` inside an expression.
     definitions!(found, x) = found
@@ -411,7 +411,7 @@ end
     for file ∈ files
         found = Expr[]
         for statement ∈ Meta.parseall(read(file, String); filename=file).args
-            ismacro(statement, Symbol("@pn_reference")) || continue
+            ismacro(statement, Symbol("@pn_formulas")) || continue
             message = problem(() -> macroexpand(@__MODULE__, statement; recursive=false))
             message === nothing || push!(problems, "$(basename(file)): $message")
             definitions!(found, statement)
@@ -498,9 +498,9 @@ end
     # The test will be applied to every series in `src/references` when those modules load.
     using .ToyFormulas: Orbit, Paper, at
     using .Homogeneity: Rescaled, scaling
-    using PostNewtonian: PostNewtonian, @pn_reference, expansion
+    using PostNewtonian: PostNewtonian, @pn_formulas, expansion
 
-    @pn_reference module Mistakes
+    @pn_formulas module Mistakes
     import ..ToyFormulas.Vocabulary: c, v, x
     iscompatible(binary, approximation) = true
     @pn_expression right = x^5 * @pn_expansion(1 + v^2 + v^3)

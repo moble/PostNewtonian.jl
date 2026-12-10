@@ -7,7 +7,7 @@
 # spins, from Section VI C of arXiv:1411.4118v2: the separation, the binding energy, and the
 # energy flux.
 
-@pn_reference module Marsat2014
+@pn_formulas module Marsat2014
 
 # ## Notation
 #

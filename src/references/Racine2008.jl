@@ -7,7 +7,7 @@
 # term of the precession of the spins, Damour's combination of the spins, and the
 # precession of the Newtonian orbital angular momentum.
 
-@pn_reference module Racine2008
+@pn_formulas module Racine2008
 
 # ## Notation
 #

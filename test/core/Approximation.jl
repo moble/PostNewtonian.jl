@@ -125,7 +125,7 @@ end
 
 @testitem "Order and convention cost nothing to read" setup = [Approximations] begin
     # The order of a quantity is asked for in the innermost loops of the package, and a
-    # reference module checks the conventions in front of every formula.  Both may cost
+    # formula module checks the conventions in front of every formula.  Both may cost
     # nothing when the code runs only if the compiler can work each out from the types of
     # the arguments.  Each is put into a type here, `Val`, and Julia is asked whether it can
     # infer that type.  The orders are asked for by a literal name, by a quantity, and for
