@@ -75,8 +75,13 @@ public Derivative, rate
 
 # The shared vocabulary.  These are general definitions; state types don't get used yet.
 include("variables/PNVariables.jl")
+# Every name is public, in both of its spellings, but isn't exported, because a user may
+# want the same names for their own variables.
 using .PNVariables: c, G
-public c, G
+using .PNVariables: M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
+using .PNVariables: δ, mass_difference_ratio
+public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
+public δ, mass_difference_ratio
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.

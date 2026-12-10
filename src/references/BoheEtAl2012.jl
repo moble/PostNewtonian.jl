@@ -13,7 +13,8 @@
 # Section III A defines the mass parameters ``m \equiv m_1 + m_2``,
 # ``δm \equiv m_1 - m_2``, and ``ν \equiv m_1 m_2 / m^2``.  The reduced mass ``μ = m ν``
 # appears in the energy.
-import PostNewtonian: M as m, δm, μ, ν
+import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, μ, ν
+@variable δm = m₁ - m₂
 
 # Eqs. (3.1) combine the spins as
 # ```math
