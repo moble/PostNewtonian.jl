@@ -172,15 +172,18 @@ export TaylorT1
 
 include("schemes/TaylorT/termination.jl")
 
-# Higher-level interfaces that just call out to the relevant scheme.
-include("evolution/defaults.jl")
-include("evolution/termination.jl")
-include("evolution/problem.jl")
-include("evolution/orbital_evolution.jl")
-export orbital_evolution
+# Higher-level interfaces that just call out to the relevant scheme.  The solver's packages
+# are named here first.
+using OrdinaryDiffEqVerner: Vern9
 
+include("evolution/defaults.jl")
+include("evolution/problem.jl")
+include("evolution/termination.jl")
 include("evolution/Trajectory.jl")
 public times, states, terminated_by
+
+include("evolution/orbital_evolution.jl")
+export orbital_evolution
 
 include("evolution/generated.jl")
 
