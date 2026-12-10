@@ -168,6 +168,8 @@ using .TaylorTRates: v̇ₜ₁, TaylorT1_v_dot
 public v̇ₜ₁, TaylorT1_v_dot
 
 include("schemes/TaylorT/TaylorT.jl")
+export TaylorT1
+
 include("schemes/TaylorT/termination.jl")
 
 # Higher-level interfaces that just call out to the relevant scheme.
