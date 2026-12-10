@@ -82,20 +82,24 @@ iscompatible(binary, approximation) =
 # \end{aligned}
 # ```
 # The factor in front of the braces includes the ``x^{3/2}`` of the leading spin–orbit
-# term, so the terms in the braces are of 1.5PN, 2.5PN, 3PN, 3.5PN, and 4PN order.  As the
-# paper notes below the equation, the spin–orbit terms due to absorption by the horizons of
-# black holes must be added to this result.
+# term, so the terms in the braces are of 1.5PN, 2.5PN, 3PN, 3.5PN, and 4PN order.  The
+# factor in parentheses is typed inside the expansion, so that the series is counted from
+# the Newtonian flux, as the flux without spins is, and the two can be added as they
+# stand.  As the paper notes below the equation, the spin–orbit terms due to absorption by
+# the horizons of black holes must be added to this result.
 @pn_expression eq="4_9" ℱₛ =
-    32c^5 / 5G * x^5 * ν^2 * (x^(3/2) / (G * m^2)) * @pn_expansion(
-        -4Sₗ - 5/4 * δm/m * Σₗ +
-        x * ((-9/2 + 272/9 * ν)Sₗ + (-13/16 + 43/4 * ν)δm/m * Σₗ) +
-        x^(3/2) * (-16π * Sₗ - 31π/6 * δm/m * Σₗ) +
-        x^2 * (
-            (476645/6804 + 6172/189 * ν - 2810/27 * ν^2)Sₗ +
-            (9535/336 + 1849/126 * ν - 1501/36 * ν^2)δm/m * Σₗ
-        ) +
-        x^(5/2) * (
-            (-3485π/96 + 13879π/72 * ν)Sₗ + (-7163π/672 + 130583π/2016 * ν)δm/m * Σₗ
+    32c^5 / 5G * x^5 * ν^2 * @pn_expansion(
+        (x^(3/2) / (G * m^2)) * (
+            -4Sₗ - 5/4 * δm/m * Σₗ +
+            x * ((-9/2 + 272/9 * ν)Sₗ + (-13/16 + 43/4 * ν)δm/m * Σₗ) +
+            x^(3/2) * (-16π * Sₗ - 31π/6 * δm/m * Σₗ) +
+            x^2 * (
+                (476645/6804 + 6172/189 * ν - 2810/27 * ν^2)Sₗ +
+                (9535/336 + 1849/126 * ν - 1501/36 * ν^2)δm/m * Σₗ
+            ) +
+            x^(5/2) * (
+                (-3485π/96 + 13879π/72 * ν)Sₗ + (-7163π/672 + 130583π/2016 * ν)δm/m * Σₗ
+            )
         )
     )
 
