@@ -16,6 +16,11 @@ A state is a subtype of `StaticArray`, so it can also be passed directly to an O
 A 3-vector or a quaternion should be stored as components.  A state by itself can stand for
 a binary with no parameters; see [`Binary`](@ref).
 
+The number type `T` is the last parameter of a state type, as in `MyState{T}`.  A change of
+number type, as in `map(big, state)` or in the dual numbers of a derivative, then gives a
+state of the same type with the new number type, where StaticArrays alone would give a plain
+`SVector`.
+
 A new state type supplies four things.
 
   - Fields, preferably named after quantities of the shared vocabulary from the module
@@ -27,6 +32,19 @@ A new state type supplies four things.
   - A test item beside its definition that calls [`check_state`](@ref).
 """
 abstract type BinaryState{N,T} <: FieldVector{N,T} end
+
+# A state of another number type has the same type, with the new number type as its last
+# parameter; in every other case, the answer is StaticArrays'.
+function StaticArrays.similar_type(
+    ::Type{S}, ::Type{T}, size::Size
+) where {S<:BinaryState,T}
+    size === Size(S) || return StaticArrays.similar_type(SArray, T, size)
+    parameters = S isa DataType ? Tuple(S.parameters) : ()
+    if !isempty(parameters) && last(parameters) === eltype(S)
+        return Base.typename(S).wrapper{Base.front(parameters)...,T}
+    end
+    return T === eltype(S) ? S : StaticArrays.similar_type(SArray, T, size)
+end
 
 """
     BinaryParameters

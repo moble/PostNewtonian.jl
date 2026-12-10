@@ -2,7 +2,7 @@ module PostNewtonian
 
 using LinearAlgebra: LinearAlgebra
 using Quaternionic: AbstractQuaternion
-using StaticArrays: FieldVector
+using StaticArrays: StaticArrays, FieldVector, SArray, Size
 
 # Numbers and series; nothing here refers to a binary.
 include("arithmetic/numbers.jl")
