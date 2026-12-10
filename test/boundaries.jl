@@ -486,12 +486,12 @@ end
     # The checks read the source as text and do not load it, so what they cannot see is what
     # only the loaded code reveals.  A name is collected only where a local variable would
     # rarely stand: as the function of a call, unless it is an argument of the method around
-    # the call, as a macro, in a type, before a dot where it is the name of a module, and in
-    # an `import`.  A quantity named bare in a formula, as
-    # `ℰ` is inside a formula of `pn_expressions/`, is therefore not checked, and neither is
-    # a name that code builds when it runs.  Names are compared without their modules, so
-    # two parts that define the same name in different modules are treated as one owner,
-    # the earlier.
+    # the call, as a macro, in a type, unless it is a type parameter there, before a dot
+    # where it is the name of a module, and in an `import`.  A quantity named bare in a
+    # formula, as `ℰ` is inside a formula of `pn_expressions/`, is therefore not checked,
+    # and neither is a name that code builds when it runs.  Names are compared without their
+    # modules, so two parts that define the same name in different modules are treated as
+    # one owner, the earlier.
 
     function tree(files)
         src = mktempdir()
@@ -602,6 +602,17 @@ end
         String[]
     @test breach(Dict("core/types.jl" => types("apply(f, t) = mass(f(t))"))) ==
         ["core/types.jl uses `mass`, which belongs to variables/, a later part"]
+
+    # A type parameter is local to its method, its struct, or its `where` clause, as an
+    # argument is, so it is not a use of the name, even where a later part defines one, as
+    # `M` is here.  A name in the bound of a type parameter is still a use.
+    @test breach(Dict("core/types.jl" => types("f(t::M) where {M} = t"))) == String[]
+    @test breach(Dict("core/types.jl" => types("struct S{M<:Real}\n    m::M\nend"))) ==
+        String[]
+    @test breach(Dict("core/types.jl" => types("const V = Vector{M} where {M}"))) ==
+        String[]
+    @test breach(Dict("core/types.jl" => types("f(t::T) where {T<:M} = t"))) ==
+        ["core/types.jl uses `M`, which belongs to variables/, a later part"]
 
     # A name in front of a dot is a use only where it is the name of a module.  The field of
     # a local variable is written in the same way, and a local variable may have the name of
