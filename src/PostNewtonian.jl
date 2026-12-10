@@ -104,6 +104,8 @@ export BBH
 public BlackHole, Bodies
 
 include("binaries/validity.jl")
+public validity
+
 include("binaries/check_state.jl")
 public required_variables, check_state
 

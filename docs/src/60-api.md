@@ -185,6 +185,13 @@ Modules = [PostNewtonian]
 Pages = ["binaries/bodies.jl"]
 ```
 
+### The validity of a binary
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/validity.jl"]
+```
+
 ### The contract of a state type
 
 ```@autodocs
