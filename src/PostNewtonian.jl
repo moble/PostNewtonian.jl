@@ -1,6 +1,7 @@
 module PostNewtonian
 
 using LinearAlgebra: LinearAlgebra
+using Quaternionic: AbstractQuaternion
 using StaticArrays: FieldVector
 
 # Numbers and series; nothing here refers to a binary.
@@ -82,6 +83,10 @@ using .PNVariables: M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, red
 using .PNVariables: δ, mass_difference_ratio
 public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
 public δ, mass_difference_ratio
+using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.

@@ -144,6 +144,13 @@ Modules = [PostNewtonian.PNVariables]
 Pages = ["variables/masses.jl"]
 ```
 
+### The orbit and the frame
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/orbit.jl"]
+```
+
 ## The kinds of binary
 
 ### The contract of a state type
