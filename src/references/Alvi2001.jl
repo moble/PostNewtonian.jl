@@ -7,7 +7,7 @@
 # integral, the rate at which the companion turns about the hole's spin, and the rates of
 # change for an orbit inclined to the hole's equator.
 
-@pn_formulas module Alvi2001
+@formulas module Alvi2001
 
 # ## Notation
 #

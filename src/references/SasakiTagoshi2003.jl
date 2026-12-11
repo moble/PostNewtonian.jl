@@ -7,7 +7,7 @@
 # ``(dE/dt)_N``, but never gives its expression.  The only pointer in that paper is the
 # statement in its Section 2 that it follows the notation of this review.
 
-@pn_formulas module SasakiTagoshi2003
+@formulas module SasakiTagoshi2003
 
 # ## Notation
 #

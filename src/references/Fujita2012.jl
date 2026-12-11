@@ -6,7 +6,7 @@
 # Appendix B prints the flux through 22PN with decimal coefficients, on pages 16 to 20, and
 # is not transcribed.
 
-@pn_formulas module Fujita2012
+@formulas module Fujita2012
 
 # ## Notation
 #

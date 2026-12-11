@@ -11,7 +11,7 @@
 
 Define a [`Variable`](@ref): a quantity whose value does not depend on where any series is
 truncated.  A definition can be written only inside a formula module, which
-[`@pn_formulas`](@ref) makes.
+[`@formulas`](@ref) makes.
 
   - The first form gives the variable its formula, which may name only other variables.
   - The second defines a variable with no formula.  A state or the parameters have to store
@@ -138,9 +138,9 @@ function Definition(arguments)
             "\nThis is how a quantity was defined in version 0.10 of this\n" *
             "package: as a function of a `PNSystem`.  Since version 1, a\n" *
             "definition is `name = formula`, written inside a module made\n" *
-            "by `@pn_formulas`.\n" *
+            "by `@formulas`.\n" *
             "Got `function $(statement.args[1])`.\n" *
-            "See the docstrings of `@pn_formulas` and `@pn_expression`.",
+            "See the docstrings of `@formulas` and `@pn_expression`.",
         ),
     )
     label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
@@ -225,11 +225,11 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     isformulamodule(mod) || throw(
         ArgumentError(
             "\nA quantity can be defined only inside a formula module,\n" *
-            "which is a module made by `@pn_formulas`.  The numbers of a\n" *
+            "which is a module made by `@formulas`.  The numbers of a\n" *
             "formula stay exact there, and every formula checks the\n" *
             "domain of its module first.\n" *
             "Got `@$(macro_name(kind)) $(d.name)` in the module `$mod`.\n" *
-            "See the docstring of `@pn_formulas`, and \"How a formula is\n" *
+            "See the docstring of `@formulas`, and \"How a formula is\n" *
             "evaluated\" in the Design section of the documentation.",
         ),
     )

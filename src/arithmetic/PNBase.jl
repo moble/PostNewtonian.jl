@@ -3,7 +3,7 @@
 """
     PNBase
 
-A module containing the arithmetic of a formula, used by `@pn_formulas` modules in place of
+A module containing the arithmetic of a formula, used by `@formulas` modules in place of
 `Base`'s arithmetic.
 
 Using this arithmetic, a formula can be typed as printed in its paper, so its numbers are

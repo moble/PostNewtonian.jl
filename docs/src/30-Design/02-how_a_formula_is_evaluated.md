@@ -95,7 +95,7 @@ not export.)
 ```jldoctest formula
 julia> using PostNewtonian
 
-julia> using PostNewtonian: @pn_formulas, Circular, expansion
+julia> using PostNewtonian: @formulas, Circular, expansion
 
 julia> struct SimpleOrbit{T} <: BinaryState{2,T}
            v::T
@@ -113,7 +113,7 @@ julia> binary = Binary(SimpleOrbit(0.23, 0.0), SimpleMasses(0.6, 0.4));
 ```
 
 Formulas are typed in **formula modules**, which the macro
-[`@pn_formulas`](@ref) makes.  A quantity can only be defined inside
+[`@formulas`](@ref) makes.  A quantity can only be defined inside
 one, and a definition anywhere else is an error.  The first one here
 is the **vocabulary**, the module of the quantities that many papers
 share.  Note that this is a simplified version of the vocabulary
@@ -121,7 +121,7 @@ already in the package, which has many more quantities and formulas,
 but also already has each of these:
 
 ```jldoctest formula
-julia> @pn_formulas module SimpleVocabulary
+julia> @formulas module SimpleVocabulary
        iscompatible(binary, approximation) = true
        @variable M₁
        @variable M₂
@@ -158,7 +158,7 @@ this one.  This one will be a greatly simplified version of that full
 module, which has many more quantities and formulas.
 
 ```jldoctest formula
-julia> @pn_formulas module SimpleBlanchet2024
+julia> @formulas module SimpleBlanchet2024
        import ..SimpleVocabulary: c, G, ν, x
        iscompatible(binary, approximation) = isnoneccentric(binary)
        @pn_expression ℱ =
@@ -568,7 +568,7 @@ once.  The next example defines a short series, `a`, and squares it
 inside an expansion and outside one.
 
 ```jldoctest formula
-julia> @pn_formulas module Nested
+julia> @formulas module Nested
        import ..SimpleVocabulary: x
        iscompatible(binary, approximation) = true
        @pn_expression a = @pn_expansion(1 + x)
@@ -629,13 +629,13 @@ In standard Julia, `-1247/336` is a `Float64`, which is rounded as
 soon as it is computed; similarly with `4*π`, `√2`, etc.  A formula
 module is a [`baremodule`](@extref Julia :jl:keyword:`baremodule`),
 though; in a `baremodule`, the functions `/`, `*`, and `√` (along with
-almost all others) are not defined.  However, `@pn_formulas` begins
+almost all others) are not defined.  However, `@formulas` begins
 the module with `using PostNewtonian.PNBase` instead, so `+`, `-`,
 `*`, `/`, and `^` in a formula are the functions of the module
 [`PNBase`](@ref), which keep an exact number exact.
 
 ```jldoctest formula
-julia> @pn_formulas module Numbers
+julia> @formulas module Numbers
        iscompatible(binary, approximation) = true
        coefficient = -1247/336
        four_pi = 4π
@@ -754,6 +754,6 @@ The macros are in `src/formulas/definitions.jl` and
 | `named` | In a method that a macro wrote, the value of a name with a module in front or with indices, such as `Blanchet2024.ℱ` or `H[2, 2]`.  A bare name is resolved when the macro is expanded, and a name of these two kinds when the code runs. |
 | `called` | In such a method, a quantity that is called on another binary, as in `ℱ(aligned(binary))`, under the same approximation. |
 | `exact` | The check that raises an error for a decimal literal. |
-| [`@pn_formulas`](@ref) | The macro that makes a formula module. |
+| [`@formulas`](@ref) | The macro that makes a formula module. |
 | `prelude` | What a formula module has in place of `using Base`. |
 | `checked` | The check of one statement of a formula module. |

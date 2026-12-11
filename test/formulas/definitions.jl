@@ -9,13 +9,13 @@
     # made: the kind of the quantity, its name and its module, the names that are bound to
     # it, and its value, which is a whole number in each case, so the comparisons are exact.
     using .ToyFormulas: Separated, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, Variable, PNExpansionVariable
+    using PostNewtonian: PostNewtonian, @formulas, Variable, PNExpansionVariable
     using PostNewtonian: PNExpression, Family, c⁻¹exponent, ascii_name, unicode_name
     using PostNewtonian: MissingVariable
 
     # The formatter is turned off, so that each form stays as the docstring writes it.
     #! format: off
-    @pn_formulas module Forms
+    @formulas module Forms
     import ..Separated
     iscompatible(binary, approximation) = true
     @variable plain = 3
@@ -100,9 +100,9 @@ end
     # A kind that is stated again has to be the kind that the quantity has, because a
     # power of `1/c` that was silently ignored would truncate a series at the wrong order.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, formula, PNExpansionVariable
+    using PostNewtonian: PostNewtonian, @formulas, formula, PNExpansionVariable
 
-    @pn_formulas module Sandbox
+    @formulas module Sandbox
     iscompatible(binary, approximation) = true
     end
     definitions = quote
@@ -147,11 +147,11 @@ end
     # formula module refuses `using`.  A definition under a name that was imported
     # therefore gives the quantity of the other module a formula, and does not declare a
     # quantity of its own.
-    @pn_formulas module Library
+    @formulas module Library
     iscompatible(binary, approximation) = true
     @variable y
     end
-    @pn_formulas module Imported
+    @formulas module Imported
     import ..Library: y
     iscompatible(binary, approximation) = true
     @variable y = 3
@@ -176,9 +176,9 @@ end
     # formula raises an error at its first call.  A name in call position, or with a module
     # in front, is found when the code runs, and may be defined below.
     using .ToyFormulas: ToyFormulas, Separated, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, swapped
+    using PostNewtonian: PostNewtonian, @formulas, swapped
 
-    @pn_formulas module Names
+    @formulas module Names
     import ..ToyFormulas: ToyFormulas, Vocabulary, Vectors, Orbit, Separated
     import ..ToyFormulas.Vocabulary: M₁, M₂, M, ν, v, x
     import ..ToyFormulas.Vectors: λ̂
@@ -276,9 +276,9 @@ end
     # compared to a few rounding errors.  The position of each coefficient in its series
     # shows the power of `1/c` that the term was given.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, expansion, NoTerm
+    using PostNewtonian: PostNewtonian, @formulas, expansion, NoTerm
 
-    @pn_formulas module Powers
+    @formulas module Powers
     import ..ToyFormulas.Vocabulary: v, x
     iscompatible(binary, approximation) = true
     @variable outside = x^(3 / 2) + √x + x^(-1 / 2)
@@ -329,9 +329,9 @@ end
     # exactly with the coefficients of the whole series.  The orders are written as
     # literals, which the macro gives to the compiler, so each call must be inferred.
     using .ToyFormulas: Paper, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, expansion, NoTerm, swapped
+    using PostNewtonian: PostNewtonian, @formulas, expansion, NoTerm, swapped
 
-    @pn_formulas module Selected
+    @formulas module Selected
     import ..ToyFormulas.Paper: E
     import ..ToyFormulas.Modes: H
     import PostNewtonian: swapped
@@ -453,7 +453,7 @@ end
     for ((mod, call), got) ∈ calls
         @test_throws "defined in version 0.10" macroexpand(mod, call)
         @test_throws "Since version 1" macroexpand(mod, call)
-        @test_throws "by `@pn_formulas`." macroexpand(mod, call)
+        @test_throws "by `@formulas`." macroexpand(mod, call)
         @test_throws got macroexpand(mod, call)
     end
 
@@ -469,7 +469,7 @@ end
 
 @testitem "A definition outside a formula module is an error" setup = [ToyFormulas] begin
     # `@variable` and `@pn_expression` can be used only inside a formula module, which
-    # `@pn_formulas` makes.  Anywhere else the arithmetic is Julia's own, which rounds a
+    # `@formulas` makes.  Anywhere else the arithmetic is Julia's own, which rounds a
     # number such as `2/3` to a `Float64` before it meets the numbers of the binary, and no
     # domain is checked.  The first part expands each form of a definition in an ordinary
     # module and reads the error, which has to name the macro, the quantity, and the
@@ -484,7 +484,7 @@ end
     # value with `2/3` rounded first.  The state is this item's own, so that the formula
     # reaches no other item.
     using .ToyFormulas: Vocabulary, at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, BinaryState, MissingVariable
+    using PostNewtonian: PostNewtonian, @formulas, BinaryState, MissingVariable
 
     module Plain
     using PostNewtonian: @variable, @pn_expression, Binary
@@ -510,7 +510,7 @@ end
     end
     PostNewtonian.vocabulary(::Type{<:Stretched}) = Vocabulary
 
-    @pn_formulas module StretchedVariables
+    @formulas module StretchedVariables
     import ..Stretched
     import ..ToyFormulas.Vocabulary: Λ, M₁
     iscompatible(binary, approximation) = true
@@ -536,7 +536,7 @@ end
     # with the same decimals parsed at that precision, to 70 digits; a decimal that had
     # passed through a `Float64` would differ in the seventeenth.
     using .ToyFormulas: at, orbit
-    using PostNewtonian: PostNewtonian, @pn_formulas, written_decimal, @decimals
+    using PostNewtonian: PostNewtonian, @formulas, written_decimal, @decimals
 
     @test written_decimal(5.3) === 53//10
     @test written_decimal(153.8803) === 1538803//10000
@@ -549,7 +549,7 @@ end
     @test_throws "is not a decimal" written_decimal(1.5f0)
     @test_throws "fit in an `Int`" written_decimal(1e25)
 
-    @pn_formulas module Fit
+    @formulas module Fit
     import ..ToyFormulas.Vocabulary: ν, x
     iscompatible(binary, approximation) = true
     @decimals @variable whole = 153.8803 * ν - 0.1

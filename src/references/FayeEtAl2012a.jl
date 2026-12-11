@@ -4,7 +4,7 @@
 # spins through 3.5PN, and from it the (2,2) mode of the waveform for quasicircular orbits
 # to the same order.  This page transcribes that mode, Eq. (6.5) of arXiv:1204.1043v2.
 
-@pn_formulas module FayeEtAl2012a
+@formulas module FayeEtAl2012a
 
 # ## Notation
 #

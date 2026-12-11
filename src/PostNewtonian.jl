@@ -67,7 +67,7 @@ include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals
 
 include("formulas/modules.jl")
-public @pn_formulas, check_reference
+public @formulas, check_reference
 
 include("formulas/derivatives.jl")
 public Derivative, rate

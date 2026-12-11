@@ -6,7 +6,7 @@
 # part of the energy flux that is linear in the spins, through 4PN.  The first version of
 # the paper prints the same equation.
 
-@pn_formulas module MarsatEtAl2013
+@formulas module MarsatEtAl2013
 
 # ## Notation
 #

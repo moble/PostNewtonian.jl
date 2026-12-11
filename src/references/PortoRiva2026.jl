@@ -10,7 +10,7 @@
 # The package uses them through the function ``a_6^{c1}`` of [BiniDamour2013b](@citet), as
 # the last section explains.
 
-@pn_formulas module PortoRiva2026
+@formulas module PortoRiva2026
 
 # ## Notation
 #

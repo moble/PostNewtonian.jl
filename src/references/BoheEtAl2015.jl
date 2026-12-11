@@ -7,7 +7,7 @@
 # Sections III D and IV C of arXiv:1501.01529v1: the separation, the binding energy, and
 # the energy flux.
 
-@pn_formulas module BoheEtAl2015
+@formulas module BoheEtAl2015
 
 # ## Notation
 #

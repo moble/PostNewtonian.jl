@@ -1,7 +1,7 @@
-# `@pn_formulas`, `iscompatible`, and `check_reference`.
+# `@formulas`, `iscompatible`, and `check_reference`.
 
 """
-    @pn_formulas module Name
+    @formulas module Name
         ⋮
     end
 
@@ -42,12 +42,12 @@ formulas can be correctly applied.
     created as a sub-submodule, defining its own `iscompatible` or importing that of the
     submodule.
 """
-macro pn_formulas(expression)
+macro formulas(expression)
     Meta.isexpr(expression, :module) || throw(
         ArgumentError(
-            "\n`@pn_formulas` should be applied to a module, as in\n" *
-            "`@pn_formulas module Name … end`.\n" *
-            "See the docstring of `@pn_formulas`.",
+            "\n`@formulas` should be applied to a module, as in\n" *
+            "`@formulas module Name … end`.\n" *
+            "See the docstring of `@formulas`.",
         ),
     )
     # The name and the body are counted from the end, because a later Julia puts the
@@ -60,7 +60,7 @@ macro pn_formulas(expression)
         precompiling() && throw(
             ArgumentError(
                 "\nThe formula module `$name` is defined twice.\n" *
-                "See the docstring of `@pn_formulas`.",
+                "See the docstring of `@formulas`.",
             ),
         )
         return esc(quote
@@ -88,7 +88,7 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian.PNBase
     using PostNewtonian: γₑ, ζ
     using PostNewtonian: @variable, @pn_expression, @pn_expansion, @decimals
-    using PostNewtonian: @pn_formulas
+    using PostNewtonian: @formulas
     using PostNewtonian: PNExpansionVariable, terms
     import PostNewtonian: c⁻¹exponent, order_name, complete_order
     using PostNewtonian: Binary
@@ -100,7 +100,7 @@ const PRELUDE = Meta.parseall("""
     """)
 
 # The first statements of a formula module: the imports, and then the module's own `eval`
-# and `include`, which check what they are given, because `@pn_formulas` does not see code
+# and `include`, which check what they are given, because `@formulas` does not see code
 # that arrives through them.
 function prelude(name::Symbol)
     own = quote
@@ -122,7 +122,7 @@ function mandatory_domain(name::Symbol)
         "its formulas are correct.  Every formula module must define\n" *
         "a function `iscompatible(binary, approximation)` for that,\n" *
         "or import the function of its parent.\n" *
-        "See the docstring of `@pn_formulas`, and \"How a formula is\n" *
+        "See the docstring of `@formulas`, and \"How a formula is\n" *
         "evaluated\" in the Design section of the documentation."
     return :($isdefined($name, :iscompatible) || $throw($ArgumentError($message)))
 end
@@ -142,11 +142,11 @@ end
 checked(statement) = checked(statement, nothing)
 function checked(statement, line)
     if Meta.isexpr(statement, :module)
-        again = GlobalRef(@__MODULE__, Symbol("@pn_formulas"))
+        again = GlobalRef(@__MODULE__, Symbol("@formulas"))
         return Expr(:macrocall, again, something(line, LineNumberNode(0)), statement)
     elseif Meta.isexpr(statement, :macrocall) && Meta.isexpr(statement.args[end], :module)
-        # A module with a docstring in front, or one that has `@pn_formulas` already.
-        ismacro(statement, Symbol("@pn_formulas")) && return statement
+        # A module with a docstring in front, or one that has `@formulas` already.
+        ismacro(statement, Symbol("@formulas")) && return statement
         inside = checked(statement.args[end], line)
         return Expr(:macrocall, statement.args[1:(end - 1)]..., inside)
     end
@@ -156,7 +156,7 @@ function checked(statement, line)
             "\nThe test item $(repr(test.args[3])) is inside a formula module,\n" *
             "where the test runner does not look, so it would never run.\n" *
             "Put it below the `end` of the module, in the same file.\n" *
-            "See the docstring of `@pn_formulas`.",
+            "See the docstring of `@formulas`.",
         ),
     )
     brought = written_using(statement)
@@ -167,7 +167,7 @@ function checked(statement, line)
             "refused there, because a definition under a name that it\n" *
             "brought in would not give that quantity a formula.\n" *
             "Got `$brought`.\n" *
-            "See the docstring of `@pn_formulas`.",
+            "See the docstring of `@formulas`.",
         ),
     )
     return exact(statement, line, false)

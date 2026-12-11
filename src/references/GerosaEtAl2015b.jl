@@ -7,7 +7,7 @@
 # large while the separation of the holes lies between two values.  This page transcribes
 # those two values, Eq. (2) of arXiv:1506.09116v2.
 
-@pn_formulas module GerosaEtAl2015b
+@formulas module GerosaEtAl2015b
 
 # ## Notation
 #

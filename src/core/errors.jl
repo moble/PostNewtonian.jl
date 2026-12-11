@@ -60,7 +60,7 @@ The exception raised when a formula is evaluated outside the domain of its formu
 `quantity` is the name of the quantity, `reference` is the module that holds its formula,
 and `binary` and `approximation` are the types of the binary and of the approximation.  The
 domain is whatever the `iscompatible` function of the module accepts, described in
-[`@pn_formulas`](@ref).  It may depend on either type, because the conventions of an
+[`@formulas`](@ref).  It may depend on either type, because the conventions of an
 approximation are parameters of its type.  A formula can be used outside of its domain only
 by mapping, as through [`aligned`](@ref).
 """

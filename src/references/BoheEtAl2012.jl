@@ -6,7 +6,7 @@
 # arXiv:1212.5520v2: the separation, the precession of the orbital plane, the precession of
 # the spins, and the binding energy.
 
-@pn_formulas module BoheEtAl2012
+@formulas module BoheEtAl2012
 
 # ## Notation
 #
