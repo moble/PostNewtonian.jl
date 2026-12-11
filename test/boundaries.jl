@@ -88,7 +88,7 @@
 
     # The name that a signature or the head of a type defines, or `nothing` where it adds a
     # method to a function from elsewhere, as `Base.show(…) = …` does, or to a callable
-    # object, as `(q::PNFunction)(binary) = …` does.
+    # object, as `(q::Quantity)(binary) = …` does.
     defined_name(ex::Symbol) = ex
     defined_name(ex) = nothing
     function defined_name(ex::Expr)
@@ -222,7 +222,7 @@
     end
 
     # The arguments that a signature binds.  The function itself is one of them only where
-    # it is written as an argument, as the `q` of `(q::PNFunction)(binary) = …` is.
+    # it is written as an argument, as the `q` of `(q::Quantity)(binary) = …` is.
     add_arguments!(names, ex) = names
     add_arguments!(names, ex::Symbol) = push!(names, ex)
     function add_arguments!(names, ex::Expr)

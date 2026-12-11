@@ -279,7 +279,7 @@ function defined(mod::Module, d::Definition, kind::Type)
     isfamily = d.indices !== nothing
     type = existing isa Family ? eltype(typeof(existing)) : typeof(existing)
     what = isfamily ? "a family of quantities" : "a quantity"
-    existing isa (isfamily ? Family : PNFunction) || throw(
+    existing isa (isfamily ? Family : Quantity) || throw(
         ArgumentError(
             "\nA definition cannot give `$(d.name)` a formula, because `$(d.name)` is\n" *
             "already defined in this module as something that is not\n" *
@@ -472,7 +472,7 @@ end
 function quantity(reading::Reading, name::Symbol)
     (name ∉ reading.locals && isdefined(reading.mod, name)) || return nothing
     value = getglobal(reading.mod, name)
-    value isa PNFunction || return nothing
+    value isa Quantity || return nothing
     (reading.kind === Variable && value isa PNExpression) && throw(
         ArgumentError(
             "\nThe formula of a variable should name only variables, so\n" *
@@ -704,7 +704,7 @@ end
 # What a name with a module in front, or a member of a family, stands for in a formula: the
 # value of a quantity, and anything else as it is.  These are found when the code runs, so
 # they may be defined below the formula.  `kind` is that of the quantity being defined.
-@inline named(kind, q::PNFunction, binary, approximation) = q(binary, approximation)
+@inline named(kind, q::Quantity, binary, approximation) = q(binary, approximation)
 @inline named(kind, x, binary, approximation) = x
 function named(::Type{Variable}, q::PNExpression, binary, approximation)
     return throw(
@@ -719,7 +719,7 @@ end
 
 # A name in call position with one argument, as in `ℱ(aligned(binary))`: a quantity is
 # evaluated on the other binary under the same approximation, and anything else is called.
-@inline called(kind, q::PNFunction, other, approximation) = q(other, approximation)
+@inline called(kind, q::Quantity, other, approximation) = q(other, approximation)
 @inline called(kind, f::F, argument, approximation) where {F} = f(argument)
 function called(kind::Type{Variable}, q::PNExpression, other, approximation)
     return named(kind, q, other, approximation)

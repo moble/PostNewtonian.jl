@@ -164,7 +164,7 @@ end
 @testitem "The value of a quantity is stored, or replaced, or given by its formula" setup = [
     ToyFormulas
 ] begin
-    # The docstring of `PNFunction` gives the rule for the value of a quantity in five
+    # The docstring of `Quantity` gives the rule for the value of a quantity in five
     # steps, and this item takes them in order: a field of the state, a field of the
     # parameters, a replacement in the approximation, the formula, and
     # `MissingVariable`.  Every comparison is exact.  A stored value is returned as it is,

@@ -234,7 +234,7 @@ binary and an approximation, as in `ℱ(binary, pn(1))`.  The
 approximation may be left out whenever the value does not depend on
 it, as in `ν(binary)`.
 
-There are two kinds of quantity.  [`PNFunction`](@ref) is the
+There are two kinds of quantity.  [`Quantity`](@ref) is the
 supertype of both, and it is a subtype of [`Function`](@extref Julia
 :jl:type:`Core.Function`), because a quantity is called as one.
 
@@ -716,7 +716,7 @@ The quantities, and the rule that gives a quantity its value, are in
 
 | Name | What it is |
 | :-- | :-- |
-| [`PNFunction`](@ref) | The supertype of every quantity. |
+| [`Quantity`](@ref) | The supertype of every quantity. |
 | [`Variable`](@ref), [`PNExpression`](@ref) | The two kinds of quantity. |
 | [`PNExpansionVariable`](@ref) | A variable with a declared power of ``1/c``. |
 | `value` | The rule that gives a quantity its value: stored, replaced, or given by a formula. |
