@@ -27,11 +27,11 @@ include("core/errors.jl")
 public MissingVariable, MissingApproximation, IncompatibleBinary
 
 include("core/Binary.jl")
-export Binary, BinaryState, BinaryParameters
-public NoParameters
+export Binary
+public BinaryState, BinaryParameters, NoParameters
 
 include("core/binary_traits.jl")
-export isnonspinning,
+public isnonspinning,
     isspinaligned,
     isnoneccentric,
     isbound,
@@ -43,8 +43,8 @@ public spin_trait, orbit_trait
 public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
 
 include("core/Approximation.jl")
-export Approximation,
-    PNApproximation,
+export PNApproximation
+public Approximation,
     Harmonic,
     ADM,
     ConservedNormCovariant,
@@ -128,8 +128,7 @@ include("pn_expressions/PNExpressions.jl")
 # Schemes for evolving a binary.  We're well past the point where new formulas or variables
 # should be defined.  Expressions should come from above as well.
 include("schemes/Scheme.jl")
-export Scheme
-public tangent, termination, scheme, check_scheme
+public Scheme, tangent, termination, scheme, check_scheme
 
 include("schemes/TaylorT/TaylorT.jl")
 include("schemes/TaylorT/rates.jl")
@@ -150,10 +149,10 @@ include("evolution/generated.jl")
 # Use a Trajectory (including its Scheme) to generate a waveform (which is defined from the
 # references and pn_expressions; no new formulas or variables should be defined here).
 include("waveforms/mode_weights.jl")
-export mode_weights!, h!, Ψ_M!
+public mode_weights!, h!, Ψ_M!
 
 include("waveforms/sampling.jl")
-export uniform_in_phase
+public uniform_in_phase
 
 include("waveforms/coorbital.jl")
 export coorbital_waveform

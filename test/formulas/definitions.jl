@@ -176,7 +176,7 @@ end
     # formula raises an error at its first call.  A name in call position, or with a module
     # in front, is found when the code runs, and may be defined below.
     using .ToyFormulas: ToyFormulas, Separated, at, orbit
-    using PostNewtonian: PostNewtonian, @formulas, swapped
+    using PostNewtonian: PostNewtonian, @formulas, swapped, ADM
 
     @formulas module Names
     import ..ToyFormulas: ToyFormulas, Vocabulary, Vectors, Orbit, Separated

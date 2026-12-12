@@ -89,13 +89,15 @@ the type `T`, so `2` and `T` are the parameters of its supertype,
 `BinaryState{2,T}`.  The parameters are the two masses, which do not
 evolve in this example.  With the line after the two structs, a state
 of this type is declared to describe only circular orbits.  (The
-second line of the example brings in three names that the package does
-not export.)
+second and third lines of the example bring in names that the package
+does not export.)
 
 ```jldoctest formula
 julia> using PostNewtonian
 
 julia> using PostNewtonian: @formulas, Circular, expansion
+
+julia> using PostNewtonian: BinaryState, BinaryParameters
 
 julia> struct SimpleOrbit{T} <: BinaryState{2,T}
            v::T

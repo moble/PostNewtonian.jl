@@ -6,7 +6,7 @@
     # over `c`.
     using PostNewtonian
     using PostNewtonian: PostNewtonian, @formulas, BinaryState, BinaryParameters
-    using PostNewtonian: NoSpins, Circular
+    using PostNewtonian: NoSpins, Circular, ConservedNormCovariant, Harmonic, KeepIncomplete
 
     # A state that stores the two masses and the speed.
     struct Orbit{T} <: BinaryState{3,T}
@@ -410,7 +410,7 @@ end
     # The last part sets `TruncateIncomplete`, under which the energy stops at the order 1
     # that it declares complete, wherever it is named.
     using .ToyFormulas: Orbit, Orders, at
-    using PostNewtonian: expansion, NoTerm
+    using PostNewtonian: expansion, NoTerm, TruncateIncomplete
 
     binary = Binary(Orbit(0.6, 0.4, 0.5))
     x = 0.25
@@ -733,7 +733,7 @@ end
     # because a `BigFloat` allocates.  A failure means that some step has become a dynamic
     # call, which would slow every formula by orders of magnitude.
     using .ToyFormulas: Separated, Vocabulary, Paper, Orders, Modes, Vectors, at, orbit
-    using PostNewtonian: expansion, PNExpression
+    using PostNewtonian: expansion, PNExpression, TruncateIncomplete
 
     binary = orbit()
     pn = at(3; replacements=(Paper.a₆ => -239,))
