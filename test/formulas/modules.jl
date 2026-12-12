@@ -65,7 +65,7 @@ end
     # its own or imports its parent's, and a module that does neither is an error when it
     # is made.
     using .ToyFormulas: Paper, at, orbit
-    using PostNewtonian: PostNewtonian, @formulas, IncompatibleBinary, NoSpins, Bound
+    using PostNewtonian: PostNewtonian, @formulas, IncompatibleBinary, NoSpins, Bound, ADM
 
     binary = orbit()
     @test Paper.ℱ(binary, at(1)) isa Float64

@@ -4,6 +4,7 @@
     # on any orbit.  Every restriction is then false for it.  A failure would mean that a
     # formula for a restricted kind of binary could be applied silently to a general one.
     using PostNewtonian: spin_trait, orbit_trait, GenericSpins, AnyOrbit
+    using PostNewtonian: isbound, isnoneccentric, isnonspinning, isspinaligned
 
     S = ToyStates.Undeclared{Float64}
     @test spin_trait(S) === GenericSpins
@@ -20,6 +21,8 @@ end
     # with its definition written out, as a statement about the pair.  It also checks that
     # the restrictions nest: nonspinning implies aligned, and noneccentric implies bound.  A
     # failure names the pair of traits for which a predicate is wrong.
+    using PostNewtonian: isbound, iseccentric, iseccentricnonprecessing, isnoneccentric
+    using PostNewtonian: isnonspinning, isquasicircular, isquasispherical, isspinaligned
     using PostNewtonian:
         NoSpins,
         AlignedSpins,
@@ -61,6 +64,7 @@ end
     # same answer, and so do the predicates.  A failure means that one of the methods that
     # pass the question on to the state type is missing or wrong.
     using PostNewtonian: AlignedSpins, Circular, spin_trait, orbit_trait
+    using PostNewtonian: iseccentric, isnonspinning, isquasicircular
 
     state = ToyStates.Toy{AlignedSpins,Circular}(0.25, 1.5)
     binary = Binary(state)
@@ -81,6 +85,8 @@ end
     # is put into a type, `Val`, and Julia is asked whether it can infer that type.  A
     # failure means that a formula's check of its domain has become a branch at run time.
     using PostNewtonian: AlignedSpins, Bound
+    using PostNewtonian: isbound, iseccentric, iseccentricnonprecessing, isnoneccentric
+    using PostNewtonian: isnonspinning, isquasicircular, isquasispherical, isspinaligned
 
     binary = Binary(ToyStates.Toy{AlignedSpins,Bound}(0.25, 1.5))
     predicates = (

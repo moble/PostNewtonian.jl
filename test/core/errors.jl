@@ -5,6 +5,7 @@
     # names in the text, and for the call that the second message recommends.  A failure
     # means that a message has lost one of them.  Nothing else about the wording is checked.
     using PostNewtonian: MissingVariable, MissingApproximation, IncompatibleBinary
+    using PostNewtonian: ADM, BinaryState
 
     message(e) = sprint(showerror, e)
     B = Binary{BinaryState{1,Float64}}

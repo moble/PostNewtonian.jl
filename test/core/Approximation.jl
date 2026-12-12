@@ -1,6 +1,7 @@
 @testsnippet Approximations begin
     # The constructor in `core/` sets every part of an approximation.  The tests vary one
     # part at a time, so this fills in the package's defaults for the others.
+    using PostNewtonian: ConservedNormCovariant, Harmonic, KeepIncomplete
     function approximation_with(
         orders;
         coordinates=Harmonic(),
@@ -133,6 +134,7 @@ end
     # only a default, and one that names nothing.  A failure means that truncation, or a
     # check of the conventions, has become work that is done when the code runs.
     using PostNewtonian: PostNewtonian, order, coordinates, spin_variables
+    using PostNewtonian: ADM, CanonicalNewtonWigner, ConservedNormCovariant, Harmonic
 
     struct Mode <: Function end
     struct Flux <: Function end
@@ -179,6 +181,7 @@ end
     # The rule for incomplete orders and the replacements are stored as they are given.  The
     # replacements here are pairs of plain numbers, because no quantity exists yet to be
     # replaced; the test of what a replacement does belongs with the quantities.
+    using PostNewtonian: KeepIncomplete, TruncateIncomplete
     default = approximation_with((default=4,))
     @test default.incomplete === KeepIncomplete()
     @test default.replacements === ()
@@ -205,6 +208,7 @@ end
     # there would make every formula with an expansion slow.
     using PostNewtonian: incomplete, replacements, atorder, orders, order, coordinates
     using PostNewtonian: spin_variables
+    using PostNewtonian: ADM, CanonicalNewtonWigner, KeepIncomplete, TruncateIncomplete
 
     given = approximation_with(
         (default=3, waveform=7//2);
