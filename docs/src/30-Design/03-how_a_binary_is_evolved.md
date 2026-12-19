@@ -113,9 +113,9 @@ bodies.
 Two traits are declared for each state type: the kind of spins and the
 kind of orbit that it can describe.  For `Quasicircular`, they are
 [`AlignedSpins`](@ref), declared with [`spin_trait`](@ref), and
-[`Circular`](@ref), declared with [`orbit_trait`](@ref).  The traits
-are tested in the domain of a formula module through predicates, such
-as these:
+[`QuasicircularOrbit`](@ref), declared with [`orbit_trait`](@ref).
+The traits are tested in the domain of a formula module through
+predicates, such as these:
 
 ```jldoctest binary
 julia> using PostNewtonian: isspinaligned, isnoneccentric

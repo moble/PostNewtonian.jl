@@ -6,7 +6,8 @@
     # over `c`.
     using PostNewtonian
     using PostNewtonian: PostNewtonian, @formulas, BinaryState, BinaryParameters
-    using PostNewtonian: NoSpins, Circular, ConservedNormCovariant, Harmonic, KeepIncomplete
+    using PostNewtonian:
+        NoSpins, QuasicircularOrbit, ConservedNormCovariant, Harmonic, KeepIncomplete
 
     # A state that stores the two masses and the speed.
     struct Orbit{T} <: BinaryState{3,T}
@@ -25,7 +26,7 @@
 
     const States = Union{Orbit,Separated}
     PostNewtonian.spin_trait(::Type{<:States}) = NoSpins
-    PostNewtonian.orbit_trait(::Type{<:States}) = Circular
+    PostNewtonian.orbit_trait(::Type{<:States}) = QuasicircularOrbit
     function PostNewtonian.swapped(binary::Binary{<:Orbit})
         state = binary.state
         return Binary(Orbit(state.M₂, state.M₁, state.v), binary.parameters)

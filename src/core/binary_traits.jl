@@ -29,7 +29,7 @@ abstract type NoSpins <: AlignedSpins end
     AnyOrbit
 
 The widest trait of the orbit: a state type with this trait may describe any orbit, bound or
-not.  [`Bound`](@ref) and [`Circular`](@ref) are narrower.
+not.  [`Bound`](@ref) and [`QuasicircularOrbit`](@ref) are narrower.
 """
 abstract type AnyOrbit end
 
@@ -41,11 +41,12 @@ The trait of a state type that describes only bound orbits, which may be eccentr
 abstract type Bound <: AnyOrbit end
 
 """
-    Circular <: Bound
+    QuasicircularOrbit <: Bound
 
-The trait of a state type that describes only orbits with no eccentricity.
+The trait of a state type that describes only quasicircular orbits, which have no
+eccentricity.
 """
-abstract type Circular <: Bound end
+abstract type QuasicircularOrbit <: Bound end
 
 """
     spin_trait(S)
@@ -69,15 +70,15 @@ spin_trait(binary::Union{Binary,BinaryState}) = spin_trait(typeof(binary))
     orbit_trait(S)
     orbit_trait(binary)
 
-The trait of the orbits that the state type `S` describes: [`Circular`](@ref),
+The trait of the orbits that the state type `S` describes: [`QuasicircularOrbit`](@ref),
 [`Bound`](@ref), or [`AnyOrbit`](@ref).
 
 A state type should have its trait declared with a method, as in
-`orbit_trait(::Type{<:MyState}) = Circular`; the default will be  `AnyOrbit`.  The trait
-says what the type *can* describe, not what its numbers happen to be: a state that stores an
-eccentricity has `AnyOrbit` even when that eccentricity is zero.  The argument may also be a
-state instance, a [`Binary`](@ref) instance, or the type of one; these other methods will be
-defined automatically by the example above.
+`orbit_trait(::Type{<:MyState}) = QuasicircularOrbit`; the default will be `AnyOrbit`.  The
+trait says what the type *can* describe, not what its numbers happen to be: a state that
+stores an eccentricity has `AnyOrbit` even when that eccentricity is zero.  The argument may
+also be a state instance, a [`Binary`](@ref) instance, or the type of one; these other
+methods will be defined automatically by the example above.
 """
 orbit_trait(::Type{<:BinaryState}) = AnyOrbit
 orbit_trait(::Type{<:Binary{S}}) where {S<:BinaryState} = orbit_trait(S)
@@ -106,7 +107,7 @@ isspinaligned(binary) = spin_trait(binary) <: AlignedSpins
 
 Whether the state type of `binary` describes only orbits with no eccentricity.
 """
-isnoneccentric(binary) = orbit_trait(binary) <: Circular
+isnoneccentric(binary) = orbit_trait(binary) <: QuasicircularOrbit
 
 """
     isbound(binary)

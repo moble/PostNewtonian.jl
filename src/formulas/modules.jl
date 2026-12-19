@@ -102,7 +102,8 @@ const PRELUDE = Meta.parseall("""
     import PostNewtonian: c⁻¹exponent, order_name, complete_order
     using PostNewtonian: @order_name
     using PostNewtonian: Binary
-    using PostNewtonian: GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
+    using PostNewtonian: GenericSpins, AlignedSpins, NoSpins
+    using PostNewtonian: AnyOrbit, Bound, QuasicircularOrbit
     using PostNewtonian: isnonspinning, isspinaligned, isnoneccentric, isbound
     using PostNewtonian: isquasicircular, isquasispherical
     using PostNewtonian: coordinates, Harmonic, ADM, isharmonic, isadm

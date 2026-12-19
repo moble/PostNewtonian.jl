@@ -18,5 +18,5 @@ These orders are declared with [`complete_order`](@ref).  The energy that the ho
 black holes absorb is not included yet.
 """
 @pn_expression ℱ, gw_energy_flux = @pn_expansion(Blanchet2024.ℱ + MarsatEtAl2013.ℱₛ)
-complete_order(::typeof(ℱ), ::Type{<:NoSpins}, ::Type{<:Circular}) = 9 / 2
-complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 3 / 2
+complete_order(::typeof(ℱ), ::Type{<:NoSpins}, ::Type{<:QuasicircularOrbit}) = 9 / 2
+complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:QuasicircularOrbit}) = 3 / 2

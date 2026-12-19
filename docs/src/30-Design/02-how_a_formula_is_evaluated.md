@@ -95,7 +95,7 @@ does not export.)
 ```jldoctest formula
 julia> using PostNewtonian
 
-julia> using PostNewtonian: @formulas, Circular, expansion
+julia> using PostNewtonian: @formulas, QuasicircularOrbit, expansion
 
 julia> using PostNewtonian: BinaryState, BinaryParameters
 
@@ -109,7 +109,8 @@ julia> struct SimpleMasses{T} <: BinaryParameters
            M₂::T
        end
 
-julia> PostNewtonian.orbit_trait(::Type{<:SimpleOrbit}) = Circular;
+julia> PostNewtonian.orbit_trait(::Type{<:SimpleOrbit}) =
+           QuasicircularOrbit;
 
 julia> binary = Binary(SimpleOrbit(0.23, 0.0), SimpleMasses(0.6, 0.4));
 ```
@@ -173,7 +174,7 @@ The module imports from the vocabulary only the variables that its
 formula uses.  Its domain is the binaries whose orbits are not
 eccentric, which [`isnoneccentric`](@ref) tests.  A binary whose state
 is a `SimpleOrbit` is in that domain, because a `SimpleOrbit` was
-declared to be `Circular`.
+declared to be `QuasicircularOrbit`.
 
 Next, we will set out what is entailed in our [`Approximation`](@ref)
 — the PN orders at which series are truncated, the conventions in

@@ -11,15 +11,15 @@ The trait can be any of the ones returned by [`spin_trait`](@ref) and [`orbit_tr
 and a trait requires what every wider trait requires.  Each spin trait requires the spins
 [`χ⃗₁`](@ref) and [`χ⃗₂`](@ref), which a nonspinning state gives as zero.  Each orbit trait
 requires the masses [`M₁`](@ref) and [`M₂`](@ref) and the frame rotor [`R`](@ref), and
-`Circular` adds [`v`](@ref) and [`Φ`](@ref).  These are the variables that the vocabulary
-does not give formulas for, apart from those that an approximation supplies.  A state with
-aligned spins, for example, may compute the rotor from the phase, where a state with generic
-spins stores its components.
+`QuasicircularOrbit` adds [`v`](@ref) and [`Φ`](@ref).  These are the variables that the
+vocabulary does not give formulas for, apart from those that an approximation supplies.  A
+state with aligned spins, for example, may compute the rotor from the phase, where a state
+with generic spins stores its components.
 """
 function required_variables end
 required_variables(::Type{<:GenericSpins}) = (χ⃗₁, χ⃗₂)
 required_variables(::Type{<:AnyOrbit}) = (M₁, M₂, R)
-required_variables(::Type{<:Circular}) = (required_variables(AnyOrbit)..., v, Φ)
+required_variables(::Type{<:QuasicircularOrbit}) = (required_variables(AnyOrbit)..., v, Φ)
 
 # The sample value of each field that a state type may have: a binary of unequal masses
 # whose spins along `ℓ̂` have opposite signs, late in its inspiral.

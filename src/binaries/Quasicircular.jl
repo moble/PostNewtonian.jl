@@ -24,7 +24,7 @@ struct Quasicircular{T} <: BinaryState{6,T}
 end
 
 spin_trait(::Type{<:Quasicircular}) = AlignedSpins
-orbit_trait(::Type{<:Quasicircular}) = Circular
+orbit_trait(::Type{<:Quasicircular}) = QuasicircularOrbit
 
 """
     QuasicircularVariables

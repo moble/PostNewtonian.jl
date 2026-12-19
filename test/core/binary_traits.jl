@@ -27,14 +27,14 @@ end
         NoSpins,
         AlignedSpins,
         GenericSpins,
-        Circular,
+        QuasicircularOrbit,
         Bound,
         AnyOrbit,
         spin_trait,
         orbit_trait
 
     spins = (NoSpins, AlignedSpins, GenericSpins)
-    orbits = (Circular, Bound, AnyOrbit)
+    orbits = (QuasicircularOrbit, Bound, AnyOrbit)
 
     for Sp ∈ spins, Or ∈ orbits
         S = ToyStates.Toy{Sp,Or,Float64}
@@ -44,13 +44,14 @@ end
 
             @test isnonspinning(S) == (Sp === NoSpins)
             @test isspinaligned(S) == (Sp !== GenericSpins)
-            @test isnoneccentric(S) == (Or === Circular)
+            @test isnoneccentric(S) == (Or === QuasicircularOrbit)
             @test isbound(S) == (Or !== AnyOrbit)
 
-            @test isquasicircular(S) == (Or === Circular && Sp !== GenericSpins)
-            @test isquasispherical(S) == (Or === Circular)
-            @test iseccentric(S) == (Or !== Circular)
-            @test iseccentricnonprecessing(S) == (Or !== Circular && Sp !== GenericSpins)
+            @test isquasicircular(S) == (Or === QuasicircularOrbit && Sp !== GenericSpins)
+            @test isquasispherical(S) == (Or === QuasicircularOrbit)
+            @test iseccentric(S) == (Or !== QuasicircularOrbit)
+            @test iseccentricnonprecessing(S) ==
+                (Or !== QuasicircularOrbit && Sp !== GenericSpins)
 
             @test !isnonspinning(S) || isspinaligned(S)
             @test !isnoneccentric(S) || isbound(S)
@@ -63,15 +64,15 @@ end
     # the state type, a state, a binary, or the type of a binary.  All four have to give the
     # same answer, and so do the predicates.  A failure means that one of the methods that
     # pass the question on to the state type is missing or wrong.
-    using PostNewtonian: AlignedSpins, Circular, spin_trait, orbit_trait
+    using PostNewtonian: AlignedSpins, QuasicircularOrbit, spin_trait, orbit_trait
     using PostNewtonian: iseccentric, isnonspinning, isquasicircular
 
-    state = ToyStates.Toy{AlignedSpins,Circular}(0.25, 1.5)
+    state = ToyStates.Toy{AlignedSpins,QuasicircularOrbit}(0.25, 1.5)
     binary = Binary(state)
 
     for x ∈ (typeof(state), state, binary, typeof(binary))
         @test spin_trait(x) === AlignedSpins
-        @test orbit_trait(x) === Circular
+        @test orbit_trait(x) === QuasicircularOrbit
         @test isquasicircular(x)
         @test !isnonspinning(x)
         @test !iseccentric(x)

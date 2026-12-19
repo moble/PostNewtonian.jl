@@ -42,7 +42,7 @@ public isnonspinning,
     iseccentric,
     iseccentricnonprecessing
 public spin_trait, orbit_trait
-public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, Circular
+public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, QuasicircularOrbit
 
 include("core/Approximation.jl")
 export PNApproximation

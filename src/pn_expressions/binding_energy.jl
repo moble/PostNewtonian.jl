@@ -20,8 +20,8 @@ orders are declared with [`complete_order`](@ref).
 Its derivative with respect to [`v`](@ref) is [`ℰ′`](@ref).
 """
 @pn_expression ℰ, binding_energy = @pn_expansion(BoheEtAl2012.E)
-complete_order(::typeof(ℰ), ::Type{<:NoSpins}, ::Type{<:Circular}) = 7 / 2
-complete_order(::typeof(ℰ), ::Type{<:AlignedSpins}, ::Type{<:Circular}) = 3 / 2
+complete_order(::typeof(ℰ), ::Type{<:NoSpins}, ::Type{<:QuasicircularOrbit}) = 7 / 2
+complete_order(::typeof(ℰ), ::Type{<:AlignedSpins}, ::Type{<:QuasicircularOrbit}) = 3 / 2
 
 """
     ℰ′(binary, approximation)
