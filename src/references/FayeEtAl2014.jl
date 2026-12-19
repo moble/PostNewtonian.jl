@@ -17,18 +17,18 @@ import PostNewtonian: δ as Δ, ν
 
 # Appendix C writes the strain as ``h \equiv h_+ - \mathrm{i} h_\times``, and Eq. (C7)
 # expands it in spin-weighted spherical harmonics as
-# ``h = \sum_{\ell m} h_{\ell m} Y^{\ell m}_{-2}``, with the conventions of
+# ``h = \sum_{\ell, m} h_{\ell, m} Y^{\ell, m}_{-2}``, with the conventions of
 # [BlanchetEtAl2008](@citet) and [FayeEtAl2012a](@citet).  Fig. 1 of the latter shows that
 # the first vector of its basis of polarizations points toward the ascending node, so this
 # strain is the negative of the package's.  Its footnote 5 notes the same difference of
 # sign from [Kidder2007](@citet), whose modes have the package's sign.  Eq. (4.15) factors
 # each mode as
 # ```math
-# h_{\ell m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}} \, H_{\ell m} \,
+# h_{\ell, m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}} \, H_{\ell, m} \,
 #   \mathrm{e}^{-\mathrm{i} m ψ} ,
 # ```
 # where ``R`` is the distance to the source.  This page gives the dimensionless
-# ``H_{\ell m}``, which the code writes as `H[ℓ, m]`, and the package applies the factor in
+# ``H_{\ell, m}``, which the code writes as `H[ℓ, m]`, and the package applies the factor in
 # front, the phase, and the sign where it assembles the strain.  The paper counts the order
 # of a term from that factor, so the term in ``x^{1/2}`` is of order 0.5PN and the term in
 # ``x^{7/2}`` of order 3.5PN, and the series below are counted in the same way.  The paper
@@ -70,7 +70,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.18a)](@id FayeEtAl2014.Eq_4_18a) gives the (3,3) mode through 3.5PN:
 # ```math
 # \begin{aligned}
-# H_{33} &= -\frac{3}{4} \mathrm{i} \sqrt{\frac{15}{14}} \, Δ \bigg[x^{1/2}
+# H_{3,3} &= -\frac{3}{4} \mathrm{i} \sqrt{\frac{15}{14}} \, Δ \bigg[x^{1/2}
 #   + x^{3/2} \biggl(-4 + 2 ν\biggr)
 #   + x^2 \left(3 π + \mathrm{i} \Bigl[-\frac{21}{5} + 6 \ln (3/2)\Bigr]\right) \\
 # &+ x^{5/2} \left(\frac{123}{110} - \frac{1838 ν}{165} + \frac{887 ν^2}{330}\right)
@@ -107,7 +107,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.18b)](@id FayeEtAl2014.Eq_4_18b) gives the (3,1) mode through 3.5PN:
 # ```math
 # \begin{aligned}
-# H_{31} &= \frac{\mathrm{i} \, Δ}{12 \sqrt{14}} \bigg[x^{1/2}
+# H_{3,1} &= \frac{\mathrm{i} \, Δ}{12 \sqrt{14}} \bigg[x^{1/2}
 #   + x^{3/2} \left(-\frac{8}{3} - \frac{2 ν}{3}\right)
 #   + x^2 \left(π + \mathrm{i} \Big[-\frac{7}{5} - 2 \ln 2\Big]\right) \\
 # &+ x^{5/2} \left(\frac{607}{198} - \frac{136 ν}{99} - \frac{247 ν^2}{198}\right)
@@ -147,9 +147,9 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # whose orbit stays in one plane.  For such an orbit,
 # [Eq. (3.13)](@ref FayeEtAl2012a.Eq_3_13) of [FayeEtAl2012a](@citet) relates each mode to
 # the complex conjugate of the mode with the opposite ``m``.  The factor in front of
-# ``H_{\ell m}`` in Eq. (4.15) is real, so the relation holds for ``H_{\ell m}`` as well:
+# ``H_{\ell, m}`` in Eq. (4.15) is real, so the relation holds for ``H_{\ell, m}`` as well:
 # ```math
-# H_{\ell m} = (-1)^\ell \, \overline{H}_{\ell,-m} .
+# H_{\ell, m} = (-1)^\ell \, \overline{H}_{\ell,-m} .
 # ```
 # It gives the modes with ``m < 0``.  The paper gives no other mode, and it notes below
 # Eqs. (4.18) that the (3,2) and (3,0) modes cannot yet be computed at 3.5PN, so this page

@@ -151,7 +151,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (6.17)](@id BlanchetEtAl2023c.Eq_6_17) gives the (2,2) mode through 4PN:
 # ```math
 # \begin{aligned}
-# H_{22} &= 1 + \biggl(-\frac{107}{42} + \frac{55}{42} ν\biggr) x + 2 π x^{3/2}
+# H_{2,2} &= 1 + \biggl(-\frac{107}{42} + \frac{55}{42} ν\biggr) x + 2 π x^{3/2}
 #   + \biggl(-\frac{2173}{1512} - \frac{1069}{216} ν + \frac{2047}{1512} ν^2\biggr) x^2
 #   + \left[-\frac{107 π}{21} + \left(\frac{34 π}{21} - 24 \, \mathrm{i}\right) ν\right]
 #   x^{5/2} \\
