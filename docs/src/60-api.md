@@ -318,6 +318,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/merger_estimates.jl"]
 ```
 
+### The up–down instability
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/up_down_instability.jl"]
+```
+
 ## Schemes
 
 ```@autodocs

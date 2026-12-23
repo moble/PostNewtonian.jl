@@ -189,6 +189,8 @@ using .PNExpressions: Ω_ISCO, Omega_ISCO
 public Ω_ISCO, Omega_ISCO
 using .PNExpressions: τ, estimated_time_to_merger
 public τ, estimated_time_to_merger
+using .PNExpressions: Ω_ud₊, Omega_ud_plus, Ω_ud₋, Omega_ud_minus
+public Ω_ud₊, Omega_ud_plus, Ω_ud₋, Omega_ud_minus
 
 # Schemes for evolving a binary.  From here on, formulas are written only from the
 # expressions included above, as the rates of a scheme are in its formula module.
