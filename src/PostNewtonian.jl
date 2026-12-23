@@ -183,6 +183,8 @@ using .PNExpressions: Ω⃗ₚ, Omega_p
 public Ω⃗ₚ, Omega_p
 using .PNExpressions: Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
 public Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
+using .PNExpressions: χ⃗̇ₐ₁, chi1_dot_absorbed, χ⃗̇ₐ₂, chi2_dot_absorbed
+public χ⃗̇ₐ₁, chi1_dot_absorbed, χ⃗̇ₐ₂, chi2_dot_absorbed
 using .PNExpressions: h, Ψ_M
 public h, Ψ_M
 using .PNExpressions: Ω_ISCO, Omega_ISCO

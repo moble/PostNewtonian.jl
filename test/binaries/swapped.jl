@@ -27,7 +27,7 @@
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO, τ
-    using PostNewtonian: Ω_ud₊, Ω_ud₋
+    using PostNewtonian: Ω_ud₊, Ω_ud₋, χ⃗̇ₐ₁, χ⃗̇ₐ₂
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
     using Quaternionic: 𝐤
 
@@ -51,6 +51,7 @@
         (Ω⃗ᵪ₁, Ω⃗ᵪ₂),
         (Ṁ₁, Ṁ₂),
         (Ṡ₁, Ṡ₂),
+        (χ⃗̇ₐ₁, χ⃗̇ₐ₂),
     )
     even = (G, c, M, μ, ν, ℳ, v, x, Ω, ℓ̂, γₚₙ, r, r₀′, L⃗_N, χₑ, χₚ, S⃗, Sˡ, Σⁿ, Σλ, Λ̃)
     even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁, v̇ₜ₄, v̇ₜ₅, Γ, γₚₙ′, r′, Ω⃗ₚ, ϖ⃗ₛₛ, Ω_ISCO, τ, Ω_ud₊, Ω_ud₋)
@@ -79,7 +80,8 @@
     twice = Dict{Any,Any}(q => value(q) for q ∈ quantities)
     twice[Φ] = binary -> Φ(binary) + π + π
     foreach(q -> twice[q] = negated(q), (R, Rʷ, Rˣ, Rʸ, Rᶻ))
-    black_holes_only = (Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, v̇ₜ₁, v̇ₜ₄, v̇ₜ₅)
+    black_holes_only = (Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, χ⃗̇ₐ₁, χ⃗̇ₐ₂)
+    black_holes_only = (black_holes_only..., v̇ₜ₁, v̇ₜ₄, v̇ₜ₅)
     # The effective spins of Buonanno et al. (2012) are real only for `κ₁ κ₂ ≤ 1`, so the
     # modes with `ℓ = 2`, whose spin terms use them, raise a `DomainError` for this star.
     black_holes_only = (black_holes_only..., (h[2, m] for m ∈ -2:2)...)
