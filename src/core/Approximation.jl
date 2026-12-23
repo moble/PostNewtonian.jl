@@ -159,7 +159,8 @@ The [`Approximation`](@ref) of the post-Newtonian schemes.  It has four parts.
   - `replacements` is a tuple of pairs, each of which gives a quantity a value, as in `a₆ᶜ¹
     => -239`.  The value is a number or another quantity.  This is how a coefficient that a
     paper leaves open or a gauge constant is supplied, and how a formula is replaced by
-    another.
+    another.  A quantity can be replaced only once, so a second pair with the same key
+    raises an `ArgumentError`.
 
 In this form, every part is stated rather than assumed.  In the form for everyday use,
 `PNApproximation(orders, replacements...; coordinates, spin_variables, incomplete)`,
@@ -198,6 +199,15 @@ struct PNApproximation{
             return Rational{Int}(order)
         end
         O = NamedTuple{names}(rationals)
+        key = repeated(replacements...)
+        key === nothing || throw(
+            ArgumentError(
+                "\nAn approximation can replace each quantity only once,\n" *
+                "but this one is replaced more than once.\n" *
+                "Got `$(repr(key))`.\n" *
+                "See the docstring of `PNApproximation`.",
+            ),
+        )
         return new{O,C,S,I,R}(coordinates, spin_variables, incomplete, replacements)
     end
 
@@ -207,6 +217,13 @@ struct PNApproximation{
     ) where {O,C<:Coordinates,S<:SpinVariables,I<:IncompleteOrders,R<:Tuple{Vararg{Pair}}}
         return new{O,C,S,I,R}(coordinates, spin_variables, incomplete, replacements)
     end
+end
+
+# The first key that is given twice among the pairs of replacements, or `nothing`.
+@inline repeated() = nothing
+@inline function repeated(pair::Pair, rest::Pair...)
+    any(other -> other.first === pair.first, rest) && return pair.first
+    return repeated(rest...)
 end
 
 """
