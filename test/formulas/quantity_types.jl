@@ -252,6 +252,34 @@ end
     @test_throws MissingVariable Vocabulary.v(undeclared, at(3))
 end
 
+@testitem "`stored_quantities` names the quantity of each field of a state" setup = [
+    ToyFormulas
+] begin
+    # `stored_quantities(S)` gives the quantity that each field of the state type `S`
+    # stores, in the order of the fields: the quantity of the state's vocabulary whose
+    # first name is the name of the field, or `nothing`.  This item checks it exactly for
+    # `Quasicircular`, whose vocabulary is the package's, for the toy state `Orbit`, whose
+    # vocabulary is a toy one, and for a state of its own with a field `Phi`, the ASCII
+    # spelling of `Φ`, which formulas cannot read.  It also checks that the result is
+    # inferred, as a tuple of singletons, so that a constructor that calls each quantity
+    # does not dispatch at run time.  A failure means that a state would be built from,
+    # or checked against, the wrong quantities.
+    using PostNewtonian: PostNewtonian, stored_quantities, BinaryState
+    using PostNewtonian: M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ
+    using .ToyFormulas: Orbit, Vocabulary
+    using Test: @inferred
+
+    struct Spelled{T} <: BinaryState{2,T}
+        M₁::T
+        Phi::T
+    end
+
+    @test stored_quantities(Quasicircular) === (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
+    @test (@inferred stored_quantities(Quasicircular{Float64})) === (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
+    @test stored_quantities(Orbit) === (Vocabulary.M₁, Vocabulary.M₂, Vocabulary.v)
+    @test (@inferred stored_quantities(Spelled{Float64})) === (M₁, nothing)
+end
+
 @testitem "A quantity is called without an approximation if it does not need one" setup = [
     ToyFormulas
 ] begin
