@@ -204,6 +204,7 @@ public v̇ₜ₁, TaylorT1_v_dot
 
 include("schemes/TaylorT/TaylorT.jl")
 export TaylorT1
+public TaylorT, v̇ₜ
 
 include("schemes/TaylorT/termination.jl")
 
