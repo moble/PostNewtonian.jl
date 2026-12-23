@@ -51,30 +51,36 @@ end
 @testitem "The modes are truncated at the order named `waveform`" setup = [
     VocabularySamples
 ] begin
-    # The name `waveform` is declared for the order of the family `h`, the modes of the
-    # strain, and each mode has it, so they can be truncated at an order of their own, as
-    # under `PNApproximation((default=7//2, waveform=1))`, while the energy `ℰ` and the flux
-    # `ℱ` are truncated at the order named `default`.  The amplitude of Blanchet (2013)
-    # inside a mode is truncated at the order of the mode as well.  So each mode under that
-    # approximation must be exactly the mode at 1PN, and the energy and the flux exactly
-    # those at 3.5PN, and every known term of the energy is kept under an approximation that
-    # names only `waveform`.  A failure means that the order that a caller chose for the
-    # waveform would also truncate the evolution, or would not be applied to the modes.
-    using PostNewtonian: h, order_name, ℰ, ℱ
+    # The name `waveform` is declared for the order of the families `h`, the modes of the
+    # strain, and `Ψ_M`, the modes of the supermomentum, and each mode has it, so they can
+    # be truncated at an order of their own, as under
+    # `PNApproximation((default=7//2, waveform=1))`, while the energy `ℰ` and the flux `ℱ`
+    # are truncated at the order named `default`.  The amplitudes of Blanchet (2013) and
+    # of Mitman et al. (2022) inside a mode are truncated at the order of the mode as well.
+    # So each mode under that approximation must be exactly the mode at 1PN, and the
+    # energy and the flux exactly those at 3.5PN, and every known term of the energy is
+    # kept under an approximation that names only `waveform`.  A failure means that the
+    # order that a caller chose for the waveform would also truncate the evolution, or
+    # would not be applied to the modes.
+    using PostNewtonian: h, Ψ_M, order_name, ℰ, ℱ
 
-    @test order_name(h) === :waveform
-    @test order_name(h[2, 2]) === :waveform
-    @test order_name(h[8, -7]) === :waveform
+    for family ∈ (h, Ψ_M)
+        @test order_name(family) === :waveform
+        @test order_name(family[2, 2]) === :waveform
+        @test order_name(family[8, -7]) === :waveform
+    end
 
     split = PNApproximation((default=7//2, waveform=1))
     only_waveform = PNApproximation((waveform=2,))
     for T ∈ number_types
         binary = black_holes(T)
-        for (ℓ, m) ∈ ((2, 2), (2, 1), (2, -2), (3, 3), (4, 4), (2, 0))
-            @test h[ℓ, m](binary, split) == h[ℓ, m](binary, PNApproximation(1))
-            @test h[ℓ, m](binary, only_waveform) == h[ℓ, m](binary, PNApproximation(2))
+        for family ∈ (h, Ψ_M), (ℓ, m) ∈ ((2, 2), (2, 1), (2, -2), (3, 3), (4, 4), (2, 0))
+            mode = family[ℓ, m]
+            @test mode(binary, split) == mode(binary, PNApproximation(1))
+            @test mode(binary, only_waveform) == mode(binary, PNApproximation(2))
         end
         @test h[2, 2](binary, split) != h[2, 2](binary, PNApproximation(7//2))
+        @test Ψ_M[2, 0](binary, split) != Ψ_M[2, 0](binary, PNApproximation(7//2))
         for q ∈ (ℰ, ℱ)
             @test q(binary, split) == q(binary, PNApproximation(7//2))
             @test q(binary, only_waveform) == q(binary, PNApproximation())
