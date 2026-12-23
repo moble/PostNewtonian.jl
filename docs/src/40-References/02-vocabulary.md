@@ -138,8 +138,7 @@ state of any type can be made from any binary.
 
 A symbol that one paper introduces and a few others use is defined on
 the page of the paper that introduces it, and the others import it
-from there, as in `import ..Marsat2014: κ₊, κ₋`.  Most of these
-pages aren't loaded yet.
+from there, as in `import ..Marsat2014: κ₊, κ₋`.
 
 The components of the spins along the frame of the binary, such as
 `Sₗ = S⃗ ⋅ ℓ̂`, are also among these symbols.  The page of
