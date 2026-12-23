@@ -162,6 +162,7 @@ include("references/FayeEtAl2014.jl")
 include("references/BoyleEtAl2014.jl")
 include("references/Marsat2014.jl")
 include("references/BoheEtAl2015.jl")
+include("references/GerosaEtAl2015b.jl")
 include("references/BiniEtAl2020b.jl")
 include("references/BiniEtAl2020c.jl")
 include("references/MitmanEtAl2022.jl")
@@ -170,7 +171,6 @@ include("references/Blanchet2024.jl")
 include("references/PortoRiva2026.jl")
 
 if false
-    include("references/GerosaEtAl2015b.jl")
 end
 
 # The package's choice of formula for each quantity.  These should just come from the
