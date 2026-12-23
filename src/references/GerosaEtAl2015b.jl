@@ -5,7 +5,8 @@
 # spins leaves unchanged.  They show that it can be unstable: when the spin of the heavier
 # hole is aligned and the spin of the lighter is antialigned, a small misalignment grows
 # large while the separation of the holes lies between two values.  This page transcribes
-# those two values, Eq. (2) of arXiv:1506.09116v2.
+# those two values, Eq. (2) of arXiv:1506.09116v2, and the frequencies of the waves that the
+# paper gives at them.
 
 @formulas module GerosaEtAl2015b
 
@@ -57,6 +58,33 @@ iscompatible(binary, approximation) =
 
 # The lower sign gives the smaller bound.
 @variable r_ud₋ = (√χ₁ - √(q * χ₂))^4 / (1 - q)^2 * M
+
+# The paragraph "GW astronomy" gives the frequencies of the gravitational waves emitted at
+# these separations:
+# ```math
+# f_{\mathrm{ud}\pm} \simeq 6.4 \times 10^4 \, \mathrm{Hz}
+#   \left(\frac{M}{M_\odot}\right)^{-1}
+#   \frac{(1 - q)^3}{(\sqrt{χ_1} \pm \sqrt{q χ_2})^6} .
+# ```
+# This is Kepler's law ``Ω = \sqrt{G M / r^3}`` at ``r_{\mathrm{ud}\pm}``, with the
+# frequency of the waves ``f = Ω / π``, and the number in front is ``c^3 / (π G M_\odot)``
+# rounded to two digits.  The code writes that factor exactly, with ``M`` in place of
+# ``M_\odot``.  The paper takes ``q \leq 1``, where ``(1 - q)^3`` is ``|1 - q|^3``, and the
+# code writes ``\sqrt{(1 - q)^6}``, so that the frequencies, like Eq. (2), take the same
+# values when the labels of the bodies are exchanged.  The upper sign gives the lower
+# frequency, at the larger separation.
+@variable f_ud₊ = c^3 * √((1 - q)^6) / (π * G * M * (√χ₁ + √(q * χ₂))^6)
+
+# The lower sign gives the higher frequency, at the smaller separation.
+@variable f_ud₋ = c^3 * √((1 - q)^6) / (π * G * M * (√χ₁ - √(q * χ₂))^6)
+
+# The paper doesn't name the orbital frequencies at these separations.  As on the page of
+# [HannaEtAl2008](@citet), the frequency of the waves is twice the orbital frequency, so
+# that orbital frequency is ``Ω = π f``.
+@variable Ω_ud₊ = π * f_ud₊
+
+# The same holds for the lower sign.
+@variable Ω_ud₋ = π * f_ud₋
 
 #-
 end # module GerosaEtAl2015b
