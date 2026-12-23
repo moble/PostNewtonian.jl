@@ -17,7 +17,8 @@
     # Swapping twice gives the same binary physically, with `Φ + 2π` and `-R`, so the
     # quantities, and not the states, are compared after a second swap.  A quantity whose
     # page holds only for black holes, such as the precession `Ω⃗ᵪ₁`, raises
-    # `IncompatibleBinary` for the binary with a neutron star, and those are listed.
+    # `IncompatibleBinary` for the binary with a neutron star, and the frequency `Ω_ISCO`
+    # raises it for every binary with spins, and those are listed.
     using PostNewtonian: PostNewtonian, swapped, isstored, NeutronStar, BHNS
     using PostNewtonian: IncompatibleBinary, isbinaryblackhole
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, Φ, Ω, R, n̂, λ̂, ℓ̂, γₚₙ, r, r₀′
@@ -25,7 +26,7 @@
     using PostNewtonian: Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
     using Quaternionic: 𝐤
 
@@ -51,7 +52,7 @@
         (Ṡ₁, Ṡ₂),
     )
     even = (G, c, M, μ, ν, ℳ, v, x, Ω, ℓ̂, γₚₙ, r, r₀′, L⃗_N, χₑ, χₚ, S⃗, Sˡ, Σⁿ, Σλ, Λ̃)
-    even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁, Γ, γₚₙ′, r′, Ω⃗ₚ, ϖ⃗ₛₛ)
+    even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁, Γ, γₚₙ′, r′, Ω⃗ₚ, ϖ⃗ₛₛ, Ω_ISCO)
     odd = (δ, n̂, λ̂, Σ⃗, Sⁿ, Sλ, Σˡ)
     table = Dict{Any,Any}()
     for (a, b) ∈ partners
@@ -108,7 +109,8 @@
                 end
                 @test q(again, approximation) ≈ twice[q](binary) rtol = ϵ
             end
-            @test Set(refused) == Set(isbinaryblackhole(binary) ? () : black_holes_only)
+            expected_refusals = isbinaryblackhole(binary) ? () : black_holes_only
+            @test Set(refused) == Set((Ω_ISCO, expected_refusals...))
         end
     end
     @test Λ₁(swapped(BHNS(circular().state, NeutronStar(400, 6, 12)))) == 400
