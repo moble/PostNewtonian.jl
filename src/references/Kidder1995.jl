@@ -230,3 +230,47 @@ end # module CircularOrbits
 
 #-
 end # module Kidder1995
+
+@testitem "Kidder (1995) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The paper treats orbits of any shape in Section II, and orbits without eccentricity in
+    # Section IV, whose formulas stand in the submodule `CircularOrbits` with a domain of
+    # their own.  In both, the spins may point in any direction, and the paper works in
+    # harmonic coordinates with the covariant spins of conserved norm, so precessing
+    # binaries are inside both domains, and ADM coordinates and the canonical spins are
+    # outside both.  An eccentric binary is outside the submodule's domain.  It is inside
+    # the module's, but the samples' eccentric binary stores only `v` and `Φ`, so it can't
+    # be used there.  The samples' approximations supply the separation `r` of the
+    # module's formulas, which doesn't have a formula yet; the submodule defines its own
+    # `r`.
+    using PostNewtonian: check_reference, Kidder1995
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, eccentric
+    using .ReferenceSamples: harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            Kidder1995,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic;
+            outside=(aligned_spins => adm, aligned_spins => canonical),
+        ),
+    )
+    @test isempty(
+        check_reference(
+            Kidder1995.CircularOrbits,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic;
+            outside=(
+                eccentric => harmonic, aligned_spins => adm, aligned_spins => canonical
+            ),
+        ),
+    )
+end

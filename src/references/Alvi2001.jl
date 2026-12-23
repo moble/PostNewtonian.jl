@@ -177,3 +177,41 @@ iscompatible(binary, approximation) =
 
 #-
 end # module Alvi2001
+
+@testitem "Alvi (2001) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits two black holes on an orbit without eccentricity, with spins in any
+    # direction, and doesn't name a convention, so precessing binaries and samples in ADM
+    # coordinates or with the canonical spins are inside.  An eccentric binary of two black
+    # holes, a binary with a neutron star, and a binary that doesn't store its bodies are
+    # outside.  The
+    # spins of `precessing` lie about 49° and 112° from `ℓ̂`, beyond the 20° within which
+    # the paper's Eqs. (19) and (21) hold, a limit that a domain can't state.  Every sample
+    # has a spin on each body, so the branch of `Ŝ₁` for a body without spin isn't
+    # evaluated.
+    using PostNewtonian: check_reference, Alvi2001
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, with_star
+    using .ReferenceSamples: without_bodies, eccentric_black_holes, harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            Alvi2001,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            aligned_spins => adm,
+            aligned_spins => canonical;
+            outside=(
+                without_bodies => harmonic,
+                with_star => harmonic,
+                eccentric_black_holes => harmonic,
+            ),
+        ),
+    )
+end
