@@ -91,9 +91,12 @@ means here is explained on the page on [units](@ref "Units").
 ## Parameters of the bodies
 
 These are the ways in which a body differs from a point mass.  The
-vocabulary declares each without a formula: the bodies of a binary
-give it a value.  On a binary without bodies, a call with an
-approximation raises
+vocabulary declares each without a formula, and the bodies of a
+binary give it a value, through the formula module
+[`BodyVariables`](@ref PostNewtonian.BodyVariables): a black hole has
+`Λ = 0` and `κ = λ = 1`, and a
+[`NeutronStar`](@ref PostNewtonian.NeutronStar) stores its own.  On a
+binary without bodies, a call with an approximation raises
 [`MissingVariable`](@ref PostNewtonian.MissingVariable) unless the
 approximation replaces it, and a call without one raises
 [`MissingApproximation`](@ref PostNewtonian.MissingApproximation),
@@ -127,6 +130,19 @@ paper's spelling, as in
 [`Σⁿ`](@ref PostNewtonian.PNVariables.Σⁿ), and
 [`Σˡ`](@ref PostNewtonian.PNVariables.Σˡ).  A component joins them
 only when a loaded page needs it.
+
+## Components that a state stores
+
+A state stores numbers, so the vectors and the rotor of a
+[`Quasispherical`](@ref PostNewtonian.Quasispherical) state are stored
+as their components in the inertial frame: `χ₁ˣ`, `χ₁ʸ`, and `χ₁ᶻ` of
+`χ⃗₁`, the same for `χ⃗₂`, and `Rʷ`, `Rˣ`, `Rʸ`, and `Rᶻ` of `R`, all
+`Dimensionless`.  They are quantities of `PNVariables`, such as
+[`χ₁ˣ`](@ref PostNewtonian.PNVariables.χ₁ˣ) and
+[`Rʷ`](@ref PostNewtonian.PNVariables.Rʷ), with formulas that read
+them from the vectors and the rotor, so that a state of any type can
+be made from any binary.  They are not public, because formulas use
+the vectors.
 
 ## Symbols on the pages of papers
 
