@@ -1,18 +1,20 @@
 # `Trajectory`: a vector of binaries with their times, the scheme, and the approximation.
 
 """
-    Solved(solution, terminated_by)
+    Solved(forward, backward, terminated_by)
 
-What a [`Trajectory`](@ref) stores when it is the output of a forward evolution with the
-solver's dense output: the solver's `ODESolution`, untouched, and the name of the condition
-that ended the evolution.
+What a [`Trajectory`](@ref) stores when it is the output of an evolution with the solver's
+dense output: the solver's `ODESolution` of the forward evolution and that of the backward
+evolution, or `nothing`, each untouched, and the names of the conditions that ended them.
 
-Its steps are those that the solver took, and it can be evaluated at any time from the
-first through the last by the solver's dense output.
+Its steps are those that the solver took, from the earliest time to the latest, with the
+initial binary once, and it can be evaluated at any time from the first step through the
+last by the dense output of the solution that covers that time.
 """
-struct Solved{S}
-    solution::S
-    terminated_by::Symbol
+struct Solved{F,B}
+    forward::F
+    backward::B
+    terminated_by::NamedTuple
 end
 
 """
@@ -20,8 +22,9 @@ end
     Sampled(times, states, terminated_by)
 
 What a [`Trajectory`](@ref) stores when it is a set of steps: the time of each step in one
-vector, the [`BinaryState`](@ref) of each step in another, and the name of the condition
-that ended the evolution that returned it, or `nothing`.
+vector, the [`BinaryState`](@ref) of each step in another, and the names of the conditions
+that ended the evolution that returned it, as [`terminated_by`](@ref) gives them, or
+`nothing`.
 
 An evolution returns a set of steps when it is given a keyword such as `saveat` or
 `dense = false`, as described in the docstring of [`orbital_evolution`](@ref).  A set of
@@ -31,7 +34,7 @@ not have the solver's dense output, so it can be evaluated only at the times of 
 struct Sampled{T,S<:BinaryState}
     times::Vector{T}
     states::Vector{S}
-    terminated_by::Union{Nothing,Symbol}
+    terminated_by::Union{Nothing,NamedTuple}
     function Sampled(
         times::Vector{T}, states::Vector{S}, terminated_by=nothing
     ) where {T,S<:BinaryState}
@@ -72,7 +75,9 @@ solver's output, and a set of steps can be evaluated only at its own times.
   - [`times`](@ref), [`states`](@ref), [`scheme`](@ref), and [`approximation`](@ref) give
     what the trajectory stores.
   - [`terminated_by`](@ref) and `ODESolution(trajectory)` give the condition that ended an
-    evolution and the solver's own output.
+    evolution and the solver's own output; an evolution in both directions has two
+    solutions, given by `ODESolution(trajectory, :backward)` and
+    `ODESolution(trajectory, :forward)`.
   - A quantity `q` gives its value at each step as `q(trajectory)`, under the approximation
     of the trajectory, as described in the docstring of [`Quantity`](@ref).
 """
@@ -83,10 +88,39 @@ struct Trajectory{Storage,B<:Binary,Sch<:Scheme,P<:BinaryParameters} <: Abstract
     function Trajectory(
         scheme::Sch, parameters::P, storage
     ) where {Sch<:Scheme,P<:BinaryParameters}
-        B = Binary{eltype(states(storage)),P}
+        B = Binary{state_type(storage),P}
         return new{typeof(storage),B,Sch,P}(scheme, parameters, storage)
     end
 end
+
+# The type of the state of each step.
+state_type(storage::Solved) = eltype(storage.forward.u)
+state_type(storage::Sampled) = eltype(storage.states)
+
+# The number of steps of the backward solution that come before the initial binary, which
+# is the first step of both solutions unless `save_start` is false.
+backward_steps(::Solved{<:Any,Nothing}) = 0
+function backward_steps(storage::Solved)
+    t = storage.backward.t
+    return if isempty(t) || first(t) != first(storage.backward.prob.tspan)
+        length(t)
+    else
+        length(t) - 1
+    end
+end
+
+# The index of step `i` in one of the two solutions: the backward steps are reversed, so
+# that the times increase.
+function solution_index(storage::Solved, i)
+    n = backward_steps(storage)
+    return if i ≤ n
+        (storage.backward, length(storage.backward.t) - i + 1)
+    else
+        (storage.forward, i - n)
+    end
+end
+step_count(storage::Solved) = backward_steps(storage) + length(storage.forward.t)
+step_count(storage::Sampled) = length(storage.times)
 
 """
     times(trajectory)
@@ -94,11 +128,13 @@ end
 
 The time of each step of a trajectory, or of each sample of a waveform.
 
-For a trajectory that an evolution returned, this is the solver's own vector of times, and
-not a copy.
+For a trajectory that an evolution in one direction returned, this is the solver's own
+vector of times, and not a copy; for one in both directions, it is a new vector, of the
+backward steps and then the forward steps.
 """
 function times end
-times(storage::Solved) = storage.solution.t
+times(storage::Solved{<:Any,Nothing}) = storage.forward.t
+times(storage::Solved) = [time_at(storage, i) for i ∈ 1:step_count(storage)]
 times(storage::Sampled) = storage.times
 times(trajectory::Trajectory) = times(trajectory.storage)
 
@@ -107,28 +143,43 @@ times(trajectory::Trajectory) = times(trajectory.storage)
 
 The [`BinaryState`](@ref) of each step of a trajectory, as one vector.
 
-For a trajectory that an evolution returned, this is the solver's own vector of states, and
-not a copy.
+For a trajectory that an evolution in one direction returned, this is the solver's own
+vector of states, and not a copy; for one in both directions, it is a new vector, as for
+[`times`](@ref).
 """
 function states end
-states(storage::Solved) = storage.solution.u
+states(storage::Solved{<:Any,Nothing}) = storage.forward.u
+states(storage::Solved) = [state_at(storage, i) for i ∈ 1:step_count(storage)]
 states(storage::Sampled) = storage.states
 states(trajectory::Trajectory) = states(trajectory.storage)
+
+# The state and the time of step `i`, without making the vector of every step.
+function state_at(storage::Solved, i)
+    solution, j = solution_index(storage, i)
+    return solution.u[j]
+end
+state_at(storage::Sampled, i) = storage.states[i]
+function time_at(storage::Solved, i)
+    solution, j = solution_index(storage, i)
+    return solution.t[j]
+end
 
 """
     terminated_by(trajectory)
 
 The name of the condition that ended each direction of the evolution that returned
-`trajectory`, as a named tuple, such as `(forward = :Ωₗ,)`.
+`trajectory`, as a named tuple, such as `(forward = :Ωₗ,)` or
+`(backward = :Ωₑ, forward = :Ωₗ)`.
 
-A name is one of those of [`termination`](@ref), such as `:v̇` or `:χ₁`, or that of a
+A name is one of those of [`termination`](@ref), such as `:v̇` or `:χ₁deficit`, or that of a
 condition of the evolution itself: `:Ωₗ`, where the binary reached the latest frequency;
-`:dtmin`, where a step was at most the smallest step of the solver; `:nonfinite`, where a
-number of the state, or of its rate of change, was no longer finite; and `:tspan`, where the
-evolution reached the end of its span of time.  Where the solver stopped by itself, the name
-is that of its return code, such as `:MaxIters`, or `:Terminated`, where a callback of the
-caller's ended the evolution.  An evolution runs only forward so far, and a set of steps
-that is selected from a trajectory or made from data does not have this record.
+`:Ωₑ`, where it reached the earliest frequency going backward; `:dtmin`, where a step was at
+most the smallest step of the solver; `:nonfinite`, where a number of the state, or of its
+rate of change, was no longer finite; and `:tspan`, where the evolution reached the end of
+its span of time.  Where the solver stopped by itself, the name is that of its return code,
+such as `:MaxIters`, or `:Terminated`, where a callback of the caller's ended the evolution.
+A set of steps that is selected from a trajectory or made from data does not have this
+record.
 """
 function terminated_by end
 function terminated_by(trajectory::Trajectory)
@@ -141,35 +192,65 @@ function terminated_by(trajectory::Trajectory)
             "See the docstring of `terminated_by`.",
         ),
     )
-    return (; forward=ended)
+    return ended
 end
 
 """
     ODESolution(trajectory)
+    ODESolution(trajectory, direction)
 
 The solver's own output of the evolution that returned `trajectory`, untouched, for
 whatever else the solver's tools do with it.  A set of steps does not have one.
+
+An evolution in both directions has two outputs, and `direction`, `:forward` or
+`:backward`, chooses one; the first form is then refused.
 """
-SciMLBase.ODESolution(trajectory::Trajectory{<:Solved}) = trajectory.storage.solution
+function SciMLBase.ODESolution(trajectory::Trajectory{<:Solved{<:Any,Nothing}})
+    return trajectory.storage.forward
+end
+function SciMLBase.ODESolution(::Trajectory{<:Solved})
+    return throw(
+        ArgumentError(
+            "\nAn evolution in both directions has two solutions, so the\n" *
+            "direction must be given, as in\n" *
+            "`ODESolution(trajectory, :backward)` and\n" *
+            "`ODESolution(trajectory, :forward)`.\n" *
+            "See the docstring of `ODESolution`.",
+        ),
+    )
+end
+function SciMLBase.ODESolution(trajectory::Trajectory{<:Solved}, direction::Symbol)
+    storage = trajectory.storage
+    direction === :forward && return storage.forward
+    direction === :backward && storage.backward !== nothing && return storage.backward
+    return throw(
+        ArgumentError(
+            "\nThe direction of a solution is `:forward`, or `:backward`\n" *
+            "for an evolution that was also solved backward in time.\n" *
+            "Got `$direction`.\n" *
+            "See the docstring of `ODESolution`.",
+        ),
+    )
+end
 
 scheme(trajectory::Trajectory) = trajectory.scheme
 approximation(trajectory::Trajectory) = approximation(scheme(trajectory))
 
-Base.size(trajectory::Trajectory) = size(times(trajectory))
+Base.size(trajectory::Trajectory) = (step_count(trajectory.storage),)
 Base.IndexStyle(::Type{<:Trajectory}) = IndexLinear()
 
 function Base.getindex(trajectory::Trajectory{<:Any,B}, i::Int) where {B}
-    return B(states(trajectory)[i], trajectory.parameters)
+    return B(state_at(trajectory.storage, i), trajectory.parameters)
 end
 function Base.getindex(trajectory::Trajectory, steps::Union{Colon,AbstractVector})
     storage = Sampled(times(trajectory)[steps], states(trajectory)[steps])
     return Trajectory(scheme(trajectory), trajectory.parameters, storage)
 end
 
-# The state at the time `t`: the solver's dense output from the first step through the last,
-# or the step of a set of steps at one of its own times.
+# The state at the time `t`: the dense output of the solution that covers it, from the first
+# step through the last, or the step of a set of steps at one of its own times.
 function at_time(storage::Solved, t)
-    t₀, tₑ = first(times(storage)), last(times(storage))
+    t₀, tₑ = time_at(storage, 1), time_at(storage, step_count(storage))
     t₀ ≤ t ≤ tₑ || throw(
         ArgumentError(
             "\nThe solver's dense output covers the times from the first\n" *
@@ -179,7 +260,9 @@ function at_time(storage::Solved, t)
             "See the docstring of `Trajectory`.",
         ),
     )
-    return storage.solution(t)
+    backward = storage.backward
+    backward === nothing || t ≥ first(backward.prob.tspan) || return backward(t)
+    return storage.forward(t)
 end
 function at_time(storage::Sampled, t)
     i = findfirst(==(t), storage.times)
