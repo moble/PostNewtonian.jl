@@ -176,6 +176,13 @@ Modules = [PostNewtonian.PNVariables]
 Pages = ["variables/shared_notation.jl"]
 ```
 
+### Parameters of the bodies
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/finite_size.jl"]
+```
+
 ## The kinds of binary
 
 ### Quasicircular orbits with aligned spins

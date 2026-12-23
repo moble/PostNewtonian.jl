@@ -103,6 +103,9 @@ public χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
 public χ₁, chi1_magnitude, χ₂, chi2_magnitude
 public χₑ, chi_eff, χₚ, chi_p
 public S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
+using .PNVariables: Λ₁, Lambda1, Λ₂, Lambda2, κ₁, kappa1, κ₂, kappa2
+using .PNVariables: λ₁, lambda1, λ₂, lambda2
+public Λ₁, Lambda1, Λ₂, Lambda2, κ₁, kappa1, κ₂, kappa2, λ₁, lambda1, λ₂, lambda2
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.
