@@ -181,6 +181,8 @@ using .PNExpressions: Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
 public Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
 using .PNExpressions: Ω⃗ₚ, Omega_p
 public Ω⃗ₚ, Omega_p
+using .PNExpressions: Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
+public Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
 using .PNExpressions: h
 public h
 
