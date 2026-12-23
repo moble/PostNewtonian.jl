@@ -143,8 +143,10 @@ public superkick, hangup_kick, LVKPrior
 # written, so each one stays in the block below until then.  The pages are included in
 # order of publication, both above the block and inside it.
 include("references/Kidder1995.jl")
+include("references/Alvi2001.jl")
 include("references/SasakiTagoshi2003.jl")
 include("references/HannaEtAl2008.jl")
+include("references/Racine2008.jl")
 include("references/Favata2008.jl")
 include("references/VinesEtAl2011.jl")
 include("references/FayeEtAl2012a.jl")
@@ -168,8 +170,6 @@ include("references/Blanchet2024.jl")
 include("references/PortoRiva2026.jl")
 
 if false
-    include("references/Alvi2001.jl")
-    include("references/Racine2008.jl")
     include("references/GerosaEtAl2015b.jl")
 end
 

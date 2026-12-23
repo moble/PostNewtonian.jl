@@ -82,7 +82,7 @@ import PostNewtonian: χ⃗₁, χ₁
 # the domain names neither.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    binary isa BBH
+    isbinaryblackhole(binary)
 
 # ## The horizon integral
 #
