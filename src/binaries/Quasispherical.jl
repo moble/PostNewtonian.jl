@@ -100,6 +100,28 @@ function swapped(s::Quasispherical)
     return Quasispherical(masses..., spins..., rotor..., s.v, s.Φ + π)
 end
 
+# The rates of the assembled quantities, as rates of the stored numbers.  The stored
+# quaternion `q` may drift from a unit norm, and `R = q / |q|`, so the rate of `q` that
+# turns `R` at the given rate is `|q|` times the rate of `R`.
+function stored_rates(binary::Binary{<:Quasispherical}, pair::Pair{typeof(χ⃗₁)})
+    χ̇ = pair.second
+    return (PNVariables.χ₁ˣ => χ̇.x, PNVariables.χ₁ʸ => χ̇.y, PNVariables.χ₁ᶻ => χ̇.z)
+end
+function stored_rates(binary::Binary{<:Quasispherical}, pair::Pair{typeof(χ⃗₂)})
+    χ̇ = pair.second
+    return (PNVariables.χ₂ˣ => χ̇.x, PNVariables.χ₂ʸ => χ̇.y, PNVariables.χ₂ᶻ => χ̇.z)
+end
+function stored_rates(binary::Binary{<:Quasispherical}, pair::Pair{typeof(R)})
+    (; Rʷ, Rˣ, Rʸ, Rᶻ) = binary.state
+    q̇ = hypot(Rʷ, Rˣ, Rʸ, Rᶻ) * pair.second
+    return (
+        PNVariables.Rʷ => q̇.w,
+        PNVariables.Rˣ => q̇.x,
+        PNVariables.Rʸ => q̇.y,
+        PNVariables.Rᶻ => q̇.z,
+    )
+end
+
 spin_trait(::Type{<:Quasispherical}) = GenericSpins
 orbit_trait(::Type{<:Quasispherical}) = NoneccentricOrbit
 
