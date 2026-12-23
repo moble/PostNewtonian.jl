@@ -303,12 +303,11 @@ defaults is empty so far.
 The expressions for the post-Newtonian quantities used in the
 evolution and waveforms come from papers.  Each paper is transcribed
 in a reference module, in a file of its own in `src/references/`.
-Four of them are loaded so far, in order of publication:
-[BoheEtAl2012](@citet), [MarsatEtAl2013](@citet),
-[Blanchet2013](@citet), and [Blanchet2024](@citet).  The other 22
-files stay in a block of the main file that is not run, `if false …
-end`, each until the quantities of the vocabulary that it imports are
-written.
+The files are included in order of publication, so that a reference
+module may import from an earlier one.  So far, the package's
+expressions use four of them: [BoheEtAl2012](@citet),
+[MarsatEtAl2013](@citet), [Blanchet2013](@citet), and
+[Blanchet2024](@citet).
 
 A scheme or a waveform is written in terms of the package's own
 expressions, and not of any paper's.  The package's expressions are in
@@ -384,16 +383,17 @@ true
 The order through which `ℰ` or `ℱ` is completely known is declared
 beside it with methods of [`complete_order`](@ref), one for the trait
 [`NoSpins`](@ref) and one for `AlignedSpins`.  The terms that are
-quadratic in the spins begin at 2PN, and they are not in the papers
-that are loaded, so for a state with `AlignedSpins`, such as
-`Quasicircular`, both are complete through 1.5PN.  With `NoSpins`,
-which isn't declared for any state yet, `ℰ` is complete through 3.5PN
-and `ℱ` through 4.5PN.  The order depends on the traits of the state,
-which are types, and not on its numbers, so it is 1.5PN even for a
-`Quasicircular` binary whose spins are both zero.  The declarations
-are used only under [`TruncateIncomplete`](@ref); under the default,
-every known term is kept.  The modes of `h` don't have a declaration
-yet, so they are kept whole under either rule.
+quadratic in the spins begin at 2PN, and they are not in the four
+papers that the package's expressions use, so for a state with
+`AlignedSpins`, such as `Quasicircular`, both are complete through
+1.5PN.  With `NoSpins`, which isn't declared for any state yet, `ℰ` is
+complete through 3.5PN and `ℱ` through 4.5PN.  The order depends on
+the traits of the state, which are types, and not on its numbers, so
+it is 1.5PN even for a `Quasicircular` binary whose spins are both
+zero.  The declarations are used only under
+[`TruncateIncomplete`](@ref); under the default, every known term is
+kept.  The modes of `h` don't have a declaration yet, so they are kept
+whole under either rule.
 
 ## A scheme and its tangent
 
@@ -701,11 +701,12 @@ function without methods.
 * **The rest of the vocabulary and the papers.**  The formulas of
   `γₚₙ` and `r` are not written, so a call of either raises
   [`MissingVariable`](@ref), and so does a call of an expression that
-  needs them, such as `BoheEtAl2012.γ`.  The other 22 reference
-  modules are still in the block that is not run.  The package's
-  expressions for the precession, the absorption by the horizons, the
-  separation, the supermomentum, the estimates of the merger, and the
-  up–down instability are in files with only a comment in each.
+  needs them, such as `BoheEtAl2012.γ`.  All the reference modules
+  load, but the package's expressions use only four of them.  The
+  package's expressions for the precession, the absorption by the
+  horizons, the separation, the supermomentum, the estimates of the
+  merger, and the up–down instability are in files with only a
+  comment in each.
 * **Other schemes.**  TaylorT4 and TaylorT5, the energy that the
   horizons absorb, and an evolution backward in time, to the *earliest
   frequency* `Ωₑ`, which would be the frequency at the start of the
