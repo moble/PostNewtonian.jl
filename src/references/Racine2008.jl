@@ -140,3 +140,35 @@ iscompatible(binary, approximation) = isbinaryblackhole(binary)
 
 #-
 end # module Racine2008
+
+@testitem "Racine (2008) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits two black holes on an orbit of any shape, with spins in any
+    # direction, and doesn't name a convention, so precessing binaries and samples in ADM
+    # coordinates or with the canonical spins are inside.  A binary with a neutron star
+    # and a binary that doesn't store its bodies are outside.  The samples' eccentric
+    # binary doesn't store its bodies either, so it can't show that eccentric orbits are
+    # inside.  The samples' approximations supply the separation `r`, which doesn't have a
+    # formula yet.
+    using PostNewtonian: check_reference, Racine2008
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, with_star
+    using .ReferenceSamples: without_bodies, harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            Racine2008,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            aligned_spins => adm,
+            aligned_spins => canonical;
+            outside=(without_bodies => harmonic, with_star => harmonic),
+        ),
+    )
+end

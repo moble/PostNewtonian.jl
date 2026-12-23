@@ -60,3 +60,34 @@ iscompatible(binary, approximation) =
 
 #-
 end # module GerosaEtAl2015b
+
+@testitem "Gerosa et al. (2015b) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits orbits without eccentricity whose spins lie along the orbital
+    # angular momentum, and it doesn't name a kind of body or a convention, so a binary
+    # that doesn't store its bodies and samples in ADM coordinates or with the canonical
+    # spins are inside, and a precessing binary and an eccentric binary with aligned spins
+    # are outside.  Eq. (2) divides by the square of `1 - q`, where `q` is the mass ratio,
+    # so it diverges for equal masses; a domain can't state a condition on values, so the
+    # samples don't include equal masses.
+    using PostNewtonian: check_reference, GerosaEtAl2015b
+    using .ReferenceSamples: aligned_spins, without_bodies, precessing, eccentric_aligned
+    using .ReferenceSamples: harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            GerosaEtAl2015b,
+            aligned_spins => harmonic,
+            without_bodies => harmonic,
+            aligned_spins => adm,
+            aligned_spins => canonical;
+            outside=(precessing => harmonic, eccentric_aligned => harmonic),
+        ),
+    )
+end
