@@ -18,7 +18,8 @@ end
     # the frequency at `v = 1` unless it is given.  The moment is located on the solver's
     # dense output by a search that narrows to adjacent floating-point times, so `Ω` at the
     # last step differs from `Ωₗ` by at most `Ω̇` times the spacing of floating-point
-    # numbers at the final time, `eps(t)`, plus a few roundings of `Ω`, `8eps(Ωₗ)`.  This
+    # numbers at the final time, `eps(t)`, plus a few roundings of `Ω`, `8eps(Ωₗ)`, plus
+    # the change of `Ω = v³/M` across the spacing of the stored `v`, `3v² eps(v)/M`.  This
     # item checks that bound and that `terminated_by` names `Ωₗ`, for an evolution at 0PN
     # from `v = 1/5` under the default `Ωₗ`, where `Ω̇ = 3v²v̇/M` is about `5/M²` and the
     # bound is about `2e-11` relative, for evolutions at 3.5PN to a given `Ωₗ` in `Float64`
@@ -30,7 +31,8 @@ end
     function final_error(trajectory, Ωₗ)
         last = trajectory[end]
         Ω̇ = 3v(last)^2 * v(tangent(last, scheme(trajectory))) / M(last)
-        return abs(Ω(last) - Ωₗ), Ω̇ * eps(times(trajectory)[end]) + 8eps(Ωₗ)
+        spacing = 3v(last)^2 * eps(v(last)) / M(last)
+        return abs(Ω(last) - Ωₗ), Ω̇ * eps(times(trajectory)[end]) + 8eps(Ωₗ) + spacing
     end
 
     newtonian = TaylorT1(PNApproximation(0))
