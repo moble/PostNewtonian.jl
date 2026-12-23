@@ -74,6 +74,50 @@ The magnitude of the dimensionless spin of body 2, `χ₂ = √(χ⃗₂ ⋅ χ�
 dimension(::typeof(χ₂)) = Dimensionless
 
 """
+    χₑ(binary)
+    chi_eff(binary)
+
+The effective spin, `χₑ = (M₁ χ₁ˡ + M₂ χ₂ˡ) / M`, which is the mass-weighted component of
+the spins along [`ℓ̂`](@ref).
+
+It is Eq. (15) of [AbacEtAl2025](@cite), which cites [Damour2001](@citet),
+[Racine2008](@citet), [KesdenEtAl2010](@citet), [SantamariaEtAl2010](@citet), and
+[AjithEtAl2009](@citet), and Eq. (3) of [AbbottEtAl2018a](@cite).  The LVK projects the
+spins on the direction of the orbital angular momentum, and reports the value at infinite
+separation, after evolving the spins back from a reference frequency
+([AbacEtAl2025a](@cite), following [GerosaEtAl2015a](@citet)).  This function gives the
+value at the instant of the binary, projected on `ℓ̂`.  It doesn't depend on the labels of
+the bodies.
+"""
+@variable χₑ, chi_eff = (M₁ * χ₁ˡ + M₂ * χ₂ˡ) / M
+dimension(::typeof(χₑ)) = Dimensionless
+
+"""
+    χₚ(binary)
+    chi_p(binary)
+
+The effective precession spin, which measures the spin in the orbital plane,
+`χₚ = max(A₁ M₁² χ₁⊥, A₂ M₂² χ₂⊥) / max(A₁ M₁², A₂ M₂²)`.  Here `χ₁⊥ = |χ⃗₁ × ℓ̂|` is the
+magnitude of the component of the spin of body 1 in the orbital plane,
+`A₁ = 2 + 3M₂/(2M₁)`, and body 2 is treated in the same way.
+
+It is Eqs. (3.3) and (3.4) of [SchmidtEtAl2014](@cite) and Eq. (16) of
+[AbacEtAl2025](@cite).  The LVK labels the heavier body 1, and its Eq. (16) is the maximum
+above divided by `A₁ M₁²`.  The heavier body has the larger `A M²`, so the denominator above
+is the LVK's whichever body is labeled 1, and the value doesn't depend on the labels.  The
+LVK takes the components of the spins perpendicular to the orbital angular momentum and
+reports the value at infinite separation ([AbacEtAl2025a](@cite)), while this function
+takes them perpendicular to `ℓ̂` at the instant of the binary.  Its derivatives are
+undefined wherever the spins lie along `ℓ̂`, as on every binary with aligned spins, and
+automatic differentiation gives `NaN` there.
+"""
+@variable χₚ, chi_p =
+    max(
+        M₁ * (4M₁ + 3M₂) * √((χ⃗₁ × ℓ̂) ⋅ (χ⃗₁ × ℓ̂)), M₂ * (4M₂ + 3M₁) * √((χ⃗₂ × ℓ̂) ⋅ (χ⃗₂ × ℓ̂))
+    ) / max(M₁ * (4M₁ + 3M₂), M₂ * (4M₂ + 3M₁))
+dimension(::typeof(χₚ)) = Dimensionless
+
+"""
     S⃗₁(binary)
     S1(binary)
 

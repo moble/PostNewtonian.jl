@@ -58,7 +58,7 @@ end
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
-    using PostNewtonian: χ₁, χ₂
+    using PostNewtonian: χ₁, χ₂, χₑ, χₚ
     using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
 
     written = [
@@ -66,7 +66,7 @@ end
         (c,) => 𝐋 / 𝐓,
         (M₁, M₂, M, μ, ℳ) => 𝐌,
         (ν, δ, v, x, γₚₙ) => Dimensionless,
-        (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂) => Dimensionless,
+        (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂, χₑ, χₚ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂) => Dimensionless,
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
@@ -97,9 +97,10 @@ end
     # formula for this binary, such as the gauge constant `r₀′`, is skipped.  A quantity
     # that is zero on this binary would pass whatever its declaration, so it is not
     # compared; with the spins along `ℓ̂`, those are the components `Sⁿ` and `Σⁿ` along the
-    # separation, until a state with precessing spins exists.  The item requires exactly
-    # these lists, so it fails when a quantity gains a formula or stops being zero.
-    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′
+    # separation and the precession spin `χₚ`, until a state with precessing spins exists.
+    # The item requires exactly these lists, so it fails when a quantity gains a formula or
+    # stops being zero.
+    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ
     using PostNewtonian.PNVariables: Sⁿ, Σⁿ
 
     ϵ = 8eps()
@@ -124,5 +125,5 @@ end
         end
     end
     @test Set(skipped) == Set([γₚₙ, r, r₀′])
-    @test Set(vanishing) == Set([Sⁿ, Σⁿ])
+    @test Set(vanishing) == Set([Sⁿ, Σⁿ, χₚ])
 end
