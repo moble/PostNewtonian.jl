@@ -150,8 +150,7 @@ the vectors.
 
 A symbol that one paper introduces and a few others use is defined on
 the page of the paper that introduces it, and the others import it
-from there, as in `import ..Marsat2014: κ₊, κ₋`.  None of these pages
-is loaded yet.
+from there, as in `import ..Marsat2014: κ₊, κ₋`.
 
 | Symbols | Defined by | Imported by |
 | :--- | :--- | :--- |
