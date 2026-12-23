@@ -58,19 +58,19 @@ end
     VocabularySamples, TippedSpins
 ] begin
     # The vocabulary gives the components of the spins along the frame: `χ₁ˡ = χ⃗₁ ⋅ ℓ̂`,
-    # and, as notation that papers share, `Sⁿ`, `Sˡ`, `Σⁿ`, and `Σˡ` along `n̂` and `ℓ̂`.
-    # On the state `Tipped`, whose spins have fixed components in the frame, each is a known
-    # fraction for every phase, and the components along the three vectors of the frame add
-    # up to the vector again.  On a `Quasicircular` binary the spins are along `ℓ̂`, so `Sⁿ`
-    # and `Σⁿ` vanish and `Sˡ` and `Σˡ` take the forms that formulas for aligned spins use.
+    # and, as notation that papers share, `Sⁿ`, `Sλ`, `Sˡ`, `Σⁿ`, `Σλ`, and `Σˡ` along `n̂`,
+    # `λ̂`, and `ℓ̂`.  On the state `Tipped`, whose spins have fixed components in the frame,
+    # each is a known fraction for every phase, and the components along the three vectors
+    # of the frame add up to the vector again.  On a `Quasicircular` binary the spins are
+    # along `ℓ̂`, so the components along `n̂` and `λ̂` vanish, and `Sˡ` and `Σˡ` take the
+    # forms that formulas for aligned spins use.
     # Each value here is within four roundings of its exact value, so `ϵ = 8eps(T)` is the
     # tolerance, relative to the value or, for a component that vanishes, to the spins,
     # which are of order one.  A failure means that a component is taken along the wrong
     # vector of the frame.
     using PostNewtonian: M₁, M₂, M, χ₁ˡ, χ₂ˡ, S⃗, Σ⃗, n̂, λ̂, ℓ̂
-    using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
+    using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using .TippedSpins: Tipped
-    using LinearAlgebra: ⋅
 
     for T ∈ number_types, phase ∈ (0, 1, 2, 4, 6, -3)
         binary = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(phase)))
@@ -79,12 +79,14 @@ end
         @test χ₁ˡ(binary) ≈ 3//10 rtol = ϵ
         @test χ₂ˡ(binary) ≈ -1//5 rtol = ϵ
         @test Sⁿ(binary) ≈ (3//5)^2 / 5 - 3 * (2//5)^2 / 10 rtol = ϵ
+        @test Sλ(binary) ≈ -(3//5)^2 / 10 + 2 * (2//5)^2 / 5 rtol = ϵ
         @test Sˡ(binary) ≈ 3 * (3//5)^2 / 10 - (2//5)^2 / 5 rtol = ϵ
         @test Σⁿ(binary) ≈ (-3//10) * (2//5) - (1//5) * (3//5) rtol = ϵ
+        @test Σλ(binary) ≈ (2//5) * (2//5) + (1//10) * (3//5) rtol = ϵ
         @test Σˡ(binary) ≈ (-1//5) * (2//5) - (3//10) * (3//5) rtol = ϵ
-        rebuilt = Sⁿ(binary) * n + (S⃗(binary) ⋅ λ) * λ + Sˡ(binary) * ℓ
+        rebuilt = Sⁿ(binary) * n + Sλ(binary) * λ + Sˡ(binary) * ℓ
         @test isapprox(rebuilt, S⃗(binary); rtol=ϵ)
-        rebuilt = Σⁿ(binary) * n + (Σ⃗(binary) ⋅ λ) * λ + Σˡ(binary) * ℓ
+        rebuilt = Σⁿ(binary) * n + Σλ(binary) * λ + Σˡ(binary) * ℓ
         @test isapprox(rebuilt, Σ⃗(binary); rtol=ϵ)
     end
 
@@ -93,6 +95,7 @@ end
         ϵ = 8eps(T)
         m₁, m₂, a₁, a₂ = M₁(binary), M₂(binary), χ₁ˡ(binary), χ₂ˡ(binary)
         @test abs(Sⁿ(binary)) ≤ ϵ && abs(Σⁿ(binary)) ≤ ϵ
+        @test abs(Sλ(binary)) ≤ ϵ && abs(Σλ(binary)) ≤ ϵ
         @test Sˡ(binary) ≈ m₁^2 * a₁ + m₂^2 * a₂ rtol = ϵ
         @test Σˡ(binary) ≈ M(binary) * (m₂ * a₂ - m₁ * a₁) rtol = ϵ
     end
@@ -241,14 +244,14 @@ end
 end
 
 @testitem "The notation that papers share stays out of the package's names" begin
-    # The components `Sⁿ`, `Sˡ`, `Σⁿ`, and `Σˡ` are defined once in the vocabulary, so
-    # that every paper that uses them names the same quantity, but the package itself does
-    # not use them, so they are not public and are not brought into `PostNewtonian`.  This
-    # item checks both for each of them.  A failure means that the notation of the papers
-    # has entered the names that a user sees.
+    # The components `Sⁿ`, `Sλ`, `Sˡ`, `Σⁿ`, `Σλ`, and `Σˡ` are defined once in the
+    # vocabulary, so that every paper that uses them names the same quantity, but the
+    # package itself does not use them, so they are not public and are not brought into
+    # `PostNewtonian`.  This item checks both for each of them.  A failure means that the
+    # notation of the papers has entered the names that a user sees.
     using PostNewtonian: PostNewtonian, PNVariables
 
-    for name ∈ (:Sⁿ, :Sˡ, :Σⁿ, :Σˡ)
+    for name ∈ (:Sⁿ, :Sˡ, :Sλ, :Σⁿ, :Σˡ, :Σλ)
         @test isdefined(PNVariables, name) && !Base.ispublic(PNVariables, name)
         @test !isdefined(PostNewtonian, name)
     end
