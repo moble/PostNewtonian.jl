@@ -75,3 +75,18 @@ with `δ`, which equals that root when body 1 is the heavier.
 """
 @variable δ, mass_difference_ratio = (M₁ - M₂) / M
 dimension(::typeof(δ)) = Dimensionless
+
+"""
+    ℳ(binary)
+    chirp_mass(binary)
+
+The chirp mass, `ℳ = (M₁ M₂)^(3/5) / M^(1/5)`, which is `ν^(3/5) M`.
+
+At the Newtonian order, it is the one combination of the masses on which both the amplitude
+of the waves at a given frequency and the rate of change of that frequency depend, as in
+Eq. (13) of [AbacEtAl2025](@cite), which cites [CutlerEtAl1992](@citet) and
+[FinnChernoff1993](@citet), and Eq. (2) of [AbbottEtAl2018a](@cite).  It doesn't depend on
+the labels of the bodies.
+"""
+@variable ℳ, chirp_mass = (M₁ * M₂)^(3 / 5) / M^(1 / 5)
+dimension(::typeof(ℳ)) = 𝐌

@@ -56,14 +56,14 @@ end
     # fails, and so does a quantity that is missing here.  Among them are the choices on
     # angle: `Φ` is `𝐀`, `Ω` is `𝐀 / 𝐓`, and a spin is `c` times an action per angle.
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
-    using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
+    using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
 
     written = [
         (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
         (c,) => 𝐋 / 𝐓,
-        (M₁, M₂, M, μ) => 𝐌,
+        (M₁, M₂, M, μ, ℳ) => 𝐌,
         (ν, δ, v, x, γₚₙ) => Dimensionless,
         (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂) => Dimensionless,
