@@ -20,6 +20,11 @@ for any reason but the latest frequency logs a warning, unless `quiet` is true. 
 evolution backward in time, to the earliest frequency `Ωₑ`, is not written yet, so giving
 `Ωₑ` raises an error.
 
+Under the schemes of the [`TaylorT`](@ref PostNewtonian.TaylorT) family, only a binary of
+two black holes can be evolved so far, because the absorption at the horizons is in every
+one of them, and the package has its rates only for such a binary.  A binary with a neutron
+star raises an `ArgumentError`.
+
 The inputs are checked once, before the solver starts: the [`validity`](@ref) of `binary`
 holds, its `v` is positive, its tangent is finite, the other conditions of the scheme hold,
 and `Ωₗ` is above the frequency of `binary`.  Other keywords pass through to the solver,
