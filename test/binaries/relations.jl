@@ -410,3 +410,64 @@ end
         @test default_Ωₗ(binary) ≈ 1 rtol = ϵ
     end
 end
+
+@testitem "`with` copies an approximation with some of its parts changed" begin
+    # `with(approximation; parts...)` makes a copy of a `PNApproximation` in which each
+    # part that is given replaces the old one whole, and the others are kept.  This item
+    # changes the coordinates and the rule for incomplete orders, and checks that the
+    # orders and the replacements are kept, exactly.  A part that a `PNApproximation`
+    # doesn't have raises an `ArgumentError`, and so does a replacement appended for a
+    # quantity that the approximation already replaces, such as the default of the gauge
+    # constant `r₀′`, which the approximation would otherwise ignore without a word.  A
+    # failure means that a copy would lose a part or keep a value that the caller meant to
+    # change.
+    using PostNewtonian: with, orders, coordinates, incomplete, replacements, r₀′, r
+    using PostNewtonian: ADM, TruncateIncomplete
+
+    approximation = PNApproximation(4)
+    changed = with(approximation; coordinates=ADM(), incomplete=TruncateIncomplete())
+    @test orders(changed) === orders(approximation)
+    @test coordinates(changed) === ADM()
+    @test incomplete(changed) === TruncateIncomplete()
+    @test replacements(changed) === replacements(approximation)
+    added = with(approximation; replacements=(replacements(approximation)..., r => 10))
+    @test replacements(added) === (replacements(approximation)..., r => 10)
+    @test_throws ArgumentError with(approximation; order=3)
+    @test_throws ArgumentError with(
+        approximation; replacements=(replacements(approximation)..., r₀′ => 2.0)
+    )
+    @test_throws ArgumentError PNApproximation(4, r₀′ => 2.0, r₀′ => 3.0)
+end
+
+@testitem "`fixed_point` finds the fixed point of a map, with its derivatives" begin
+    # `fixed_point(f, start)` applies `f` from `start` until a step is smaller than a few
+    # roundings, and then takes one more step, so that dual numbers hold the derivatives
+    # of the fixed point.  The map `y ↦ s + sin(y)/16` contracts by a factor of 16 or
+    # more, and its fixed point `y` must satisfy `f(y) == y` to within `ϵ = 8eps(T)`, in
+    # `Float64` and `BigFloat`.  Its derivative with respect to `s`, through dual numbers
+    # of ForwardDiff, must be `1 / (1 - cos(y)/16)`, by the implicit-function theorem, to
+    # within `ϵ`, so a derivative that was lost fails by far more.  The last step is tested
+    # with the map `y ↦ s + κ sin(y)`, where `κ = 1e-9`, started at its fixed point.  The
+    # first step then converges, and its derivative is wrong by `κ cos(y)`, about `5e-10`,
+    # while after one more step the error is about `κ²`, far below `ϵ`.  A map without a
+    # fixed point, `y ↦ y + 1`, raises an `ErrorException` after 100 steps.
+    using PostNewtonian: fixed_point
+    using ForwardDiff: ForwardDiff
+
+    f(s) = y -> s + sin(y) / 16
+    for T ∈ (Float64, BigFloat)
+        ϵ = 8eps(T)
+        y = fixed_point(f(one(T)), one(T))
+        @test f(one(T))(y) ≈ y rtol = ϵ
+    end
+    ϵ = 8eps()
+    y = fixed_point(f(1.0), 1.0)
+    derivative = ForwardDiff.derivative(s -> fixed_point(f(s), one(s)), 1.0)
+    @test derivative ≈ 1 / (1 - cos(y) / 16) rtol = ϵ
+
+    κ = 1e-9
+    y = fixed_point(y -> 1.0 + κ * sin(y), 1.0)
+    derivative = ForwardDiff.derivative(s -> fixed_point(y -> s + κ * sin(y), y), 1.0)
+    @test derivative ≈ 1 / (1 - κ * cos(y)) rtol = ϵ
+    @test_throws ErrorException fixed_point(y -> y + 1, 0.0)
+end
