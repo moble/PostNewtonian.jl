@@ -151,6 +151,8 @@ include("references/BiniDamour2013a.jl")
 include("references/MarsatEtAl2013.jl")
 include("references/Blanchet2013.jl")
 include("references/BiniDamour2013b.jl")
+include("references/BiniEtAl2020b.jl")
+include("references/BiniEtAl2020c.jl")
 include("references/BlanchetEtAl2023c.jl")
 include("references/Blanchet2024.jl")
 
@@ -167,8 +169,6 @@ if false
     include("references/Marsat2014.jl")
     include("references/BoheEtAl2015.jl")
     include("references/GerosaEtAl2015b.jl")
-    include("references/BiniEtAl2020b.jl")
-    include("references/BiniEtAl2020c.jl")
     include("references/MitmanEtAl2022.jl")
     include("references/PortoRiva2026.jl")
 end
