@@ -60,7 +60,7 @@ end
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
 
     written = [
@@ -78,6 +78,8 @@ end
         (Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂) => Dimensionless,
         (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
         (ℱ,) => 𝐌 * 𝐋^2 / 𝐓^3,
+        (Ṁ₁, Ṁ₂) => 𝐌 / 𝐓,
+        (Ṡ₁, Ṡ₂) => 𝐌 * 𝐋^2 / (𝐓^2 * 𝐀),
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
         (v̇ₜ₁,) => 𝐓^-1,
     ]
