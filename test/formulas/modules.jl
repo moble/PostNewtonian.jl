@@ -375,59 +375,91 @@ end
     @test Both.dotted(binary, pn) === Both.renamed(binary, pn)
 end
 
-@testitem "Every definition in `src/references` is one that the macros can read" begin
-    # The reference modules of the papers, in `src/references`, cannot load until the
-    # vocabulary is written, so this item reads their files without evaluating anything.
-    # Each file is expanded one level by `@formulas`, which checks its statements for
-    # decimals and for test items, and each `@variable` and `@pn_expression` in it is parsed
-    # as the macros parse a definition, which checks its target and its label.  A failure
-    # lists the file, the line, and the message, and the last test shows that a mistaken
-    # target is found.  The formulas themselves are not read, because that needs the
-    # quantities that they name; loading the modules will do that, and will take the place
-    # of this item.
-    using PostNewtonian: PostNewtonian, @formulas, Definition, ismacro
+@testitem "Every formula module in `src/references` has its contract checked" begin
+    # Each file in `src/references` defines the formula module of one paper, named as the
+    # file is, and may define submodules inside it.  Below the module, a test item calls
+    # `check_reference` on each of them, because a call checks only the formulas of the
+    # module that it names.  This item parses every file without evaluating it, collects
+    # the formula modules that the file defines, submodules included, and the modules
+    # that its calls of `check_reference` name first, and requires the two lists to be
+    # equal, so a single module without a call, or a call of a module that the file
+    # doesn't define, is found.  Every call must also name samples outside the domain,
+    # since a domain that admits too much is found only by them.  The last tests show that
+    # a submodule without a call, and a call without samples outside, are found.
+    using PostNewtonian: PostNewtonian, ismacro
 
-    # Every `@variable` and `@pn_expression` inside an expression.
-    definitions!(found, x) = found
-    function definitions!(found, ex::Expr)
-        macros = (Symbol("@variable"), Symbol("@pn_expression"))
-        any(name -> ismacro(ex, name), macros) && push!(found, ex)
-        foreach(argument -> definitions!(found, argument), ex.args)
+    # The formula modules that an expression defines, each named after its parents.
+    defined!(found, x, parent) = found
+    function defined!(found, ex::Expr, parent)
+        if ex.head === :module
+            name = join(filter(!isempty, [parent, string(ex.args[2])]), ".")
+            push!(found, name)
+            defined!(found, ex.args[3], name)
+        else
+            foreach(argument -> defined!(found, argument, parent), ex.args)
+        end
         return found
     end
 
-    # What went wrong when `f` was called, or `nothing`.
-    function problem(f)
-        try
-            f()
-            return nothing
-        catch e
-            return sprint(showerror, e)
+    # The modules that the calls of `check_reference` in an expression name first.
+    checked!(found, x) = found
+    function checked!(found, ex::Expr)
+        if ex.head === :call && ex.args[1] === :check_reference
+            arguments = filter(a -> !(a isa Expr && a.head ∈ (:parameters, :kw)), ex.args)
+            push!(found, string(arguments[2]))
         end
+        foreach(argument -> checked!(found, argument), ex.args)
+        return found
+    end
+
+    # The names of the keywords of each call of `check_reference` in an expression.
+    keywords!(found, x) = found
+    function keywords!(found, ex::Expr)
+        if ex.head === :call && ex.args[1] === :check_reference
+            given = []
+            for a ∈ ex.args
+                a isa Expr && a.head === :kw && push!(given, a)
+                a isa Expr && a.head === :parameters && append!(given, a.args)
+            end
+            push!(found, [k isa Symbol ? k : first(k.args) for k ∈ given])
+        end
+        foreach(argument -> keywords!(found, argument), ex.args)
+        return found
+    end
+
+    # The two lists of a file, sorted and without repeats.
+    function modules(source)
+        statements = Meta.parseall(source).args
+        formulas = filter(s -> ismacro(s, Symbol("@formulas")), statements)
+        defined = sort(unique(defined!(String[], Expr(:block, formulas...), "")))
+        checked = sort(unique(checked!(String[], Expr(:block, statements...))))
+        return defined, checked
     end
 
     files = readdir(joinpath(pkgdir(PostNewtonian), "src", "references"); join=true)
-    problems = String[]
+    @test length(files) ≥ 27
     for file ∈ files
-        found = Expr[]
-        for statement ∈ Meta.parseall(read(file, String); filename=file).args
-            ismacro(statement, Symbol("@formulas")) || continue
-            message = problem(() -> macroexpand(@__MODULE__, statement; recursive=false))
-            message === nothing || push!(problems, "$(basename(file)): $message")
-            definitions!(found, statement)
-        end
-        isempty(found) && push!(problems, "$(basename(file)): no definition was found")
-        for definition ∈ found
-            line = definition.args[2].line
-            message = problem(() -> Definition(definition.args[3:end]))
-            message === nothing || push!(problems, "$(basename(file)):$line: $message")
-        end
+        defined, checked = modules(read(file, String))
+        @test first(defined) == first(splitext(basename(file)))
+        @test defined == checked
+        @test all(k -> :outside ∈ k, keywords!([], Meta.parseall(read(file, String))))
     end
-    @test length(files) ≥ 26
-    @test problems == String[]
 
-    # The same reading finds a mistake where there is one.
-    @test occursin("An index of `t`", problem(() -> Definition((:(t[k + 1] = 1),))))
+    # A submodule without a call of its own is found.
+    source = """
+        @formulas module Paper
+        module Section
+        end
+        end
+        @testitem "Paper" begin
+            check_reference(Paper, binary => approximation; outside=())
+        end
+        """
+    @test modules(source) == (["Paper", "Paper.Section"], ["Paper"])
+
+    # A call without samples outside is found.
+    @test keywords!([], Meta.parseall(source)) == [[:outside]]
+    @test keywords!([], Meta.parse("check_reference(Paper, sample; ℓₘₐₓ=3)")) == [[:ℓₘₐₓ]]
 end
 
 @testmodule Homogeneity begin
