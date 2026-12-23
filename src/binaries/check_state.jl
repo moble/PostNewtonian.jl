@@ -60,23 +60,14 @@ reported, and a method of `sample_value` must then be written for its quantity.
 function check_state(S::Type{<:BinaryState})
     problems = String[]
 
-    # Every field is a quantity of the vocabulary, under its first name, and `nothing`
-    # stands for a field that is not.
-    vocabulary_module = vocabulary(S)
-    quantities = map(fieldnames(S)) do name
-        q = if isdefined(vocabulary_module, name)
-            getglobal(vocabulary_module, name)
-        else
-            nothing
-        end
-        (q isa Quantity && nameof(q) === name && parentmodule(q) === vocabulary_module) &&
-            return q
-        push!(
+    # Every field is a quantity of the vocabulary, under its first name.
+    quantities = stored_quantities(S)
+    for (name, q) ∈ zip(fieldnames(S), quantities)
+        q === nothing && push!(
             problems,
-            "The field `$name` of `$S` is not a quantity of `$vocabulary_module`, " *
+            "The field `$name` of `$S` is not a quantity of `$(vocabulary(S))`, " *
             "so formulas cannot read it.",
         )
-        return nothing
     end
 
     # The sample state, without which the other checks cannot be made.

@@ -5,7 +5,7 @@
 # vocabulary that the field stores.
 function dimension(S::Type{<:BinaryState}, i::Integer)
     name = fieldname(S, i)
-    q = isdefined(vocabulary(S), name) ? getglobal(vocabulary(S), name) : nothing
+    q = stored_quantities(S)[i]
     applicable(dimension, q) || throw(
         ArgumentError(
             "\nThe absolute tolerance of a stored number is made from the\n" *
