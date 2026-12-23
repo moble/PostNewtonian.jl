@@ -43,7 +43,7 @@ public isnonspinning,
     isquasispherical,
     iseccentric,
     iseccentricnonprecessing
-public spin_trait, orbit_trait
+public spin_trait, orbit_trait, body_trait, isbinaryblackhole
 public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, NoneccentricOrbit
 
 include("core/Approximation.jl")

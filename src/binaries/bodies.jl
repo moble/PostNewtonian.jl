@@ -52,6 +52,9 @@ struct Bodies{B₁,B₂} <: BinaryParameters
     body₂::B₂
 end
 
+body_trait(::Type{Bodies{B₁,B₂}}) where {B₁,B₂} = Tuple{B₁,B₂}
+isbinaryblackhole(binary) = body_trait(binary) <: Tuple{BlackHole,BlackHole}
+
 """
     BBH{S}
     BBH(state)
