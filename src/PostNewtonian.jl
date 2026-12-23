@@ -2,7 +2,7 @@ module PostNewtonian
 
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
-using Quaternionic: AbstractQuaternion
+using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
 # A test item may be given in the source, as one does beside each state.
 using TestItems: @testitem

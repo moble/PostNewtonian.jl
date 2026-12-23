@@ -4,6 +4,7 @@
 """
     Quasicircular{T} <: BinaryState{6,T}
     Quasicircular(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
+    Quasicircular(; M₁, M₂, χ₁ˡ=0, χ₂ˡ=0, v, Φ=0)
 
 The state of a binary on a quasicircular orbit whose spins are along the orbital angular
 velocity.
@@ -13,6 +14,10 @@ It stores the masses [`M₁`](@ref) and [`M₂`](@ref), the components [`χ₁ˡ
 phase [`Φ`](@ref).  Spins along `ℓ̂` never precess, so `ℓ̂` stays along `ẑ`, and the frame
 of the binary turns about `ẑ` by the angle `Φ`.  The formulas of the variables that it does
 not store are in [`QuasicircularVariables`](@ref PostNewtonian.QuasicircularVariables).
+
+The keywords are accepted in either spelling, as in `Quasicircular(; M1=0.6, M2=0.4,
+v=0.25)`, and the numbers are converted to one floating-point type, so that integers and
+rationals give a state of `Float64`, while a `BigFloat` or a dual number is kept.
 """
 struct Quasicircular{T} <: BinaryState{6,T}
     M₁::T
@@ -21,6 +26,11 @@ struct Quasicircular{T} <: BinaryState{6,T}
     χ₂ˡ::T
     v::T
     Φ::T
+end
+
+@ascii_keywords function Quasicircular(; M₁, M₂, χ₁ˡ=0, χ₂ˡ=0, v, Φ=0)
+    T = float(promote_type(map(numbertype, (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ))...))
+    return Quasicircular{T}(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
 end
 
 spin_trait(::Type{<:Quasicircular}) = AlignedSpins
