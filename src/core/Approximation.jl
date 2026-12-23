@@ -21,11 +21,17 @@ A new subtype should implement methods for [`orders`](@ref), [`coordinates`](@re
 """
 abstract type Approximation end
 
+# An approximation is one value in broadcasting, as in `q.(trajectory, approximation)`.
+Base.broadcastable(approximation::Approximation) = Ref(approximation)
+
 """
     Coordinates
 
 The coordinates in which the numbers of a binary are read: [`Harmonic`](@ref) or
 [`ADM`](@ref).  They are a convention of an [`Approximation`](@ref).
+
+Each is tested in a domain by its predicate, [`isharmonic`](@ref) or [`isadm`](@ref), and a
+new subtype needs a predicate as well.
 """
 abstract type Coordinates end
 
@@ -63,6 +69,9 @@ struct ADM <: Coordinates end
 The variables in which the spins of a binary are read, which are the spin supplementary
 condition together with the choice of spin vector: [`ConservedNormCovariant`](@ref) or
 [`CanonicalNewtonWigner`](@ref).  They are a convention of an [`Approximation`](@ref).
+
+Each is tested in a domain by its predicate, [`isconservednormcovariant`](@ref) or
+[`iscanonicalnewtonwigner`](@ref), and a new subtype needs a predicate as well.
 """
 abstract type SpinVariables end
 
@@ -147,16 +156,17 @@ The [`Approximation`](@ref) of the post-Newtonian schemes.  It has four parts.
     are read: a [`Coordinates`](@ref) and a [`SpinVariables`](@ref).
   - `incomplete` is the rule for an order at which an expression is only partly known: an
     [`IncompleteOrders`](@ref).
-  - `replacements` is a tuple of pairs, each of which gives a quantity a value, as in
-    `a₆ᶜ¹ => -239`.  The value is a number or another quantity.  This is how a coefficient
-    that a paper leaves open or a gauge constant is supplied, and how a formula is replaced
-    by another.
+  - `replacements` is a tuple of pairs, each of which gives a quantity a value, as in `a₆ᶜ¹
+    => -239`.  The value is a number or another quantity.  This is how a coefficient that a
+    paper leaves open or a gauge constant is supplied, and how a formula is replaced by
+    another.
 
-This form states every part and assumes nothing, and for now it is the only one.  The form
-for everyday use will be `PNApproximation(orders, replacements...; coordinates,
-spin_variables, incomplete)`, in which whatever is left out takes the package's default, and
-that includes a default value for each symbol that the literature leaves open.  It will be
-defined beside those defaults, in `pn_expressions/choices.jl`, when they are written.
+In this form, every part is stated rather than assumed.  In the form for everyday use,
+`PNApproximation(orders, replacements...; coordinates, spin_variables, incomplete)`,
+whatever is left out takes the package's default, and that includes a default value for each
+symbol that the literature leaves open.  That form is defined beside those defaults, in
+`pn_expressions/choices.jl`, and has a [docstring of its own](@ref
+PNApproximation(::NamedTuple, ::Pair...)).
 """
 struct PNApproximation{
     O,C<:Coordinates,S<:SpinVariables,I<:IncompleteOrders,R<:Tuple{Vararg{Pair}}
@@ -235,30 +245,88 @@ order(approximation::Approximation, q::Function) = order(approximation, order_na
 """
     order_name(q)
 
-The name of the order at which the series of the quantity `q` are truncated, which is
-`:default` unless `q` declares another.
+The name of the order at which the series of the quantity `q`, or of the members of the
+family `q`, are truncated, which is `:default` unless another is declared.
 
-A quantity declares another with a method, as in `order_name(::typeof(h)) = :waveform`, so
-that an approximation can truncate the modes of the strain at an order of their own.
+Another name is declared with [`@order_name`](@ref), for one quantity or — as in
+`@order_name h = :waveform` — for a family, so that the modes of the strain can be truncated
+at an order of their own.  A member of a family has the name of its family, unless one is
+declared for the member itself.
 """
 order_name(::Function) = :default
+
+"""
+    @order_name q = name
+
+Declare that the series of the quantity `q`, or of every member of the family `q`, are
+truncated at the order named `name`, as in `@order_name h = :waveform`.  The declaration is
+the method `order_name(::typeof(q)) = name` of [`order_name`](@ref).
+"""
+macro order_name(declaration)
+    Meta.isexpr(declaration, :(=), 2) || throw(
+        ArgumentError(
+            "\nAn order name is declared as `@order_name q = :name`.\n" *
+            "Got `@order_name $declaration`.\n" *
+            "See the docstring of `@order_name`.",
+        ),
+    )
+    q, name = declaration.args
+    return :($(@__MODULE__).order_name(::typeof($(esc(q)))) = $(esc(name)))
+end
 
 """
     coordinates(approximation)
 
 The [`Coordinates`](@ref) in which an approximation reads the numbers of a binary.
 
-A formula module whose formulas depend on the coordinates names them in its domain, as in
-`coordinates(approximation) isa Harmonic`.
+A formula module whose formulas depend on the coordinates names them in its domain through
+their predicate, as in [`isharmonic`](@ref)`(approximation)`.
 """
 coordinates(approximation::PNApproximation) = approximation.coordinates
+
+"""
+    isharmonic(approximation)
+
+Whether an approximation reads the numbers of a binary in [`Harmonic`](@ref) coordinates.
+"""
+isharmonic(approximation) = coordinates(approximation) isa Harmonic
+
+"""
+    isadm(approximation)
+
+Whether an approximation reads the numbers of a binary in [`ADM`](@ref) coordinates.
+"""
+isadm(approximation) = coordinates(approximation) isa ADM
 
 """
     spin_variables(approximation)
 
 The [`SpinVariables`](@ref) in which an approximation reads the spins of a binary.
+
+A formula module whose formulas depend on the spin variables names them in its domain
+through their predicate, as in [`isconservednormcovariant`](@ref)`(approximation)`.
 """
 spin_variables(approximation::PNApproximation) = approximation.spin_variables
+
+"""
+    isconservednormcovariant(approximation)
+
+Whether an approximation reads the spins of a binary as [`ConservedNormCovariant`](@ref)
+spins.
+"""
+function isconservednormcovariant(approximation)
+    return spin_variables(approximation) isa ConservedNormCovariant
+end
+
+"""
+    iscanonicalnewtonwigner(approximation)
+
+Whether an approximation reads the spins of a binary as [`CanonicalNewtonWigner`](@ref)
+spins.
+"""
+function iscanonicalnewtonwigner(approximation)
+    return spin_variables(approximation) isa CanonicalNewtonWigner
+end
 
 """
     incomplete(approximation)

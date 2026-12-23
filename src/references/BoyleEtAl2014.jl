@@ -6,7 +6,7 @@
 # any direction.  This page transcribes them, Eqs. (A5) of arXiv:1409.4431v2, with a
 # correction to the terms quadratic in the spins.
 
-@pn_formulas module BoyleEtAl2014
+@formulas module BoyleEtAl2014
 
 # ## Notation
 #
@@ -36,7 +36,7 @@ import PostNewtonian: M, ν, δ
 # unit vector along ``d\hat{n}/dt``, and ``\hat{\ell} = \hat{n} \times \hat{λ}``.  A
 # subscript ``n``, ``λ``, or ``\ell`` is the component along one of them, as in
 # ``S_n = \vec{S} \cdot \hat{n}`` and ``S_{1λ} = \vec{S}_1 \cdot \hat{λ}``.
-import PostNewtonian: Sₙ, Sλ, Sₗ, Σₙ, Σλ, Σₗ
+import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sλ, Sˡ as Sₗ, Σⁿ as Σₙ, Σλ, Σˡ as Σₗ
 
 # The terms quadratic in the spins are corrected below with the effective spins
 # ``\vec{S}_0^+`` and ``\vec{S}_0^-``, which this paper does not use.  Eq. (3.4) of

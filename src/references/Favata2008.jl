@@ -6,7 +6,7 @@
 # binary at that order.  This page transcribes the modes with ``m = 0`` that the paper
 # gives, from Sections IV and V A of arXiv:0812.0069v2.
 
-@pn_formulas module Favata2008
+@formulas module Favata2008
 
 # ## Notation
 #
@@ -24,7 +24,7 @@ import PostNewtonian: x
 # Section II A follows [Kidder2007](@citet) in defining the polarizations with the
 # transverse vectors ``\vec{P} = \vec{e}_Θ`` and ``\vec{Q} = \vec{e}_Φ``, and Eq. (2.6)
 # expands ``h_+ - i h_\times`` in spin-weighted harmonics of weight ``-2``, with
-# coefficients ``h^{lm}``.  Footnote 8 notes that the modes of Blanchet and collaborators
+# coefficients ``h^{l,m}``.  Footnote 8 notes that the modes of Blanchet and collaborators
 # have the opposite sign.  Eq. (4.1) factors the memory part of each mode with ``m = 0`` as
 # ```math
 # h_{l0}^{(\mathrm{mem})} = \frac{α}{\sqrt{2} R} U_{l0}^{(\mathrm{mem})}
@@ -64,7 +64,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.3a)](@id Favata2008.Eq_4_3a) gives the (2,0) mode:
 # ```math
 # \begin{aligned}
-# \hat{H}_{20} = α \frac{5}{14 \sqrt{6}} \Bigg\{ & 1
+# \hat{H}_{2,0} = α \frac{5}{14 \sqrt{6}} \Bigg\{ & 1
 #   + x \left(-\frac{4075}{4032} + \frac{67}{48} η\right)
 #   + x^2 \left(-\frac{151\,877\,213}{67\,060\,224} - \frac{123\,815}{44\,352} η
 #   + \frac{205}{352} η^2\right)
@@ -92,7 +92,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.3b)](@id Favata2008.Eq_4_3b) gives the (4,0) mode:
 # ```math
 # \begin{aligned}
-# \hat{H}_{40} = α \frac{1}{504 \sqrt{2}} \Bigg\{ & 1
+# \hat{H}_{4,0} = α \frac{1}{504 \sqrt{2}} \Bigg\{ & 1
 #   + x \left(-\frac{180\,101}{29\,568} + \frac{27\,227}{1056} η\right)
 #   + x^2 \left(\frac{2\,201\,411\,267}{158\,505\,984} - \frac{34\,829\,479}{432\,432} η
 #   + \frac{844\,951}{27\,456} η^2\right) \\
@@ -125,7 +125,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.3c)](@id Favata2008.Eq_4_3c) gives the (6,0) mode:
 # ```math
 # \begin{aligned}
-# \hat{H}_{60} = -α \frac{4195}{1\,419\,264 \sqrt{273}} \, x \Bigg[ & 1
+# \hat{H}_{6,0} = -α \frac{4195}{1\,419\,264 \sqrt{273}} \, x \Bigg[ & 1
 #   - \frac{3612}{839} η
 #   + x \left(-\frac{45\,661\,561}{6\,342\,840} + \frac{101\,414}{2517} η
 #   - \frac{48\,118}{839} η^2\right)
@@ -151,7 +151,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (4.3d)](@id Favata2008.Eq_4_3d) gives the (8,0) mode:
 # ```math
 # \begin{aligned}
-# \hat{H}_{80} = α \frac{75\,601}{213\,497\,856 \sqrt{119}} \, x^2 \Bigg[ & 1
+# \hat{H}_{8,0} = α \frac{75\,601}{213\,497\,856 \sqrt{119}} \, x^2 \Bigg[ & 1
 #   - \frac{452\,070}{75\,601} η + \frac{733\,320}{75\,601} η^2 \\
 # &+ x \left(-\frac{265\,361\,599}{33\,869\,248}
 #   + \frac{18\,177\,898\,147}{321\,757\,856} η - \frac{722\,521\,125}{5\,745\,676} η^2
@@ -187,7 +187,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # 2.5PN.  [Eq. (5.8)](@id Favata2008.Eq_5_8) gives it in the notation of Section IV, from
 # Eq. (9.4g) of [BlanchetEtAl2008](@citet):
 # ```math
-# \hat{H}_{30} = α \frac{2}{5} i \sqrt{\frac{6}{7}} x^{5/2} η .
+# \hat{H}_{3,0} = α \frac{2}{5} i \sqrt{\frac{6}{7}} x^{5/2} η .
 # ```
 # With ``α = -1``, this is the (3,0) mode of [Eq. (329f)](@ref Blanchet2013.Eq_329f) of
 # [Blanchet2013](@citet), whose page leaves the modes with ``m = 0`` to this one.  The paper

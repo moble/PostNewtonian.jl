@@ -10,14 +10,18 @@
 # 3.5PN terms of the (3,3) and (3,1) modes from [FayeEtAl2014](@citet), whose page
 # transcribes them, and otherwise prints the same equations.
 
-@pn_formulas module Blanchet2013
+@formulas module Blanchet2013
 
 # ## Notation
 #
 # Section 7.3 defines the total mass ``m = m_1 + m_2``, the relative difference of the
 # masses ``Δ = (m_1 - m_2)/m``, the reduced mass ``μ = m_1 m_2/m``, the symmetric mass ratio
-# ``ν = μ/m`` of Eq. (215), and the ratios ``X_1 = m_1/m`` and ``X_2 = m_2/m``.
-import PostNewtonian: μ, ν, δ as Δ, X₁, X₂
+# ``ν = μ/m`` of Eq. (215), and the ratios ``X_1 = m_1/m`` and ``X_2 = m_2/m``.  The masses
+# keep the package's names `M₁`, `M₂`, and `M` here, because ``m`` also names the azimuthal
+# number of a mode.
+import PostNewtonian: M₁, M₂, M, μ, ν, δ as Δ
+@variable X₁ = M₁ / M
+@variable X₂ = M₂ / M
 
 # Below Eqs. (304), Section 9.1 defines the function
 # ``σ_\ell(ν) \equiv X_2^{\ell-1} + (-)^\ell X_1^{\ell-1}``, which Eqs. (330) use.
@@ -31,20 +35,20 @@ import PostNewtonian: x
 # Eqs. (69) define the polarizations ``h_+`` and ``h_\times`` with two unit vectors
 # ``\mathbf{P}`` and ``\mathbf{Q}`` transverse to the direction of propagation
 # ``\mathbf{N}``, and Eq. (71) expands ``h_+ - \mathrm{i} h_\times`` in spin-weighted
-# harmonics of weight ``-2``, with coefficients ``h^{\ell m}``.  Section 9.4 makes
+# harmonics of weight ``-2``, with coefficients ``h^{\ell, m}``.  Section 9.4 makes
 # ``(\mathbf{N}, \mathbf{P}, \mathbf{Q})`` right-handed, with ``\mathbf{P}`` pointing toward
 # the ascending node.  In that basis ``h_+ - \mathrm{i} h_\times`` is the negative of the
-# strain in the package's convention, so each ``h^{\ell m}`` of the paper is the negative of
-# the package's mode with the same indices.  Eq. (327) factors each mode as
+# strain in the package's convention, so each ``h^{\ell, m}`` of the paper is the negative
+# of the package's mode with the same indices.  Eq. (327) factors each mode as
 # ```math
-# h^{\ell m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}} \,
-#   \mathcal{H}^{\ell m} e^{-\mathrm{i} m ψ} ,
+# h^{\ell, m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}} \,
+#   \mathcal{H}^{\ell, m} e^{-\mathrm{i} m ψ} ,
 # ```
 # where ``R`` is the distance to the source.  This page transcribes the amplitudes
-# ``\mathcal{H}^{\ell m}``, and the package applies the factor, the phase, and the sign
+# ``\mathcal{H}^{\ell, m}``, and the package applies the factor, the phase, and the sign
 # where it assembles the strain.  Every order on this page is counted from the factor of
 # Eq. (327), which is the same for all modes, so the term in ``x^{1/2}`` of
-# ``\mathcal{H}^{21}`` is of order 0.5PN.  The paper writes ``m`` for both the total mass
+# ``\mathcal{H}^{2,1}`` is of order 0.5PN.  The paper writes ``m`` for both the total mass
 # and the index of a mode.  No definition on this page uses the mass, so the indices keep
 # the names ``\ell`` and ``m``.
 #
@@ -103,7 +107,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (328)](@id Blanchet2013.Eq_328) gives the (2,2) mode through 3.5PN:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{22} &= 1 + x \left(-\frac{107}{42} + \frac{55}{42} ν\right) + 2 π x^{3/2}
+# \mathcal{H}^{2,2} &= 1 + x \left(-\frac{107}{42} + \frac{55}{42} ν\right) + 2 π x^{3/2}
 #   + x^2 \left(-\frac{2173}{1512} - \frac{1069}{216} ν + \frac{2047}{1512} ν^2\right) \\
 # &+ x^{5/2} \left(-\frac{107 π}{21} - 24 \mathrm{i} ν + \frac{34 π}{21} ν\right)
 #   + x^3 \bigg(\frac{27027409}{646800} - \frac{856}{105} γ_\text{E}
@@ -134,13 +138,13 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 )
 
 # Eqs. (329) give the other modes with ``\ell \leq 6``, to the precision that the waveform
-# needs at 3PN.  Version 4 moves ``\mathcal{H}^{33}`` and ``\mathcal{H}^{31}``, with their
+# needs at 3PN.  Version 4 moves ``\mathcal{H}^{3,3}`` and ``\mathcal{H}^{3,1}``, with their
 # 3.5PN terms, to Eqs. (328b) and (328c), and relabels the rest of Eqs. (329); the letters
 # below are those of version 2.  [Eq. (329a)](@id Blanchet2013.Eq_329a) gives the (2,1)
 # mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{21} &= \frac{\mathrm{i}}{3} Δ \bigg[x^{1/2}
+# \mathcal{H}^{2,1} &= \frac{\mathrm{i}}{3} Δ \bigg[x^{1/2}
 #   + x^{3/2} \left(-\frac{17}{28} + \frac{5 ν}{7}\right)
 #   + x^2 \left(π + \mathrm{i} \left(-\frac{1}{2} - 2 \ln 2\right)\right) \\
 # &+ x^{5/2} \left(-\frac{43}{126} - \frac{509 ν}{126} + \frac{79 ν^2}{168}\right)
@@ -163,14 +167,14 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329b)](@id Blanchet2013.Eq_329b) gives the (2,0) mode:
 # ```math
-# \mathcal{H}^{20} = -\frac{5}{14 \sqrt{6}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
+# \mathcal{H}^{2,0} = -\frac{5}{14 \sqrt{6}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329b" ℋ[2, 0] = -5/(14√6)
 
 # [Eq. (329c)](@id Blanchet2013.Eq_329c) gives the (3,3) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{33} &= -\frac{3 \mathrm{i}}{4} \sqrt{\frac{15}{14}} Δ \bigg[x^{1/2}
+# \mathcal{H}^{3,3} &= -\frac{3 \mathrm{i}}{4} \sqrt{\frac{15}{14}} Δ \bigg[x^{1/2}
 #   + x^{3/2} (-4 + 2 ν)
 #   + x^2 \left(3 π + \mathrm{i} \left(-\frac{21}{5} + 6 \ln(3/2)\right)\right) \\
 # &+ x^{5/2} \left(\frac{123}{110} - \frac{1838 ν}{165} + \frac{887 ν^2}{330}\right)
@@ -195,7 +199,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329d)](@id Blanchet2013.Eq_329d) gives the (3,2) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{32} &= \frac{1}{3} \sqrt{\frac{5}{7}} \bigg[x (1 - 3 ν)
+# \mathcal{H}^{3,2} &= \frac{1}{3} \sqrt{\frac{5}{7}} \bigg[x (1 - 3 ν)
 #   + x^2 \left(-\frac{193}{90} + \frac{145 ν}{18} - \frac{73 ν^2}{18}\right)
 #   + x^{5/2} \left(2 π - 6 π ν + \mathrm{i} \left(-3 + \frac{66 ν}{5}\right)\right) \\
 # &+ x^3 \left(-\frac{1451}{3960} - \frac{17387 ν}{3960} + \frac{5557 ν^2}{220}
@@ -213,7 +217,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329e)](@id Blanchet2013.Eq_329e) gives the (3,1) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{31} &= \frac{\mathrm{i}}{12 \sqrt{14}} Δ \bigg[x^{1/2}
+# \mathcal{H}^{3,1} &= \frac{\mathrm{i}}{12 \sqrt{14}} Δ \bigg[x^{1/2}
 #   + x^{3/2} \left(-\frac{8}{3} - \frac{2 ν}{3}\right)
 #   + x^2 \left(π + \mathrm{i} \left(-\frac{7}{5} - 2 \ln 2\right)\right) \\
 # &+ x^{5/2} \left(\frac{607}{198} - \frac{136 ν}{99} - \frac{247 ν^2}{198}\right)
@@ -237,7 +241,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329f)](@id Blanchet2013.Eq_329f) gives the (3,0) mode:
 # ```math
-# \mathcal{H}^{30} = -\frac{2}{5} \mathrm{i} \sqrt{\frac{6}{7}} x^{5/2} ν
+# \mathcal{H}^{3,0} = -\frac{2}{5} \mathrm{i} \sqrt{\frac{6}{7}} x^{5/2} ν
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 # The paper prints no brackets here, so the whole printed term is the expansion.
@@ -246,7 +250,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329g)](@id Blanchet2013.Eq_329g) gives the (4,4) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{44} &= -\frac{8}{9} \sqrt{\frac{5}{7}} \bigg[x (1 - 3 ν)
+# \mathcal{H}^{4,4} &= -\frac{8}{9} \sqrt{\frac{5}{7}} \bigg[x (1 - 3 ν)
 #   + x^2 \left(-\frac{593}{110} + \frac{1273 ν}{66} - \frac{175 ν^2}{22}\right) \\
 # &+ x^{5/2} \left(4 π - 12 π ν + \mathrm{i} \left(-\frac{42}{5}
 #   + ν \left(\frac{1193}{40} - 24 \ln 2\right) + 8 \ln 2\right)\right) \\
@@ -266,7 +270,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329h)](@id Blanchet2013.Eq_329h) gives the (4,3) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{43} &= -\frac{9 \mathrm{i}}{4 \sqrt{70}} Δ \bigg[x^{3/2} (1 - 2 ν)
+# \mathcal{H}^{4,3} &= -\frac{9 \mathrm{i}}{4 \sqrt{70}} Δ \bigg[x^{3/2} (1 - 2 ν)
 #   + x^{5/2} \left(-\frac{39}{11} + \frac{1267 ν}{132} - \frac{131 ν^2}{33}\right) \\
 # &+ x^3 \left(3 π - 6 π ν + \mathrm{i} \left(-\frac{32}{5}
 #   + ν \left(\frac{16301}{810} - 12 \ln(3/2)\right) + 6 \ln(3/2)\right)\right)\bigg]
@@ -283,7 +287,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329i)](@id Blanchet2013.Eq_329i) gives the (4,2) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{42} &= \frac{1}{63} \sqrt{5} \bigg[x (1 - 3 ν)
+# \mathcal{H}^{4,2} &= \frac{1}{63} \sqrt{5} \bigg[x (1 - 3 ν)
 #   + x^2 \left(-\frac{437}{110} + \frac{805 ν}{66} - \frac{19 ν^2}{22}\right)
 #   + x^{5/2} \bigg(2 π - 6 π ν \\
 # &+ \mathrm{i} \left(-\frac{21}{5} + \frac{84 ν}{5}\right)\bigg)
@@ -303,7 +307,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329j)](@id Blanchet2013.Eq_329j) gives the (4,1) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{41} &= \frac{\mathrm{i}}{84 \sqrt{10}} Δ \bigg[x^{3/2} (1 - 2 ν)
+# \mathcal{H}^{4,1} &= \frac{\mathrm{i}}{84 \sqrt{10}} Δ \bigg[x^{3/2} (1 - 2 ν)
 #   + x^{5/2} \left(-\frac{101}{33} + \frac{337 ν}{44} - \frac{83 ν^2}{33}\right) \\
 # &+ x^3 \left(π - 2 π ν + \mathrm{i} \left(-\frac{32}{15} - 2 \ln 2
 #   + ν \left(\frac{1661}{30} + 4 \ln 2\right)\right)\right)\bigg]
@@ -319,14 +323,14 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329k)](@id Blanchet2013.Eq_329k) gives the (4,0) mode:
 # ```math
-# \mathcal{H}^{40} = -\frac{1}{504 \sqrt{2}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
+# \mathcal{H}^{4,0} = -\frac{1}{504 \sqrt{2}} + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329k" ℋ[4, 0] = -1/(504√2)
 
 # [Eq. (329l)](@id Blanchet2013.Eq_329l) gives the (5,5) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{55} &= \frac{625 \mathrm{i}}{96 \sqrt{66}} Δ \bigg[x^{3/2} (1 - 2 ν)
+# \mathcal{H}^{5,5} &= \frac{625 \mathrm{i}}{96 \sqrt{66}} Δ \bigg[x^{3/2} (1 - 2 ν)
 #   + x^{5/2} \left(-\frac{263}{39} + \frac{688 ν}{39} - \frac{256 ν^2}{39}\right) \\
 # &+ x^3 \left(5 π - 10 π ν + \mathrm{i} \left(-\frac{181}{14}
 #   + ν \left(\frac{105834}{3125} - 20 \ln(5/2)\right) + 10 \ln(5/2)\right)\right)\bigg]
@@ -345,7 +349,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329m)](@id Blanchet2013.Eq_329m) gives the (5,4) mode:
 # ```math
-# \mathcal{H}^{54} = -\frac{32}{9 \sqrt{165}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
+# \mathcal{H}^{5,4} = -\frac{32}{9 \sqrt{165}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
 #   + x^3 \left(-\frac{4451}{910} + \frac{3619 ν}{130} - \frac{521 ν^2}{13}
 #   + \frac{339 ν^3}{26}\right)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
@@ -358,7 +362,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329n)](@id Blanchet2013.Eq_329n) gives the (5,3) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{53} &= -\frac{9}{32} \mathrm{i} \sqrt{\frac{3}{110}} Δ
+# \mathcal{H}^{5,3} &= -\frac{9}{32} \mathrm{i} \sqrt{\frac{3}{110}} Δ
 #   \bigg[x^{3/2} (1 - 2 ν)
 #   + x^{5/2} \left(-\frac{69}{13} + \frac{464 ν}{39} - \frac{88 ν^2}{39}\right) \\
 # &+ x^3 \left(3 π - 6 π ν + \mathrm{i} \left(-\frac{543}{70}
@@ -375,7 +379,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329o)](@id Blanchet2013.Eq_329o) gives the (5,2) mode:
 # ```math
-# \mathcal{H}^{52} = \frac{2}{27 \sqrt{55}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
+# \mathcal{H}^{5,2} = \frac{2}{27 \sqrt{55}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
 #   + x^3 \left(-\frac{3911}{910} + \frac{3079 ν}{130} - \frac{413 ν^2}{13}
 #   + \frac{231 ν^3}{26}\right)\bigg] + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
@@ -388,7 +392,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (329p)](@id Blanchet2013.Eq_329p) gives the (5,1) mode:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{51} &= \frac{\mathrm{i}}{288 \sqrt{385}} Δ \bigg[x^{3/2} (1 - 2 ν)
+# \mathcal{H}^{5,1} &= \frac{\mathrm{i}}{288 \sqrt{385}} Δ \bigg[x^{3/2} (1 - 2 ν)
 #   + x^{5/2} \left(-\frac{179}{39} + \frac{352 ν}{39} - \frac{4 ν^2}{39}\right) \\
 # &+ x^3 \left(π - 2 π ν + \mathrm{i} \left(-\frac{181}{70} - 2 \ln 2
 #   + ν \left(\frac{626}{5} + 4 \ln 2\right)\right)\right)\bigg]
@@ -404,13 +408,13 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329q)](@id Blanchet2013.Eq_329q) gives the (5,0) mode:
 # ```math
-# \mathcal{H}^{50} = \mathcal{O}\left(\frac{1}{c^7}\right) .
+# \mathcal{H}^{5,0} = \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329q" ℋ[5, 0] = 0
 
 # [Eq. (329r)](@id Blanchet2013.Eq_329r) gives the (6,6) mode:
 # ```math
-# \mathcal{H}^{66} = \frac{54}{5 \sqrt{143}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
+# \mathcal{H}^{6,6} = \frac{54}{5 \sqrt{143}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
 #   + x^3 \left(-\frac{113}{14} + \frac{91 ν}{2} - 64 ν^2 + \frac{39 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
@@ -422,18 +426,18 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329s)](@id Blanchet2013.Eq_329s) gives the (6,5) mode:
 # ```math
-# \mathcal{H}^{65} = \frac{3125 i x^{5/2}}{504 \sqrt{429}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
+# \mathcal{H}^{6,5} = \frac{3125 i x^{5/2}}{504 \sqrt{429}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 # Here the power of ``x`` stands in the factor in front of the brackets, so the whole
-# printed term is the expansion, as it is in ``\mathcal{H}^{30}``, ``\mathcal{H}^{63}``,
-# and ``\mathcal{H}^{61}``.
+# printed term is the expansion, as it is in ``\mathcal{H}^{3,0}``, ``\mathcal{H}^{6,3}``,
+# and ``\mathcal{H}^{6,1}``.
 @pn_expression eq="329s" ℋ[6, 5] =
     @pn_expansion(3125im * x^(5/2) / (504√429) * Δ * (1 - 4ν + 3ν^2))
 
 # [Eq. (329t)](@id Blanchet2013.Eq_329t) gives the (6,4) mode:
 # ```math
-# \mathcal{H}^{64} = -\frac{128}{495} \sqrt{\frac{2}{39}}
+# \mathcal{H}^{6,4} = -\frac{128}{495} \sqrt{\frac{2}{39}}
 #   \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
 #   + x^3 \left(-\frac{93}{14} + \frac{71 ν}{2} - 44 ν^2 + \frac{19 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
@@ -446,7 +450,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329u)](@id Blanchet2013.Eq_329u) gives the (6,3) mode:
 # ```math
-# \mathcal{H}^{63} = -\frac{81 i x^{5/2}}{616 \sqrt{65}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
+# \mathcal{H}^{6,3} = -\frac{81 i x^{5/2}}{616 \sqrt{65}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329u" ℋ[6, 3] =
@@ -454,7 +458,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329v)](@id Blanchet2013.Eq_329v) gives the (6,2) mode:
 # ```math
-# \mathcal{H}^{62} = \frac{2}{297 \sqrt{65}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
+# \mathcal{H}^{6,2} = \frac{2}{297 \sqrt{65}} \bigg[x^2 \left(1 - 5 ν + 5 ν^2\right)
 #   + x^3 \left(-\frac{81}{14} + \frac{59 ν}{2} - 32 ν^2 + \frac{7 ν^3}{2}\right)\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
@@ -466,7 +470,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329w)](@id Blanchet2013.Eq_329w) gives the (6,1) mode:
 # ```math
-# \mathcal{H}^{61} = \frac{i x^{5/2}}{8316 \sqrt{26}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
+# \mathcal{H}^{6,1} = \frac{i x^{5/2}}{8316 \sqrt{26}} Δ \bigg[1 - 4 ν + 3 ν^2\bigg]
 #   + \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329w" ℋ[6, 1] =
@@ -474,7 +478,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 # [Eq. (329x)](@id Blanchet2013.Eq_329x) gives the (6,0) mode:
 # ```math
-# \mathcal{H}^{60} = \mathcal{O}\left(\frac{1}{c^7}\right) .
+# \mathcal{H}^{6,0} = \mathcal{O}\left(\frac{1}{c^7}\right) .
 # ```
 @pn_expression eq="329x" ℋ[6, 0] = 0
 
@@ -482,8 +486,8 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #
 # Below Eq. (329x), the paper notes that the modes with ``m = 0`` are zero apart from the
 # nonlinear memory, which arises at Newtonian order and gives the constants
-# ``\mathcal{H}^{20}`` and ``\mathcal{H}^{40}``.  The (3,0) mode of Eq. (329f), however, is
-# not zero.  The paper refers to [Favata2008](@citet) for the memory in the higher modes
+# ``\mathcal{H}^{2,0}`` and ``\mathcal{H}^{4,0}``.  The (3,0) mode of Eq. (329f), however,
+# is not zero.  The paper refers to [Favata2008](@citet) for the memory in the higher modes
 # with ``m = 0``.  Favata gives the memory of the modes with even ``\ell`` and ``m = 0``
 # through 3PN, with corrections from 1PN on, so Eqs. (329b) and (329k) hold the memory only
 # at Newtonian order, despite their printed remainders.  The package takes the modes with
@@ -494,13 +498,13 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # leading term of any mode with ``m \neq 0``:
 # ```math
 # \begin{aligned}
-# \mathcal{H}^{\ell m} &= \frac{(-)^{(\ell-m+2)/2}}{2^{\ell+1} (\frac{\ell+m}{2})!
+# \mathcal{H}^{\ell, m} &= \frac{(-)^{(\ell-m+2)/2}}{2^{\ell+1} (\frac{\ell+m}{2})!
 #   (\frac{\ell-m}{2})! (2\ell-1)!!}
 #   \left(\frac{5(\ell+1)(\ell+2)(\ell+m)!(\ell-m)!}{\ell(\ell-1)(2\ell+1)}\right)^{1/2} \\
 # &\times σ_\ell(ν) (\mathrm{i} m)^\ell x^{\ell/2-1}
 #   + \mathcal{O}\left(\frac{1}{c^{\ell-2}}\right)
 #   \qquad \text{(for } \ell + m \text{ even)} , \\
-# \mathcal{H}^{\ell m} &= \frac{(-)^{(\ell-m-1)/2}}{2^{\ell-1} (\frac{\ell+m-1}{2})!
+# \mathcal{H}^{\ell, m} &= \frac{(-)^{(\ell-m-1)/2}}{2^{\ell-1} (\frac{\ell+m-1}{2})!
 #   (\frac{\ell-m-1}{2})! (2\ell+1)!!}
 #   \left(\frac{5(\ell+2)(2\ell+1)(\ell+m)!(\ell-m)!}{\ell(\ell-1)(\ell+1)}\right)^{1/2} \\
 # &\times σ_{\ell+1}(ν) \, \mathrm{i} (\mathrm{i} m)^\ell x^{(\ell-1)/2}
@@ -510,7 +514,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # ```
 # Above Eq. (328), the paper obtains the modes with ``m < 0`` from
 # ```math
-# \mathcal{H}^{\ell,-m} = (-)^\ell \overline{\mathcal{H}}^{\ell m} .
+# \mathcal{H}^{\ell,-m} = (-)^\ell \overline{\mathcal{H}}^{\ell, m} .
 # ```
 # The general member of the family combines this rule, Eqs. (330), and zero for the
 # remaining modes with ``m = 0``.  It serves every mode that Eqs. (328) and (329) do not

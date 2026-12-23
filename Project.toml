@@ -7,10 +7,20 @@ version = "1.0.0-dev"
 projects = ["test", "docs"]
 
 [deps]
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+OrdinaryDiffEqVerner = "79d7bb75-1356-48c1-b8c0-6832512096c2"
+Quaternionic = "0756cd96-85bf-4b6f-a009-b5012ea7a443"
+SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [compat]
+ForwardDiff = "1"
 LinearAlgebra = "1"
+OrdinaryDiffEqVerner = "2"
+Quaternionic = "5"
+SciMLBase = "3"
 StaticArrays = "1.9"
+TestItems = "1"
 julia = "1.12"

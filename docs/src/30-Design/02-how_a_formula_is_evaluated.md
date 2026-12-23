@@ -22,8 +22,9 @@ section](@ref formula-index).
 ## Example formula
 
 Equation (483) of [Blanchet2024](@citet) gives the energy flux
-``\mathcal{F}`` of the gravitational waves from a binary on a circular
-orbit, as a factor times a series.  Its first three terms are
+``\mathcal{F}`` of the gravitational waves from a binary on a
+quasicircular orbit, as a factor times a series.  Its first three
+terms are
 
 ```math
 \mathcal{F} = \frac{32c^5}{5G} ν^2 x^5 \biggl\{ 1
@@ -74,10 +75,12 @@ line becomes, and list where each piece is in the source.
 
 ## What the examples need
 
-The package does not yet have the shared definitions and the kinds of
-binary that a formula needs, so the examples on this page define small
-ones.  Their names begin with `Simple`, so that they are not mistaken
-for the package's own.  The examples are run whenever the
+The package has the shared definitions that a formula needs, in the
+module [`PNVariables`](@ref PostNewtonian.PNVariables), and one kind
+of binary, [`Quasicircular`](@ref).  Both are larger than an example
+needs, so the examples on this page define small ones, which can be
+read whole.  Their names begin with `Simple`, so that they are not
+mistaken for the package's own.  The examples are run whenever the
 documentation is built, and what they print is checked against what is
 shown here.
 
@@ -88,14 +91,16 @@ orbital speed `v` and the orbital phase `Φ`.  Those are two numbers of
 the type `T`, so `2` and `T` are the parameters of its supertype,
 `BinaryState{2,T}`.  The parameters are the two masses, which do not
 evolve in this example.  With the line after the two structs, a state
-of this type is declared to describe only circular orbits.  (The
-second line of the example brings in three names that the package does
-not export.)
+of this type is declared to describe only quasicircular orbits.  (The
+second and third lines of the example bring in names that the package
+does not export.)
 
 ```jldoctest formula
 julia> using PostNewtonian
 
-julia> using PostNewtonian: @pn_formulas, Circular, expansion
+julia> using PostNewtonian: @formulas, NoneccentricOrbit, expansion
+
+julia> using PostNewtonian: BinaryState, BinaryParameters
 
 julia> struct SimpleOrbit{T} <: BinaryState{2,T}
            v::T
@@ -107,13 +112,14 @@ julia> struct SimpleMasses{T} <: BinaryParameters
            M₂::T
        end
 
-julia> PostNewtonian.orbit_trait(::Type{<:SimpleOrbit}) = Circular;
+julia> PostNewtonian.orbit_trait(::Type{<:SimpleOrbit}) =
+           NoneccentricOrbit;
 
 julia> binary = Binary(SimpleOrbit(0.23, 0.0), SimpleMasses(0.6, 0.4));
 ```
 
 Formulas are typed in **formula modules**, which the macro
-[`@pn_formulas`](@ref) makes.  A quantity can only be defined inside
+[`@formulas`](@ref) makes.  A quantity can only be defined inside
 one, and a definition anywhere else is an error.  The first one here
 is the **vocabulary**, the module of the quantities that many papers
 share.  Note that this is a simplified version of the vocabulary
@@ -121,7 +127,7 @@ already in the package, which has many more quantities and formulas,
 but also already has each of these:
 
 ```jldoctest formula
-julia> @pn_formulas module SimpleVocabulary
+julia> @formulas module SimpleVocabulary
        iscompatible(binary, approximation) = true
        @variable M₁
        @variable M₂
@@ -158,7 +164,7 @@ this one.  This one will be a greatly simplified version of that full
 module, which has many more quantities and formulas.
 
 ```jldoctest formula
-julia> @pn_formulas module SimpleBlanchet2024
+julia> @formulas module SimpleBlanchet2024
        import ..SimpleVocabulary: c, G, ν, x
        iscompatible(binary, approximation) = isnoneccentric(binary)
        @pn_expression ℱ =
@@ -171,31 +177,23 @@ The module imports from the vocabulary only the variables that its
 formula uses.  Its domain is the binaries whose orbits are not
 eccentric, which [`isnoneccentric`](@ref) tests.  A binary whose state
 is a `SimpleOrbit` is in that domain, because a `SimpleOrbit` was
-declared to be `Circular`.
+declared to be `NoneccentricOrbit`.
 
 Next, we will set out what is entailed in our [`Approximation`](@ref)
 — the PN orders at which series are truncated, the conventions in
 which the numbers of a binary are read, and any values that need to be
 given in place of formulas or "unknown" constants found in references.
-The constructor for everyday use is not written yet, and the one that
-exists requires every part, so the examples use a helper, `pn`, which
-takes the PN order and any replacements.
-
-```jldoctest formula
-julia> pn(order, replacements...) = PNApproximation(
-           (default=order,),            # the PN order at which series are truncated
-           Harmonic(),                  # the coordinates
-           ConservedNormCovariant(),    # the spin variables
-           KeepIncomplete(),            # the rule for an order that is only partly known
-           replacements,                # values that are given in place of formulas
-       );
-```
+The constructor for everyday use, [`PNApproximation`](@ref
+PNApproximation(::NamedTuple, ::Pair...)), takes the PN order and any
+replacements, and the package's default is used for each of the other
+parts.
 
 The orders of an approximation have names, so that some quantities can
 be truncated at an order of their own.  For example, the dynamics may
 be truncated at one order, and the waveform at another.  Our example
 needs only `default`, which is the name of the order for every
-quantity that does not have another order specified.
+quantity that does not have another order specified.  A single number,
+as in `PNApproximation(1)`, becomes the `default` order.
 
 With these, the flux can be evaluated at any order, and so can its
 series.
@@ -205,10 +203,12 @@ julia> using .SimpleVocabulary: M₁, v, ν, x
 
 julia> using .SimpleBlanchet2024: ℱ
 
-julia> ℱ(binary, pn(0)), ℱ(binary, pn(1)), ℱ(binary, pn(3//2))
+julia> ℱ(binary, PNApproximation(0)),
+       ℱ(binary, PNApproximation(1)),
+       ℱ(binary, PNApproximation(3//2))
 (1.5271469093799572e-7, 1.1707745427535011e-7, 1.4042677172092576e-7)
 
-julia> expansion(ℱ, binary, pn(3//2))
+julia> expansion(ℱ, binary, PNApproximation(3//2))
 PNExpansion{3//2}((1.5271469093799572e-7)/c^0 + (-3.563723666264561e-8)/c^2 + (2.3349317445575628e-8)/c^3 + 𝒪(1/c^4))
 ```
 
@@ -230,11 +230,11 @@ a Julia object that stands for one physical quantity.  Like a Julia
 instance of a type of its own, so its type alone identifies it when
 code is compiled.  Inside a formula, the name of a quantity stands for
 its value.  Outside a formula, a quantity is called as a function of a
-binary and an approximation, as in `ℱ(binary, pn(1))`.  The
-approximation may be left out whenever the value does not depend on
-it, as in `ν(binary)`.
+binary and an approximation, as in `ℱ(binary, PNApproximation(1))`.
+The approximation may be left out whenever the value does not depend
+on it, as in `ν(binary)`.
 
-There are two kinds of quantity.  [`PNFunction`](@ref) is the
+There are two kinds of quantity.  [`Quantity`](@ref) is the
 supertype of both, and it is a subtype of [`Function`](@extref Julia
 :jl:type:`Core.Function`), because a quantity is called as one.
 
@@ -281,7 +281,7 @@ julia> v(binary), M₁(binary)         # stored: `v` in the state, `M₁` in the
 julia> ν(binary)                     # `ν` is not stored, so its formula is evaluated
 0.24
 
-julia> ν(binary, pn(1, ν => 0.2))    # an approximation that replaces `ν`
+julia> ν(binary, PNApproximation(1, ν => 0.2))  # `ν` is replaced
 0.2
 ```
 
@@ -440,7 +440,8 @@ each variable becomes just an ordinary number.  Inside an
 and calls two quantities with it.
 
 ```jldoctest formula
-julia> context = PostNewtonian.Expanding(ℱ, binary, pn(1));
+julia> context =
+           PostNewtonian.Expanding(ℱ, binary, PNApproximation(1));
 
 julia> x(binary, context), ν(binary, context)
 ((0.0529)/c^2, 0.24)
@@ -508,11 +509,11 @@ power 3, which is the last power of a series at 1.5PN.
 
 All of the counting is settled when the code is compiled, because the
 orders and the powers are parameters of types.  The orders of an
-approximation are a parameter of its type, so `pn(1)` and `pn(3//2)`
-have different types.  The order passes from there into the type of
-the context, `Expanding{O}`, and from the context into the type of
-every term that a quantity returns.  The type of a series also records
-which powers the series has.
+approximation are a parameter of its type, so `PNApproximation(1)` and
+`PNApproximation(3//2)` have different types.  The order passes from
+there into the type of the context, `Expanding{O}`, and from the
+context into the type of every term that a quantity returns.  The type
+of a series also records which powers the series has.
 
 ```jldoctest counting
 julia> typeof(series)
@@ -538,8 +539,9 @@ the terms that are present.
 reducers.
 
 * `sum` is the reducer when a value is asked for, as in `ℱ(binary,
-  pn(1))`.  The expansion is then a number, the sum of the truncated
-  series, and the factor in front multiplies that number.
+  PNApproximation(1))`.  The expansion is then a number, the sum of
+  the truncated series, and the factor in front multiplies that
+  number.
 * [`LinearSeries`](@ref) is the reducer when the series is asked for,
   with [`expansion`](@ref).  The expansion is then the series itself,
   in a wrapper, and the factor in front multiplies each of its
@@ -568,7 +570,7 @@ once.  The next example defines a short series, `a`, and squares it
 inside an expansion and outside one.
 
 ```jldoctest formula
-julia> @pn_formulas module Nested
+julia> @formulas module Nested
        import ..SimpleVocabulary: x
        iscompatible(binary, approximation) = true
        @pn_expression a = @pn_expansion(1 + x)
@@ -576,10 +578,11 @@ julia> @pn_formulas module Nested
        @pn_expression outside = a * a
        end;
 
-julia> Nested.inside(binary, pn(1)), Nested.outside(binary, pn(1))
+julia> Nested.inside(binary, PNApproximation(1)),
+       Nested.outside(binary, PNApproximation(1))
 (1.1058, 1.10859841)
 
-julia> expansion(Nested.inside, binary, pn(1))
+julia> expansion(Nested.inside, binary, PNApproximation(1))
 PNExpansion{1//1}((1.0)/c^0 + (0.1058)/c^2 + 𝒪(1/c^3))
 ```
 
@@ -590,9 +593,9 @@ in ``x^2`` is dropped.  The same difference distinguishes two familiar
 ways of evolving an orbit: TaylorT1 divides the flux by the derivative
 of the binding energy as two numbers, and TaylorT4 expands that ratio
 as one series, as `(1 + v) / (1 - v)` was expanded above.  The
-package's own flux will also be made inside one expansion, which names
-the fluxes of several papers so that their series are added term by
-term.
+package's own flux, [`ℱ`](@ref PostNewtonian.ℱ), is also made inside
+one expansion, which names the fluxes of different papers so that
+their series are added term by term.
 
 In all, a name inside an expansion stands for one of three things.
 Which one is determined by the type of the quantity, in the internal
@@ -629,13 +632,13 @@ In standard Julia, `-1247/336` is a `Float64`, which is rounded as
 soon as it is computed; similarly with `4*π`, `√2`, etc.  A formula
 module is a [`baremodule`](@extref Julia :jl:keyword:`baremodule`),
 though; in a `baremodule`, the functions `/`, `*`, and `√` (along with
-almost all others) are not defined.  However, `@pn_formulas` begins
+almost all others) are not defined.  However, `@formulas` begins
 the module with `using PostNewtonian.PNBase` instead, so `+`, `-`,
 `*`, `/`, and `^` in a formula are the functions of the module
 [`PNBase`](@ref), which keep an exact number exact.
 
 ```jldoctest formula
-julia> @pn_formulas module Numbers
+julia> @formulas module Numbers
        iscompatible(binary, approximation) = true
        coefficient = -1247/336
        four_pi = 4π
@@ -716,7 +719,7 @@ The quantities, and the rule that gives a quantity its value, are in
 
 | Name | What it is |
 | :-- | :-- |
-| [`PNFunction`](@ref) | The supertype of every quantity. |
+| [`Quantity`](@ref) | The supertype of every quantity. |
 | [`Variable`](@ref), [`PNExpression`](@ref) | The two kinds of quantity. |
 | [`PNExpansionVariable`](@ref) | A variable with a declared power of ``1/c``. |
 | `value` | The rule that gives a quantity its value: stored, replaced, or given by a formula. |
@@ -754,6 +757,6 @@ The macros are in `src/formulas/definitions.jl` and
 | `named` | In a method that a macro wrote, the value of a name with a module in front or with indices, such as `Blanchet2024.ℱ` or `H[2, 2]`.  A bare name is resolved when the macro is expanded, and a name of these two kinds when the code runs. |
 | `called` | In such a method, a quantity that is called on another binary, as in `ℱ(aligned(binary))`, under the same approximation. |
 | `exact` | The check that raises an error for a decimal literal. |
-| [`@pn_formulas`](@ref) | The macro that makes a formula module. |
+| [`@formulas`](@ref) | The macro that makes a formula module. |
 | `prelude` | What a formula module has in place of `using Base`. |
 | `checked` | The check of one statement of a formula module. |

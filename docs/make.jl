@@ -12,6 +12,7 @@ using PostNewtonian
 using Documenter
 using DocumenterCitations
 using DocumenterInterLinks
+using Literate
 using Revise
 
 # When run via `docs/serve.jl`, this ensures that any changes in the docstrings are picked
@@ -19,6 +20,7 @@ using Revise
 Revise.revise()
 
 include("local_notes.jl")
+include("make_literate.jl")
 
 DocMeta.setdocmeta!(
     PostNewtonian, :DocTestSetup, :(using PostNewtonian); recursive=true, warn=false
@@ -31,7 +33,10 @@ bibliography = CitationBibliography(
 # Add ability to link to other packages' docs.  The keys are the names of packages used in
 # external references by this package's docs, and the values are the base URLs of the
 # documentation for those packages.  Use these as, e.g., [`Base.copy`](@extref Julia).
-links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
+links = InterLinks(
+    "Julia" => "https://docs.julialang.org/en/v1/",
+    "StaticArrays" => "https://juliaarrays.github.io/StaticArrays.jl/stable/",
+)
 
 # Titles for the numbered section directories under `docs/src`, such as `"10-Usage" =>
 # "Usage"`, and overrides for page titles.  Every directory needs an entry here, or the

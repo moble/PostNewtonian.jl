@@ -4,6 +4,7 @@
     # on any orbit.  Every restriction is then false for it.  A failure would mean that a
     # formula for a restricted kind of binary could be applied silently to a general one.
     using PostNewtonian: spin_trait, orbit_trait, GenericSpins, AnyOrbit
+    using PostNewtonian: isbound, isnoneccentric, isnonspinning, isspinaligned
 
     S = ToyStates.Undeclared{Float64}
     @test spin_trait(S) === GenericSpins
@@ -20,18 +21,20 @@ end
     # with its definition written out, as a statement about the pair.  It also checks that
     # the restrictions nest: nonspinning implies aligned, and noneccentric implies bound.  A
     # failure names the pair of traits for which a predicate is wrong.
+    using PostNewtonian: isbound, iseccentric, iseccentricnonprecessing, isnoneccentric
+    using PostNewtonian: isnonspinning, isquasicircular, isquasispherical, isspinaligned
     using PostNewtonian:
         NoSpins,
         AlignedSpins,
         GenericSpins,
-        Circular,
+        NoneccentricOrbit,
         Bound,
         AnyOrbit,
         spin_trait,
         orbit_trait
 
     spins = (NoSpins, AlignedSpins, GenericSpins)
-    orbits = (Circular, Bound, AnyOrbit)
+    orbits = (NoneccentricOrbit, Bound, AnyOrbit)
 
     for Sp ∈ spins, Or ∈ orbits
         S = ToyStates.Toy{Sp,Or,Float64}
@@ -41,13 +44,14 @@ end
 
             @test isnonspinning(S) == (Sp === NoSpins)
             @test isspinaligned(S) == (Sp !== GenericSpins)
-            @test isnoneccentric(S) == (Or === Circular)
+            @test isnoneccentric(S) == (Or === NoneccentricOrbit)
             @test isbound(S) == (Or !== AnyOrbit)
 
-            @test isquasicircular(S) == (Or === Circular && Sp !== GenericSpins)
-            @test isquasispherical(S) == (Or === Circular)
-            @test iseccentric(S) == (Or !== Circular)
-            @test iseccentricnonprecessing(S) == (Or !== Circular && Sp !== GenericSpins)
+            @test isquasicircular(S) == (Or === NoneccentricOrbit && Sp !== GenericSpins)
+            @test isquasispherical(S) == (Or === NoneccentricOrbit)
+            @test iseccentric(S) == (Or !== NoneccentricOrbit)
+            @test iseccentricnonprecessing(S) ==
+                (Or !== NoneccentricOrbit && Sp !== GenericSpins)
 
             @test !isnonspinning(S) || isspinaligned(S)
             @test !isnoneccentric(S) || isbound(S)
@@ -60,14 +64,15 @@ end
     # the state type, a state, a binary, or the type of a binary.  All four have to give the
     # same answer, and so do the predicates.  A failure means that one of the methods that
     # pass the question on to the state type is missing or wrong.
-    using PostNewtonian: AlignedSpins, Circular, spin_trait, orbit_trait
+    using PostNewtonian: AlignedSpins, NoneccentricOrbit, spin_trait, orbit_trait
+    using PostNewtonian: iseccentric, isnonspinning, isquasicircular
 
-    state = ToyStates.Toy{AlignedSpins,Circular}(0.25, 1.5)
+    state = ToyStates.Toy{AlignedSpins,NoneccentricOrbit}(0.25, 1.5)
     binary = Binary(state)
 
     for x ∈ (typeof(state), state, binary, typeof(binary))
         @test spin_trait(x) === AlignedSpins
-        @test orbit_trait(x) === Circular
+        @test orbit_trait(x) === NoneccentricOrbit
         @test isquasicircular(x)
         @test !isnonspinning(x)
         @test !iseccentric(x)
@@ -81,6 +86,8 @@ end
     # is put into a type, `Val`, and Julia is asked whether it can infer that type.  A
     # failure means that a formula's check of its domain has become a branch at run time.
     using PostNewtonian: AlignedSpins, Bound
+    using PostNewtonian: isbound, iseccentric, iseccentricnonprecessing, isnoneccentric
+    using PostNewtonian: isnonspinning, isquasicircular, isquasispherical, isspinaligned
 
     binary = Binary(ToyStates.Toy{AlignedSpins,Bound}(0.25, 1.5))
     predicates = (

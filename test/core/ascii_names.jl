@@ -12,8 +12,8 @@
 
     @test ascii_name(:ϖ₁) === :varpi1
     @test unicode_name(:varpi1) === :ϖ₁
-    @test ascii_name(:total_mass) === :total_mass
-    @test unicode_name(:total_mass) === :total_mass
+    @test ascii_name(:not_a_quantity) === :not_a_quantity
+    @test unicode_name(:not_a_quantity) === :not_a_quantity
     @test unicode_name(:ϖ₁) === :ϖ₁
 
     message = try

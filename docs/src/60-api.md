@@ -123,7 +123,74 @@ Modules = [PostNewtonian]
 Pages = ["formulas/derivatives.jl"]
 ```
 
+## The shared vocabulary
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/PNVariables.jl"]
+```
+
+### Physical constants
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/physical_constants.jl"]
+```
+
+### Masses
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/masses.jl"]
+```
+
+### The orbit and the frame
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/orbit.jl"]
+```
+
+### Spins
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/spins.jl"]
+```
+
+### Notation that papers share
+
+These names are neither public nor brought into `PostNewtonian`, so a
+paper imports them from `PostNewtonian.PNVariables` under its own
+spelling.
+
+```@autodocs
+Modules = [PostNewtonian.PNVariables]
+Pages = ["variables/shared_notation.jl"]
+```
+
 ## The kinds of binary
+
+### Quasicircular orbits with aligned spins
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.QuasicircularVariables]
+Pages = ["binaries/Quasicircular.jl"]
+```
+
+### The bodies
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/bodies.jl"]
+```
+
+### The validity of a binary
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/validity.jl"]
+```
 
 ### The contract of a state type
 
@@ -139,6 +206,41 @@ Modules = [PostNewtonian]
 Pages = ["binaries/relations.jl"]
 ```
 
+## The package's expressions
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/PNExpressions.jl"]
+```
+
+### Defaults and the everyday approximation
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/choices.jl"]
+```
+
+### The binding energy
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/binding_energy.jl"]
+```
+
+### The energy flux
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/flux.jl"]
+```
+
+### The modes of the strain
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/modes.jl"]
+```
+
 ## Schemes
 
 ```@autodocs
@@ -146,11 +248,37 @@ Modules = [PostNewtonian]
 Pages = ["schemes/Scheme.jl"]
 ```
 
-## The evolution
+### The rates of the TaylorT schemes
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.TaylorTRates]
+Pages = ["schemes/TaylorT/rates.jl"]
+```
+
+### The TaylorT schemes
 
 ```@autodocs
 Modules = [PostNewtonian]
-Pages = ["evolution/orbital_evolution.jl", "evolution/Trajectory.jl"]
+Pages = [
+    "schemes/TaylorT/TaylorT.jl",
+    "schemes/TaylorT/termination.jl",
+]
+```
+
+## The evolution
+
+### The problem for the solver
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["evolution/problem.jl"]
+```
+
+### Trajectories and evolutions
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["evolution/Trajectory.jl", "evolution/orbital_evolution.jl"]
 ```
 
 ## Waveforms
@@ -160,8 +288,8 @@ Modules = [PostNewtonian]
 Pages = [
     "waveforms/mode_weights.jl",
     "waveforms/sampling.jl",
+    "waveforms/Waveform.jl",
     "waveforms/coorbital.jl",
     "waveforms/inertial.jl",
-    "waveforms/Waveform.jl",
 ]
 ```

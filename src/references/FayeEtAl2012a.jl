@@ -4,7 +4,7 @@
 # spins through 3.5PN, and from it the (2,2) mode of the waveform for quasicircular orbits
 # to the same order.  This page transcribes that mode, Eq. (6.5) of arXiv:1204.1043v2.
 
-@pn_formulas module FayeEtAl2012a
+@formulas module FayeEtAl2012a
 
 # ## Notation
 #
@@ -28,11 +28,11 @@ import PostNewtonian: x
 # ``(Θ, Φ)`` are the spherical angles of the direction to the observer, and ``Θ = π/2`` is
 # the orbital plane.  Fig. 1 shows that ``\boldsymbol{P}`` points toward the ascending
 # node.  Below Eqs. (3.2) the paper writes ``h \equiv h_+ - \mathrm{i} h_\times``, and
-# Eq. (3.3) expands it as ``h = \sum_{\ell m} h^{\ell m} Y^{\ell m}_{-2}(Θ, Φ)``, with the
-# spin-weighted harmonics of [BlanchetEtAl2008](@citet), which the paper calls Paper I.  In
-# this basis ``h`` is the negative of the strain in the package's convention, so each mode
-# here is the negative of the package's.  Footnote 5 notes the same difference of sign from
-# [Kidder2007](@citet), whose modes have the package's sign.
+# Eq. (3.3) expands it as ``h = \sum_{\ell, m} h^{\ell, m} Y^{\ell, m}_{-2}(Θ, Φ)``, with
+# the spin-weighted harmonics of [BlanchetEtAl2008](@citet), which the paper calls Paper I.
+# In this basis ``h`` is the negative of the strain in the package's convention, so each
+# mode here is the negative of the package's.  Footnote 5 notes the same difference of sign
+# from [Kidder2007](@citet), whose modes have the package's sign.
 #
 # Section VI expands the modes in the phase of Eq. (6.1),
 # ```math
@@ -42,10 +42,11 @@ import PostNewtonian: x
 # package's `Φ`, which is not the azimuth ``Φ`` of Fig. 1, is this ``ψ``.  Eq. (6.4) factors
 # each mode as
 # ```math
-# h^{\ell m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}} H^{\ell m} e^{-\mathrm{i} m ψ} ,
+# h^{\ell, m} = \frac{2 G m ν x}{R c^2} \sqrt{\frac{16π}{5}}
+#   H^{\ell, m} e^{-\mathrm{i} m ψ} ,
 # ```
 # where ``R`` is the distance to the source.  This page gives the dimensionless
-# ``H^{\ell m}``, which the code writes as `H[ℓ, m]`, and the package applies the factor in
+# ``H^{\ell, m}``, which the code writes as `H[ℓ, m]`, and the package applies the factor in
 # front, the phase, and the sign where it assembles the strain.  The orders of the series
 # are counted from that factor, so the term in ``x^{7/2}`` is of order 3.5PN.  The paper
 # writes ``m`` both for the total mass and for the second index of a mode.  The code below
@@ -72,7 +73,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (6.5)](@id FayeEtAl2012a.Eq_6_5) gives the (2,2) mode through 3.5PN:
 # ```math
 # \begin{aligned}
-# H^{22} &= 1 + x \left(-\frac{107}{42} + \frac{55}{42} ν\right) + 2 π x^{3/2}
+# H^{2,2} &= 1 + x \left(-\frac{107}{42} + \frac{55}{42} ν\right) + 2 π x^{3/2}
 #   + x^2 \left(-\frac{2173}{1512} - \frac{1069}{216} ν + \frac{2047}{1512} ν^2\right) \\
 # &+ x^{5/2} \left(-\frac{107 π}{21} - 24 \, \mathrm{i} \, ν + \frac{34 π}{21} ν\right)
 #   + x^3 \bigg(\frac{27027409}{646800} - \frac{856}{105} \, γ_\text{E}
@@ -106,13 +107,13 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # [Eq. (3.13)](@id FayeEtAl2012a.Eq_3_13) relates each mode to the complex conjugate of the
 # mode with the opposite ``m``:
 # ```math
-# h^{\ell m}(φ) = (-1)^{\ell} \, \overline{h}^{\ell,-m}(φ) .
+# h^{\ell, m}(φ) = (-1)^{\ell} \, \overline{h}^{\ell,-m}(φ) .
 # ```
-# The factor in front of ``H^{\ell m}`` in Eq. (6.4) is real, and the phase
+# The factor in front of ``H^{\ell, m}`` in Eq. (6.4) is real, and the phase
 # ``e^{\mathrm{i} m ψ}`` of the mode with ``-m`` is the conjugate of the phase
 # ``e^{-\mathrm{i} m ψ}`` of the mode with ``m``, so the amplitudes obey the same relation:
 # ```math
-# H^{\ell m} = (-1)^{\ell} \, \overline{H}^{\ell,-m} .
+# H^{\ell, m} = (-1)^{\ell} \, \overline{H}^{\ell,-m} .
 # ```
 # It gives the modes with ``m < 0``.  The paper gives no other mode, so this page adds
 # nothing to the other modes.

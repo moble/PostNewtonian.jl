@@ -7,7 +7,7 @@
 # Sections III D and IV C of arXiv:1501.01529v1: the separation, the binding energy, and
 # the energy flux.
 
-@pn_formulas module BoheEtAl2015
+@formulas module BoheEtAl2015
 
 # ## Notation
 #
@@ -28,7 +28,7 @@ import PostNewtonian: M as m, ν, δ
 # ``\boldsymbol{\ell} = \mathbf{n} \times \mathbf{v} / |\mathbf{n} \times \mathbf{v}|``,
 # and ``\boldsymbol{λ}``, which completes it.  It writes
 # ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the projection of a spin.
-import PostNewtonian: Sₗ, Σₗ
+import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 
 # The quadrupole that a body's spin induces is proportional to the constant ``κ`` of
 # Eq. (2.5), which the paper calls the quadrupolar polarisability.  The constants of the two

@@ -18,7 +18,7 @@
 
     # A call of one of these macros writes a formula, and formulas belong only in these parts.
     const FORMULA_MACROS = Symbol.([
-        "@variable", "@pn_expression", "@pn_expansion", "@pn_formulas", "@decimals"
+        "@variable", "@pn_expression", "@pn_expansion", "@formulas", "@decimals"
     ])
     const FORMULA_PARTS = [
         "variables/", "binaries/", "references/", "pn_expressions/", "schemes/"
@@ -88,7 +88,7 @@
 
     # The name that a signature or the head of a type defines, or `nothing` where it adds a
     # method to a function from elsewhere, as `Base.show(…) = …` does, or to a callable
-    # object, as `(q::PNFunction)(binary) = …` does.
+    # object, as `(q::Quantity)(binary) = …` does.
     defined_name(ex::Symbol) = ex
     defined_name(ex) = nothing
     function defined_name(ex::Expr)
@@ -167,7 +167,7 @@
                     add_name!(names, label_name(keyword))
                 end
             else
-                # A docstring, `@pn_formulas`, or another macro around a definition.
+                # A docstring, `@formulas`, or another macro around a definition.
                 foreach(arg -> add_definitions!(names, arg), arguments)
             end
         end
@@ -185,25 +185,31 @@
         return names
     end
 
-    # `arguments` holds the arguments of the methods around `ex`.  A call of one of them,
-    # as in `apply(q, x) = q(x)`, calls whatever was passed, and names nothing of the
-    # package, even where a later part defines a `q`.
+    # `arguments` is the set of the arguments of the methods around `ex`, and of the type
+    # parameters of the methods, the structs, and the `where` clauses around it.  A call of
+    # an argument, as in `apply(q, x) = q(x)`, calls whatever was passed, and does not name
+    # anything of the package, even where a later part defines a `q`.  A type parameter, as
+    # the `R` of `f(r::R) where {R}`, is local in the same way.
     add_used_names!(names, ex, arguments) = nothing
     function add_used_names!(names, ex::Expr, arguments)
         if is_method(ex)
             arguments = add_arguments!(copy(arguments), ex.args[1])
+        elseif ex.head === :struct
+            arguments = add_parameters!(copy(arguments), ex.args[2])
+        elseif ex.head === :where
+            arguments = foldl(add_parameter!, ex.args[2:end]; init=copy(arguments))
         end
         if ex.head === :call && ex.args[1] isa Symbol
             ex.args[1] ∈ arguments || push!(names, ex.args[1])
             if ex.args[1] ∈ (:isa, :<:, :>:) && length(ex.args) == 3
-                add_type_names!(names, ex.args[3])
+                add_type_names!(names, ex.args[3], arguments)
             end
         elseif ex.head === :macrocall && ex.args[1] isa Symbol
             push!(names, ex.args[1])
         elseif ex.head === :(::)
-            add_type_names!(names, ex.args[end])
+            add_type_names!(names, ex.args[end], arguments)
         elseif ex.head ∈ (:curly, :<:, :>:, :where)
-            foreach(arg -> add_type_names!(names, arg), ex.args)
+            foreach(arg -> add_type_names!(names, arg, arguments), ex.args)
         elseif ex.head ∈ (:using, :import)
             foreach(path -> add_import_names!(names, path), ex.args)
         end
@@ -222,7 +228,7 @@
     end
 
     # The arguments that a signature binds.  The function itself is one of them only where
-    # it is written as an argument, as the `q` of `(q::PNFunction)(binary) = …` is.
+    # it is written as an argument, as the `q` of `(q::Quantity)(binary) = …` is.
     add_arguments!(names, ex) = names
     add_arguments!(names, ex::Symbol) = push!(names, ex)
     function add_arguments!(names, ex::Expr)
@@ -231,17 +237,38 @@
             foreach(arg -> add_arguments!(names, arg), ex.args[2:end])
         elseif ex.head ∈ (:tuple, :parameters)
             foreach(arg -> add_arguments!(names, arg), ex.args)
-        elseif ex.head ∈ (:kw, :..., :where) || Meta.isexpr(ex, :(::), 2)
+        elseif ex.head === :where
+            add_arguments!(names, ex.args[1])
+            foreach(parameter -> add_parameter!(names, parameter), ex.args[2:end])
+        elseif ex.head ∈ (:kw, :...) || Meta.isexpr(ex, :(::), 2)
             add_arguments!(names, ex.args[1])
         end
         return names
     end
 
-    add_type_names!(names, ex) = nothing
-    add_type_names!(names, ex::Symbol) = push!(names, ex)
-    function add_type_names!(names, ex::Expr)
+    # The type parameters that the head of a struct binds, as the `T` of
+    # `struct S{T<:Real} <: A`.
+    add_parameters!(names, ex) = names
+    function add_parameters!(names, ex::Expr)
+        ex.head === :<: && return add_parameters!(names, ex.args[1])
+        ex.head === :curly && foldl(add_parameter!, ex.args[2:end]; init=names)
+        return names
+    end
+
+    # One type parameter, alone or with a bound, as `T` or `T<:Real`.
+    add_parameter!(names, ex) = names
+    add_parameter!(names, ex::Symbol) = push!(names, ex)
+    function add_parameter!(names, ex::Expr)
+        ex.head ∈ (:<:, :>:) && add_parameter!(names, ex.args[1])
+        return names
+    end
+
+    # The names in a type, apart from the type parameters in `bound`.
+    add_type_names!(names, ex, bound) = nothing
+    add_type_names!(names, ex::Symbol, bound) = ex ∈ bound || push!(names, ex)
+    function add_type_names!(names, ex::Expr, bound)
         if ex.head ∈ (:curly, :<:, :>:, :where, :(::))
-            foreach(arg -> add_type_names!(names, arg), ex.args)
+            foreach(arg -> add_type_names!(names, arg, bound), ex.args)
         elseif ex.head === :. && ex.args[1] isa Symbol
             push!(names, ex.args[1])
         end
@@ -459,12 +486,12 @@ end
     # The checks read the source as text and do not load it, so what they cannot see is what
     # only the loaded code reveals.  A name is collected only where a local variable would
     # rarely stand: as the function of a call, unless it is an argument of the method around
-    # the call, as a macro, in a type, before a dot where it is the name of a module, and in
-    # an `import`.  A quantity named bare in a formula, as
-    # `ℰ` is inside a formula of `pn_expressions/`, is therefore not checked, and neither is
-    # a name that code builds when it runs.  Names are compared without their modules, so
-    # two parts that define the same name in different modules are treated as one owner,
-    # the earlier.
+    # the call, as a macro, in a type, unless it is a type parameter there, before a dot
+    # where it is the name of a module, and in an `import`.  A quantity named bare in a
+    # formula, as `ℰ` is inside a formula of `pn_expressions/`, is therefore not checked,
+    # and neither is a name that code builds when it runs.  Names are compared without their
+    # modules, so two parts that define the same name in different modules are treated as
+    # one owner, the earlier.
 
     function tree(files)
         src = mktempdir()
@@ -576,6 +603,17 @@ end
     @test breach(Dict("core/types.jl" => types("apply(f, t) = mass(f(t))"))) ==
         ["core/types.jl uses `mass`, which belongs to variables/, a later part"]
 
+    # A type parameter is local to its method, its struct, or its `where` clause, as an
+    # argument is, so it is not a use of the name, even where a later part defines one, as
+    # `M` is here.  A name in the bound of a type parameter is still a use.
+    @test breach(Dict("core/types.jl" => types("f(t::M) where {M} = t"))) == String[]
+    @test breach(Dict("core/types.jl" => types("struct S{M<:Real}\n    m::M\nend"))) ==
+        String[]
+    @test breach(Dict("core/types.jl" => types("const V = Vector{M} where {M}"))) ==
+        String[]
+    @test breach(Dict("core/types.jl" => types("f(t::T) where {T<:M} = t"))) ==
+        ["core/types.jl uses `M`, which belongs to variables/, a later part"]
+
     # A name in front of a dot is a use only where it is the name of a module.  The field of
     # a local variable is written in the same way, and a local variable may have the name of
     # a quantity that a later part defines, as `M` is here.
@@ -674,7 +712,7 @@ end
         include("evolution/solve.jl")
         end
         """
-    page(line) = "# A paper.\n@pn_formulas module Paper\n$line\nend\n"
+    page(line) = "# A paper.\n@formulas module Paper\n$line\nend\n"
     with_page(line, changes=Dict()) = breach(
         merge(
             Dict(

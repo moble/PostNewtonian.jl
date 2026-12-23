@@ -1,6 +1,7 @@
 @testsnippet Approximations begin
     # The constructor in `core/` sets every part of an approximation.  The tests vary one
     # part at a time, so this fills in the package's defaults for the others.
+    using PostNewtonian: ConservedNormCovariant, Harmonic, KeepIncomplete
     function approximation_with(
         orders;
         coordinates=Harmonic(),
@@ -133,6 +134,7 @@ end
     # only a default, and one that names nothing.  A failure means that truncation, or a
     # check of the conventions, has become work that is done when the code runs.
     using PostNewtonian: PostNewtonian, order, coordinates, spin_variables
+    using PostNewtonian: ADM, CanonicalNewtonWigner, ConservedNormCovariant, Harmonic
 
     struct Mode <: Function end
     struct Flux <: Function end
@@ -179,6 +181,7 @@ end
     # The rule for incomplete orders and the replacements are stored as they are given.  The
     # replacements here are pairs of plain numbers, because no quantity exists yet to be
     # replaced; the test of what a replacement does belongs with the quantities.
+    using PostNewtonian: KeepIncomplete, TruncateIncomplete
     default = approximation_with((default=4,))
     @test default.incomplete === KeepIncomplete()
     @test default.replacements === ()
@@ -205,6 +208,7 @@ end
     # there would make every formula with an expansion slow.
     using PostNewtonian: incomplete, replacements, atorder, orders, order, coordinates
     using PostNewtonian: spin_variables
+    using PostNewtonian: ADM, CanonicalNewtonWigner, KeepIncomplete, TruncateIncomplete
 
     given = approximation_with(
         (default=3, waveform=7//2);
@@ -230,4 +234,38 @@ end
     at_its_own(approximation) = atorder(approximation, Val(order(approximation, :waveform)))
     @test (@inferred at_its_own(given)) === atorder(given, Val(7//2))
     @test isconcretetype(typeof(set))
+end
+
+@testitem "Each predicate of a convention answers from the type alone" setup = [
+    Approximations
+] begin
+    # The conventions of the formulas of a formula module are named in its domain by four
+    # predicates of the approximation, `isharmonic`, `isadm`, `isconservednormcovariant`,
+    # and `iscanonicalnewtonwigner`, never by `isa` itself.  This item makes an
+    # approximation with each pair of conventions and checks that each predicate is true
+    # for its own convention and false for the other, and that its answer, put into a type
+    # with `Val`, is inferred from the type of the approximation.  With a wrong answer, a
+    # paper's formulas would be applied in conventions that it does not use, and with an
+    # answer that is not inferred, the check of the domain in front of every formula would
+    # cost time when the code runs.  The predicates are public but not exported, because
+    # every formula module imports them when it is made, inside the package or outside it.
+    using PostNewtonian: ADM, CanonicalNewtonWigner, ConservedNormCovariant, Harmonic
+    using PostNewtonian:
+        isadm, iscanonicalnewtonwigner, isconservednormcovariant, isharmonic
+    predicates = (isharmonic, isadm, isconservednormcovariant, iscanonicalnewtonwigner)
+    answers = [
+        (Harmonic(), ConservedNormCovariant()) => (true, false, true, false),
+        (Harmonic(), CanonicalNewtonWigner()) => (true, false, false, true),
+        (ADM(), ConservedNormCovariant()) => (false, true, true, false),
+        (ADM(), CanonicalNewtonWigner()) => (false, true, false, true),
+    ]
+    settled(predicate, approximation) = Val(predicate(approximation))
+    for ((coordinates, spin_variables), expected) ∈ answers
+        approximation = approximation_with((default=2,); coordinates, spin_variables)
+        for (predicate, answer) ∈ zip(predicates, expected)
+            @test (@inferred settled(predicate, approximation)) === Val(answer)
+        end
+    end
+    @test all(predicate -> Base.ispublic(PostNewtonian, nameof(predicate)), predicates)
+    @test !any(predicate -> Base.isexported(PostNewtonian, nameof(predicate)), predicates)
 end

@@ -6,14 +6,15 @@
 # arXiv:1212.5520v2: the separation, the precession of the orbital plane, the precession of
 # the spins, and the binding energy.
 
-@pn_formulas module BoheEtAl2012
+@formulas module BoheEtAl2012
 
 # ## Notation
 #
 # Section III A defines the mass parameters ``m \equiv m_1 + m_2``,
 # ``δm \equiv m_1 - m_2``, and ``ν \equiv m_1 m_2 / m^2``.  The reduced mass ``μ = m ν``
 # appears in the energy.
-import PostNewtonian: M as m, δm, μ, ν
+import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, μ, ν
+@variable δm = m₁ - m₂
 
 # Eqs. (3.1) combine the spins as
 # ```math
@@ -32,7 +33,8 @@ import PostNewtonian: M as m, δm, μ, ν
 # ``\mathbf{x} = \mathbf{y}_1 - \mathbf{y}_2`` is the relative position of Section III A, so
 # ``\mathbf{n}`` points from body 2 to body 1.  It projects the spins onto the triad, as in
 # ``\mathbf{S} = S_n \mathbf{n} + S_λ \boldsymbol{λ} + S_\ell \boldsymbol{\ell}``.
-import PostNewtonian: n̂, ℓ̂, Sₙ, Sₗ, Σₙ, Σₗ
+import PostNewtonian: n̂, ℓ̂
+import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sˡ as Sₗ, Σⁿ as Σₙ, Σˡ as Σₗ
 
 # The separation ``r`` is measured in harmonic coordinates (Section IV B), in which a gauge
 # constant ``r'_0`` appears in the logarithms at 3PN.  The paper notes below Eq. (4.2) that
@@ -54,8 +56,8 @@ import PostNewtonian: r, r₀′, Ω as ω, x
 # both.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The separation
 #

@@ -6,13 +6,14 @@
 # part of the energy flux that is linear in the spins, through 4PN.  The first version of
 # the paper prints the same equation.
 
-@pn_formulas module MarsatEtAl2013
+@formulas module MarsatEtAl2013
 
 # ## Notation
 #
 # Section III A defines the total mass ``m \equiv m_1 + m_2``, the symmetric mass ratio
 # ``ν \equiv m_1 m_2 / m^2``, and the mass difference ``δm \equiv m_1 - m_2``.
-import PostNewtonian: M as m, δm, ν
+import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, ν
+@variable δm = m₁ - m₂
 
 # Eq. (3.1) combines the spins as
 # ```math
@@ -32,7 +33,7 @@ import PostNewtonian: M as m, δm, ν
 # ``\boldsymbol{v} \equiv \boldsymbol{v}_1 - \boldsymbol{v}_2`` is the relative velocity.
 # The paper writes the components of a vector with subscripts, as in
 # ``S_\ell = \boldsymbol{S} \cdot \boldsymbol{\ell}``.
-import PostNewtonian: Sₗ, Σₗ
+import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 
 # The same section defines the orbital frequency ``ω`` by
 # ``\dot{\boldsymbol{n}} = ω \boldsymbol{λ}``, Eq. (3.3a), and Eq. (3.10) defines
@@ -52,8 +53,8 @@ import PostNewtonian: x
 # norm that [BoheEtAl2012](@citet) define (Section III A), so the domain names both.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The energy flux
 #
@@ -81,20 +82,24 @@ iscompatible(binary, approximation) =
 # \end{aligned}
 # ```
 # The factor in front of the braces includes the ``x^{3/2}`` of the leading spin–orbit
-# term, so the terms in the braces are of 1.5PN, 2.5PN, 3PN, 3.5PN, and 4PN order.  As the
-# paper notes below the equation, the spin–orbit terms due to absorption by the horizons of
-# black holes must be added to this result.
+# term, so the terms in the braces are of 1.5PN, 2.5PN, 3PN, 3.5PN, and 4PN order.  The
+# factor in parentheses is typed inside the expansion, so that the series is counted from
+# the Newtonian flux, as the flux without spins is, and the two can be added as they
+# stand.  As the paper notes below the equation, the spin–orbit terms due to absorption by
+# the horizons of black holes must be added to this result.
 @pn_expression eq="4_9" ℱₛ =
-    32c^5 / 5G * x^5 * ν^2 * (x^(3/2) / (G * m^2)) * @pn_expansion(
-        -4Sₗ - 5/4 * δm/m * Σₗ +
-        x * ((-9/2 + 272/9 * ν)Sₗ + (-13/16 + 43/4 * ν)δm/m * Σₗ) +
-        x^(3/2) * (-16π * Sₗ - 31π/6 * δm/m * Σₗ) +
-        x^2 * (
-            (476645/6804 + 6172/189 * ν - 2810/27 * ν^2)Sₗ +
-            (9535/336 + 1849/126 * ν - 1501/36 * ν^2)δm/m * Σₗ
-        ) +
-        x^(5/2) * (
-            (-3485π/96 + 13879π/72 * ν)Sₗ + (-7163π/672 + 130583π/2016 * ν)δm/m * Σₗ
+    32c^5 / 5G * x^5 * ν^2 * @pn_expansion(
+        (x^(3/2) / (G * m^2)) * (
+            -4Sₗ - 5/4 * δm/m * Σₗ +
+            x * ((-9/2 + 272/9 * ν)Sₗ + (-13/16 + 43/4 * ν)δm/m * Σₗ) +
+            x^(3/2) * (-16π * Sₗ - 31π/6 * δm/m * Σₗ) +
+            x^2 * (
+                (476645/6804 + 6172/189 * ν - 2810/27 * ν^2)Sₗ +
+                (9535/336 + 1849/126 * ν - 1501/36 * ν^2)δm/m * Σₗ
+            ) +
+            x^(5/2) * (
+                (-3485π/96 + 13879π/72 * ν)Sₗ + (-7163π/672 + 130583π/2016 * ν)δm/m * Σₗ
+            )
         )
     )
 

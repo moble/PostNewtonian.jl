@@ -11,7 +11,7 @@
 
 Define a [`Variable`](@ref): a quantity whose value does not depend on where any series is
 truncated.  A definition can be written only inside a formula module, which
-[`@pn_formulas`](@ref) makes.
+[`@formulas`](@ref) makes.
 
   - The first form gives the variable its formula, which may name only other variables.
   - The second defines a variable with no formula.  A state or the parameters have to store
@@ -43,6 +43,7 @@ end
     @pn_expression name(binary::Binary{<:SomeState}) = formula
     @pn_expression name, ascii_name = formula
     @pn_expression eq="4_6" name = formula
+    @pn_expression name = Derivative(q, variable)
 
 Define a [`PNExpression`](@ref): a quantity whose value depends on where a series is
 truncated.
@@ -58,6 +59,13 @@ indices is a member of a family, such as the modes `h[ℓ, m]`: given explicit i
 A formula usually contains an [`@pn_expansion`](@ref), which marks its series.  A formula
 with no expansion of its own is still that of a PN expression if it names one, because its
 value depends on where the series of that one is truncated.
+
+The last form names a quantity that is made from others when the module is loaded, such as
+a [`Derivative`](@ref).  Its formula is a call of the type of that quantity, and the name is
+bound to what the call returns, so `ℰ′` in
+`@pn_expression ℰ′, binding_energy_deriv = Derivative(ℰ, v)` is `Derivative(ℰ, v)` itself.
+It does not have a formula of its own, so its target is a name, with at most its ASCII
+spelling and a label.
 """
 macro pn_expression(arguments...)
     return esc(definition(__module__, __source__, PNExpression, arguments))
@@ -138,9 +146,9 @@ function Definition(arguments)
             "\nThis is how a quantity was defined in version 0.10 of this\n" *
             "package: as a function of a `PNSystem`.  Since version 1, a\n" *
             "definition is `name = formula`, written inside a module made\n" *
-            "by `@pn_formulas`.\n" *
+            "by `@formulas`.\n" *
             "Got `function $(statement.args[1])`.\n" *
-            "See the docstrings of `@pn_formulas` and `@pn_expression`.",
+            "See the docstrings of `@formulas` and `@pn_expression`.",
         ),
     )
     label = length(arguments) == 2 ? label_name(arguments[1]) : nothing
@@ -225,11 +233,11 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     isformulamodule(mod) || throw(
         ArgumentError(
             "\nA quantity can be defined only inside a formula module,\n" *
-            "which is a module made by `@pn_formulas`.  The numbers of a\n" *
+            "which is a module made by `@formulas`.  The numbers of a\n" *
             "formula stay exact there, and every formula checks the\n" *
             "domain of its module first.\n" *
             "Got `@$(macro_name(kind)) $(d.name)` in the module `$mod`.\n" *
-            "See the docstring of `@pn_formulas`, and \"How a formula is\n" *
+            "See the docstring of `@formulas`, and \"How a formula is\n" *
             "evaluated\" in the Design section of the documentation.",
         ),
     )
@@ -241,6 +249,11 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
             "See the docstring of `@pn_expression`.",
         ),
     )
+    made = quantity_type(mod, d.formula)
+    if made !== nothing
+        target = first(arguments[end].args)
+        return Expr(:block, binding(d, kind, made, target), naming(source, d)...)
+    end
     existing = defined(mod, d, kind)
     statements = Any[]
     if existing === nothing
@@ -260,11 +273,61 @@ function definition(mod::Module, source::LineNumberNode, kind::Type, arguments)
     elseif d.kind !== nothing
         push!(statements, same_kind(d))
     end
-    push!(statements, documented(source, d.name))
-    d.spelling === nothing || append!(statements, second_name(source, d))
-    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    append!(statements, naming(source, d))
     d.formula === nothing || push!(statements, method(mod, source, d, kind))
     return Expr(:block, statements...)
+end
+
+# The type of quantity that a formula calls, as `Derivative` in `Derivative(ℰ, v)`, or
+# `nothing`.  Such a formula makes a quantity when the module is loaded, and the definition
+# names that quantity.
+quantity_type(::Module, ::Nothing) = nothing
+function quantity_type(mod::Module, formula::Some)
+    call = something(formula)
+    Meta.isexpr(call, :call) || return nothing
+    callee = resolved(mod, first(call.args))
+    return callee isa Type && callee <: Quantity ? callee : nothing
+end
+
+# What a name, or a name with modules in front, refers to in a module, or `nothing`.
+resolved(mod::Module, name::Symbol) = isdefined(mod, name) ? getglobal(mod, name) : nothing
+function resolved(mod::Module, path::Expr)
+    (Meta.isexpr(path, :., 2) && path.args[2] isa QuoteNode) || return nothing
+    outer = resolved(mod, path.args[1])
+    return outer isa Module ? resolved(outer, path.args[2].value) : nothing
+end
+resolved(::Module, _) = nothing
+
+# The constant that names the quantity made by the formula of a definition, as in
+# `const ℰ′ = Derivative(ℰ, v)`.  That quantity does not have a formula of its own.
+function binding(d::Definition, kind::Type, made::Type, target)
+    (d.indices === nothing && d.binary === Binary && d.kind === nothing) || throw(
+        ArgumentError(
+            "\nA definition whose formula makes a quantity, as\n" *
+            "`ℰ′ = Derivative(ℰ, v)` does, names that quantity, so its\n" *
+            "target is a name, with at most its ASCII spelling.\n" *
+            "Got `$target`.\n" *
+            "See the docstring of `@pn_expression`.",
+        ),
+    )
+    made <: kind || throw(
+        ArgumentError(
+            "\nThe formula of this definition makes a quantity that is\n" *
+            "not a `$(nameof(kind))`, so `@$(macro_name(kind))` cannot name it.\n" *
+            "Got `$(d.name) = $(something(d.formula))`.\n" *
+            "See the docstrings of `@variable` and `@pn_expression`.",
+        ),
+    )
+    return :(const $(d.name) = $(something(d.formula)))
+end
+
+# The statements that attach a docstring to the name of a definition and bind its second
+# name and its label.
+function naming(source::LineNumberNode, d::Definition)
+    statements = Any[documented(source, d.name)]
+    d.spelling === nothing || append!(statements, second_name(source, d))
+    d.label === nothing || push!(statements, :(const $(d.label) = $(labeled(d))))
+    return statements
 end
 
 # Whether the arithmetic of a module is the package's own, which is what makes it a
@@ -279,7 +342,7 @@ function defined(mod::Module, d::Definition, kind::Type)
     isfamily = d.indices !== nothing
     type = existing isa Family ? eltype(typeof(existing)) : typeof(existing)
     what = isfamily ? "a family of quantities" : "a quantity"
-    existing isa (isfamily ? Family : PNFunction) || throw(
+    existing isa (isfamily ? Family : Quantity) || throw(
         ArgumentError(
             "\nA definition cannot give `$(d.name)` a formula, because `$(d.name)` is\n" *
             "already defined in this module as something that is not\n" *
@@ -327,8 +390,9 @@ macro_name(::Type{Variable}) = :variable
 macro_name(::Type{PNExpression}) = :pn_expression
 
 # The declaration of a quantity: a type of which the quantity is the one instance, or for a
-# family, a type with a parameter for each index.  The type is named `#name`, as Julia names
-# the type of a function, so that `nameof` gives the name of the quantity.
+# family, a type with a parameter for each index and the method of `family` that leads from
+# each member to the family.  The type is named `#name`, as Julia names the type of a
+# function, so that `nameof` gives the name of the quantity.
 function declaration(source::LineNumberNode, d::Definition, kind::Type)
     name, T = d.name, Symbol("#", d.name)
     supertype = something(d.kind, kind)
@@ -339,10 +403,12 @@ function declaration(source::LineNumberNode, d::Definition, kind::Type)
         family = :($Family{$(QuoteNode(name)),$(length(parameters)),$T}())
         type, quantity = :($T{$(parameters...)}), family
     end
-    return Any[
+    declarations = Any[
         Expr(:struct, false, :($type <: $supertype), Expr(:block, source)),
         :(const $name = $quantity),
     ]
+    d.indices === nothing || push!(declarations, :($(@__MODULE__).family(::$T) = $name))
+    return declarations
 end
 
 # A kind that is stated again, for a quantity that exists, has to be the kind that it has.
@@ -472,7 +538,7 @@ end
 function quantity(reading::Reading, name::Symbol)
     (name ∉ reading.locals && isdefined(reading.mod, name)) || return nothing
     value = getglobal(reading.mod, name)
-    value isa PNFunction || return nothing
+    value isa Quantity || return nothing
     (reading.kind === Variable && value isa PNExpression) && throw(
         ArgumentError(
             "\nThe formula of a variable should name only variables, so\n" *
@@ -704,7 +770,7 @@ end
 # What a name with a module in front, or a member of a family, stands for in a formula: the
 # value of a quantity, and anything else as it is.  These are found when the code runs, so
 # they may be defined below the formula.  `kind` is that of the quantity being defined.
-@inline named(kind, q::PNFunction, binary, approximation) = q(binary, approximation)
+@inline named(kind, q::Quantity, binary, approximation) = q(binary, approximation)
 @inline named(kind, x, binary, approximation) = x
 function named(::Type{Variable}, q::PNExpression, binary, approximation)
     return throw(
@@ -719,7 +785,7 @@ end
 
 # A name in call position with one argument, as in `ℱ(aligned(binary))`: a quantity is
 # evaluated on the other binary under the same approximation, and anything else is called.
-@inline called(kind, q::PNFunction, other, approximation) = q(other, approximation)
+@inline called(kind, q::Quantity, other, approximation) = q(other, approximation)
 @inline called(kind, f::F, argument, approximation) where {F} = f(argument)
 function called(kind::Type{Variable}, q::PNExpression, other, approximation)
     return named(kind, q, other, approximation)

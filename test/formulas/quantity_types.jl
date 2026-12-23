@@ -5,8 +5,9 @@
     # those that it uses.  The masses are in units of the total mass, and `v` is the speed
     # over `c`.
     using PostNewtonian
-    using PostNewtonian: PostNewtonian, @pn_formulas, BinaryState, BinaryParameters
-    using PostNewtonian: NoSpins, Circular
+    using PostNewtonian: PostNewtonian, @formulas, BinaryState, BinaryParameters
+    using PostNewtonian:
+        NoSpins, NoneccentricOrbit, ConservedNormCovariant, Harmonic, KeepIncomplete
 
     # A state that stores the two masses and the speed.
     struct Orbit{T} <: BinaryState{3,T}
@@ -25,7 +26,7 @@
 
     const States = Union{Orbit,Separated}
     PostNewtonian.spin_trait(::Type{<:States}) = NoSpins
-    PostNewtonian.orbit_trait(::Type{<:States}) = Circular
+    PostNewtonian.orbit_trait(::Type{<:States}) = NoneccentricOrbit
     function PostNewtonian.swapped(binary::Binary{<:Orbit})
         state = binary.state
         return Binary(Orbit(state.M₂, state.M₁, state.v), binary.parameters)
@@ -39,7 +40,7 @@
     # The formatter is turned off for the modules, as it is for the papers' modules in
     # `src/references`, so that a formula looks like the printed one.
     #! format: off
-    @pn_formulas module Vocabulary
+    @formulas module Vocabulary
     iscompatible(binary, approximation) = true
     @variable c::PNExpansionVariable{-1} = 1
     @variable G = 1
@@ -61,7 +62,7 @@
     # A paper with a flux, an energy that leaves one coefficient open, and a separation.
     # The flux is the first three terms of Eq. (483) of Blanchet (2024), which section 3.5
     # of the plan follows from the printed equation to a number.
-    @pn_formulas module Paper
+    @formulas module Paper
     import ..Vocabulary: c, G, M, ν, v, x, r, a₆
     function iscompatible(binary, approximation)
         return isnoneccentric(binary) && coordinates(approximation) isa Harmonic
@@ -96,19 +97,19 @@
     end
 
     # A paper whose `v` is a speed without a power of `1/c`, defined as the paper does.
-    @pn_formulas module OwnSpeed
+    @formulas module OwnSpeed
     iscompatible(binary, approximation) = true
     @variable v = 2
     end
 
     # A flux and an energy that name orders of their own, and expressions made from them.
-    @pn_formulas module Orders
+    @formulas module Orders
     import ..Vocabulary: x
     iscompatible(binary, approximation) = true
     @pn_expression ℱ = @pn_expansion(1 + x + x^2 + x^3)
-    order_name(::typeof(ℱ)) = :flux
+    @order_name ℱ = :flux
     @pn_expression E = @pn_expansion(1 + 2x + 3x^2 + 4x^3)
-    order_name(::typeof(E)) = :energy
+    @order_name E = :energy
     complete_order(::typeof(E), ::Type, ::Type) = 1
     @pn_expression ratio_of_values = ℱ / E
     @pn_expression ratio_of_series = @pn_expansion(ℱ / E)
@@ -120,7 +121,7 @@
     # A family of modes: two that the paper prints, one that is a plain number, one whose
     # imaginary part begins above its leading term, and the rule for every other, which
     # gives negative `m` from positive `m`, and zero.
-    @pn_formulas module Modes
+    @formulas module Modes
     import ..Vocabulary: ν, δ, x
     iscompatible(binary, approximation) = true
     @pn_expression eq="2" H[2, 2] = @pn_expansion(1 + (-107/42 + 55/42 * ν)x + 2π * x^(3/2))
@@ -129,12 +130,12 @@
     @pn_expression H[2, 0] = -5/(14√6)
     @pn_expression H[3, 3] = @pn_expansion(x^(1/2) + 3im * ν * x^3)
     @pn_expression H[ℓ, m] = m < 0 ? @pn_expansion((-1)^ℓ * conj(H[ℓ, -m])) : 0
-    order_name(::eltype(H)) = :waveform
+    @order_name H = :waveform
     @pn_expression total = @pn_expansion(H[2, 2] + H[2, 1] + H[2, 0] + H[2, -1] + H[3, 1])
     end
 
     # Formulas whose values are vectors.
-    @pn_formulas module Vectors
+    @formulas module Vectors
     import ..Vocabulary: ν, v, x
     import StaticArrays: SVector
     iscompatible(binary, approximation) = true
@@ -164,7 +165,7 @@ end
 @testitem "The value of a quantity is stored, or replaced, or given by its formula" setup = [
     ToyFormulas
 ] begin
-    # The docstring of `PNFunction` gives the rule for the value of a quantity in five
+    # The docstring of `Quantity` gives the rule for the value of a quantity in five
     # steps, and this item takes them in order: a field of the state, a field of the
     # parameters, a replacement in the approximation, the formula, and
     # `MissingVariable`.  Every comparison is exact.  A stored value is returned as it is,
@@ -410,7 +411,7 @@ end
     # The last part sets `TruncateIncomplete`, under which the energy stops at the order 1
     # that it declares complete, wherever it is named.
     using .ToyFormulas: Orbit, Orders, at
-    using PostNewtonian: expansion, NoTerm
+    using PostNewtonian: expansion, NoTerm, TruncateIncomplete
 
     binary = Binary(Orbit(0.6, 0.4, 0.5))
     x = 0.25
@@ -531,12 +532,15 @@ end
     # evaluated by hand, to a few rounding errors.  So is the conjugate relation, because
     # the rule multiplies the factor in front into each term of the series that it names.
     #
-    # The family names the order `waveform`, for every member.  Under an approximation
-    # whose default order is 1PN and whose waveform order is 1.5PN, each mode must keep its
-    # 1.5PN term, and the sum `total`, which names the default order, must drop it.
+    # The family names the order `waveform`, which every member has unless it names one of
+    # its own, and `family` leads from a member back to `H`.  `@order_name` refuses a
+    # declaration without a name, with a message.  Under an approximation whose default
+    # order is 1PN and whose waveform order is 1.5PN, each mode must keep its 1.5PN term,
+    # and the sum `total`, which names the default order, must drop it.
     using .ToyFormulas: Modes, at, orbit
     using .Modes: H
-    using PostNewtonian: expansion, order, PNExpression, Family, NoTerm
+    using PostNewtonian: @formulas, @order_name, expansion, order, order_name, family
+    using PostNewtonian: PNExpression, Family, NoTerm
 
     binary = orbit()
     ν, δ, v = 0.6 * 0.4, 0.6 - 0.4, 0.23
@@ -569,7 +573,18 @@ end
     @test_throws "`H` has 2 indices.\nGot `H[2, 2, 0]`." H[2, 2, 0]
     @test_throws "`H` has 2 indices.\nGot `H[2]`." H[2]
 
-    # A declaration for `eltype(H)` holds for every member.
+    # A declaration for the family holds for every member, unless a member declares its own.
+    @test order_name(H) === order_name(H[5, -3]) === :waveform
+    @test family(H[5, -3]) === H && family(Modes.total) === nothing
+    @formulas module MemoryModes
+    iscompatible(binary, approximation) = true
+    @pn_expression G[ℓ, m] = 0
+    @order_name G = :waveform
+    @order_name G[2, 0] = :memory
+    end
+    @test order_name(MemoryModes.G[2, 2]) === :waveform
+    @test order_name(MemoryModes.G[2, 0]) === :memory
+    @test_throws "Got `@order_name H`." macroexpand(@__MODULE__, :(@order_name H))
     waveform = at((default=1, waveform=3//2))
     @test order(waveform, H[5, -3]) === 3//2
     @test H[2, 2](binary, waveform) ≈ H22 rtol = ϵ
@@ -733,7 +748,7 @@ end
     # because a `BigFloat` allocates.  A failure means that some step has become a dynamic
     # call, which would slow every formula by orders of magnitude.
     using .ToyFormulas: Separated, Vocabulary, Paper, Orders, Modes, Vectors, at, orbit
-    using PostNewtonian: expansion, PNExpression
+    using PostNewtonian: expansion, PNExpression, TruncateIncomplete
 
     binary = orbit()
     pn = at(3; replacements=(Paper.a₆ => -239,))
