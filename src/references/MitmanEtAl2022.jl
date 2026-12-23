@@ -474,7 +474,7 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # then ``-\sqrt{4π}`` times the Bondi mass ``M + E``, since its first term is
 # ``-\sqrt{4π}`` times the binding energy ``E``.  The Kronecker deltas are written as
 # comparisons, because the symbol ``δ`` is taken by ``(M_1 - M_2)/M``.
-@pn_expression eq="46" Ψ_M[ℓ, m] =
+@pn_expression Ψ_M[ℓ, m] =
     2M * ν * x * √(π/4) *  # corrected: no factor 1/R²
     @pn_expansion(𝒫[ℓ, m] + 𝒫ₛₚᵢₙ[ℓ, m]) * exp(-im * m * ψ) -
     √(4π) * M * (ℓ == 0) * (m == 0)  # corrected: √(4π) M, not M
