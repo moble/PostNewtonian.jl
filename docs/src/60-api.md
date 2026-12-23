@@ -123,6 +123,13 @@ Modules = [PostNewtonian]
 Pages = ["formulas/modules.jl"]
 ```
 
+### The contract of a formula module
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["formulas/check_reference.jl"]
+```
+
 ### Derivatives
 
 ```@autodocs
