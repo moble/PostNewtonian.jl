@@ -66,3 +66,103 @@ end
     @test Quasispherical(spherical()) === spherical().state
     @test_throws "Field: `Phi`" Spelled(binary)
 end
+
+@testitem "`with` changes only the values that it is given" setup = [RelationSamples] begin
+    # `with(binary; changes...)` copies a binary with some of its stored values changed,
+    # each named in either spelling.  This item checks, exactly, that the named values
+    # change and the others do not, for a quasicircular and a quasispherical binary; that
+    # the two spellings give the same binary; that the parameters are kept; that a new
+    # value of another number type promotes the whole state and a neutron star, as `big`
+    # does; that the result is inferred; and that a name that the state does not store, or
+    # a value given in both spellings, raises an `ArgumentError` that names it.  A failure
+    # means that a changed binary would differ from the original in a value that was not
+    # named, or would mix number types.
+    using PostNewtonian: with, NeutronStar, BHNS, Λ₂
+    using Test: @inferred
+
+    binary = circular()
+    @test with(binary; v=0.3, Φ=2).state === Quasicircular(0.6, 0.4, 0.3, -0.2, 0.3, 2.0)
+    @test with(binary; v=0.3, Phi=2) === with(binary; v=0.3, Φ=2)
+    @test with(binary; chi1_ell=0.5) === with(binary; χ₁ˡ=0.5)
+    @test with(binary) === binary
+    @test (@inferred with(binary; M1=1, v=0.3)) isa typeof(binary)
+
+    precessing = spherical()
+    changed = with(precessing; χ₁ˣ=0.5, R_w=1)
+    for (name, value) ∈ zip(fieldnames(Quasispherical), precessing.state)
+        @test getfield(changed.state, name) == (
+            if name === :χ₁ˣ
+                0.5
+            elseif name === :Rʷ
+                1.0
+            else
+                value
+            end
+        )
+    end
+
+    star = BHNS(circular().state, NeutronStar(400.0, 6.0, 12.0))
+    @test with(star; v=0.3).parameters === star.parameters
+    @test Λ₂(with(star; v=0.3)) == 400
+
+    big_binary = with(binary; v=big(3) / 10)
+    @test big_binary.state isa Quasicircular{BigFloat}
+    for name ∈ (:M₁, :M₂, :χ₁ˡ, :χ₂ˡ, :Φ)
+        @test getfield(big_binary.state, name) == big(getfield(binary.state, name))
+    end
+    @test big_binary.state.v == big(3) / 10
+    big_star = with(star; v=big(3) / 10)
+    @test big_star.parameters.body₂ isa NeutronStar{BigFloat}
+    @test Λ₂(big_star) isa BigFloat
+    @test Λ₂(big_star) == 400
+
+    @test_throws ArgumentError with(binary; x=0.1)
+    @test_throws "Got `x`." with(binary; x=0.1)
+    @test_throws "Got `χ⃗₁`." with(precessing; χ⃗₁=(0, 0, 0))
+    @test_throws "given twice" with(binary; Φ=1, Phi=1)
+end
+
+@testitem "`with` keeps parameters and bodies whose types a user defines" setup = [
+    RelationSamples
+] begin
+    # The parameters of a binary, and the bodies in `Bodies`, may have types that a user
+    # defines.  `with` converts their numbers by `map_numbers`, whose default method returns
+    # its argument unchanged, and which has a method for each type that is to be converted.
+    # This item changes `v` to a `Float64` and to a `BigFloat`, and checks, exactly, that
+    # the toy parameters `Radii` and the toy body `Rigid`, which do not have a method, are
+    # unchanged in both cases; that the toy body `Elastic`, which has one, is unchanged in
+    # the first case and becomes an `Elastic{BigFloat}` with the same value in the second;
+    # and that the results are inferred.  A failure means that `with`, and `solved`, which
+    # calls it, would raise an error on such a binary, or change a number that was not
+    # named.
+    using PostNewtonian: with, BinaryParameters, Bodies, BlackHole
+    using Test: @inferred
+
+    struct Radii{T} <: BinaryParameters
+        radius₁::T
+        radius₂::T
+    end
+    struct Rigid{T}
+        radius::T
+    end
+    struct Elastic{T}
+        radius::T
+    end
+    PostNewtonian.map_numbers(f, body::Elastic) = Elastic(f(body.radius))
+
+    state = circular().state
+    for parameters ∈ (Radii(12.5, 0.8), Bodies(BlackHole(), Rigid(12.5)))
+        binary = Binary(state, parameters)
+        for new_v ∈ (0.3, big(3) / 10)
+            changed = @inferred with(binary; v=new_v)
+            @test changed.state == with(BBH(state); v=new_v).state
+            @test changed.parameters === parameters
+        end
+    end
+
+    binary = Binary(state, Bodies(Elastic(12.5), BlackHole()))
+    @test (@inferred with(binary; v=0.3)).parameters === binary.parameters
+    bodies = (@inferred with(binary; v=big(3) / 10)).parameters
+    @test bodies isa Bodies{Elastic{BigFloat},BlackHole}
+    @test bodies.body₁.radius == 12.5
+end
