@@ -105,14 +105,15 @@ and the spin of a black hole are in the state.  The bodies are read
 by the formulas of the parameters by which a body differs from a point
 mass, such as the tidal deformability `Λ₁`, which is 0 for a black
 hole and is stored in a
-[`NeutronStar`](@ref PostNewtonian.NeutronStar).  The formulas of
-the package so far don't depend on those parameters, so the binary of
-the state alone, `Binary(state)`, whose parameters are
-[`NoParameters`](@ref), evolves in the same way.  The bodies will
-matter once the package has formulas with tidal terms, and formulas
-that hold only for black holes, such as the energy that their
+[`NeutronStar`](@ref PostNewtonian.NeutronStar).  The package's
+expressions read those parameters: the spin–spin terms of the energy
+need the constant `κ` of each body, the tidal terms need `Λ`, and some
+formulas hold only for black holes, such as the energy that their
 horizons absorb, which a domain restricts with
-[`isbinaryblackhole`](@ref PostNewtonian.isbinaryblackhole).
+[`isbinaryblackhole`](@ref PostNewtonian.isbinaryblackhole).  The
+binary of the state alone, `Binary(state)`, whose parameters are
+[`NoParameters`](@ref), therefore can't be evolved, and a formula that
+reads a body raises [`MissingVariable`](@ref) for it.
 
 Two traits are declared for each state type: the kind of spins and the
 kind of orbit that it can describe.  For `Quasicircular`, they are
@@ -295,8 +296,9 @@ The type `PNApproximation` and the predicates of the conventions, such
 as [`isharmonic`](@ref), are in `src/core/Approximation.jl`.  The
 constructor for everyday use is in `src/pn_expressions/choices.jl`,
 beside the package's default values for the symbols that papers leave
-open, because a default may be a quantity of a paper.  The list of
-defaults is empty so far.
+open, because a default may be a quantity of a paper, such as a
+coefficient that a later paper computed for a constant that an earlier
+one left open.
 
 ## The PN expressions
 
@@ -304,10 +306,9 @@ The expressions for the post-Newtonian quantities used in the
 evolution and waveforms come from papers.  Each paper is transcribed
 in a reference module, in a file of its own in `src/references/`.
 The files are included in order of publication, so that a reference
-module may import from an earlier one.  So far, the package's
-expressions use four of them: [BoheEtAl2012](@citet),
-[MarsatEtAl2013](@citet), [Blanchet2013](@citet), and
-[Blanchet2024](@citet).
+module may import from an earlier one.  The docstring of
+[`PNExpressions`](@ref PostNewtonian.PNExpressions) lists the
+reference modules that each of the package's expressions uses.
 
 A scheme or a waveform is written in terms of the package's own
 expressions, and not of any paper's.  The package's expressions are in
@@ -318,11 +319,34 @@ Four of them are needed to evolve the binary and compute its modes.
 Without their ASCII names, their definitions are these.
 
 ```julia
-@pn_expression ℰ = @pn_expansion(BoheEtAl2012.E)
+@pn_expression ℰ = @pn_expansion(
+    Blanchet2013.E +
+        terms(BoheEtAl2012.E, (3 / 2, 5 / 2, 7 / 2)) +
+        BoheEtAl2015.Eₛₛ(aligned(binary)) +
+        terms(Marsat2014.E(aligned(binary)), 7 / 2, 7 / 2) +
+        terms(BiniDamour2013b.E_B, 4, 6) +
+        terms(VinesEtAl2011.E₁₂, 5, 6)
+)
 @pn_expression ℰ′ = Derivative(ℰ, v)
-@pn_expression ℱ = @pn_expansion(Blanchet2024.ℱ + MarsatEtAl2013.ℱₛ)
+@pn_expression ℱ = @pn_expansion(
+    Blanchet2024.ℱ +
+    MarsatEtAl2013.ℱₛ +
+    BoheEtAl2015.ℱₛₛ(aligned(binary)) +
+    terms(Marsat2014.ℱ(aligned(binary)), 7 / 2, 7 / 2) +
+    terms(Fujita2012.Ė, 5, 6) - terms(VinesEtAl2011.Ė₁₂, 5, 6)
+)
 @pn_expression h[ℓ, m] =
-    -2M * ν * x * √(16π / 5) * @pn_expansion(Blanchet2013.ℋ[ℓ, m])
+    -2M * ν * x * √(16π / 5) *
+    if m == 0
+        @pn_expansion(-Favata2008.Ĥ[ℓ, 0] + BoyleEtAl2014.ĥₛₚᵢₙ[ℓ, 0])
+    else
+        @pn_expansion(
+            Blanchet2013.ℋ[ℓ, m] +
+                terms(BlanchetEtAl2023c.H[ℓ, m], 4, 4) +
+                terms(FayeEtAl2014.H[ℓ, m], 7 / 2, 7 / 2) +
+                BoyleEtAl2014.ĥₛₚᵢₙ[ℓ, m]
+        )
+    end
 ```
 
 [`ℰ`](@ref) is the binding energy, [`ℱ`](@ref) is the energy flux, and
@@ -333,13 +357,15 @@ by the distance to the source.  Inside `@pn_expansion`, the name of a
 paper's expression stands for its series, as described on the previous
 page under [A series inside a series](@ref).  The flux is therefore
 the series of the terms without spins, from [Blanchet2024](@citet),
-and the series of the spin–orbit terms, from [MarsatEtAl2013](@citet),
-added term by term and truncated once.  Even `ℰ`, which is made of one
-paper's series so far, is a quantity of the package's own, so that the
-terms of other papers can be added to its series later without a
-change to any scheme that uses it.  The domain of each paper's module
-is checked when the paper's expression is evaluated, so the domain of
-`PNExpressions` is every binary.
+the series of the spin–orbit terms, from [MarsatEtAl2013](@citet),
+and the series of the other papers, added term by term and truncated
+once.  `terms(q, a, b)` keeps only the terms of `q` from order `a`
+through order `b`, so that each paper supplies the terms that the
+others don't, and `aligned(binary)` lets a series that holds only for
+spins along `ℓ̂` be evaluated with the components of the spins along
+`ℓ̂`.  The domain of each paper's module is checked when the paper's
+expression is evaluated, so the domain of `PNExpressions` is every
+binary.
 
 At the Newtonian order, the expressions reduce to the familiar
 formulas.  The energy is negative, because the binary is bound.
@@ -380,20 +406,34 @@ julia> ℰ′(binary, newtonian) ≈ -M(binary) * ν(binary) * v(binary)
 true
 ```
 
-The order through which `ℰ` or `ℱ` is completely known is declared
-beside it with methods of [`complete_order`](@ref), one for the trait
-[`NoSpins`](@ref) and one for `AlignedSpins`.  The terms that are
-quadratic in the spins begin at 2PN, and they are not in the four
-papers that the package's expressions use, so for a state with
-`AlignedSpins`, such as `Quasicircular`, both are complete through
-1.5PN.  With `NoSpins`, which isn't declared for any state yet, `ℰ` is
-complete through 3.5PN and `ℱ` through 4.5PN.  The order depends on
-the traits of the state, which are types, and not on its numbers, so
-it is 1.5PN even for a `Quasicircular` binary whose spins are both
-zero.  The declarations are used only under
+The order through which an expression is completely known is declared
+beside it with methods of [`complete_order`](@ref), for the traits of
+the spins and of the orbit.  For a state with `AlignedSpins`, such as
+`Quasicircular`, `ℰ` is complete through 3.5PN, `ℱ` through 3PN, and
+the (2,2) mode of the strain through 2PN.
+
+```jldoctest binary
+julia> using PostNewtonian: complete_order, spin_trait, orbit_trait
+
+julia> traits = (spin_trait(binary), orbit_trait(binary));
+
+julia> complete_order(ℰ, traits...)
+7//2
+
+julia> complete_order(ℱ, traits...)
+3
+
+julia> complete_order(h[2, 2], traits...)
+2
+```
+
+With [`NoSpins`](@ref), which isn't declared for any state yet, the
+three are complete through 4.5PN, 4.5PN, and 4PN.  The order depends
+on the traits of the state, which are types, and not on its numbers,
+so that of `ℰ` is 3.5PN even for a `Quasicircular` binary whose spins
+are both zero.  The declarations are used only under
 [`TruncateIncomplete`](@ref); under the default, every known term is
-kept.  The modes of `h` don't have a declaration yet, so they are kept
-whole under either rule.
+kept.
 
 ## A scheme and its tangent
 
@@ -648,14 +688,15 @@ The co-orbital frame turns with the binary, so a mode does not have
 the phase ``e^{-\mathrm{i} m Φ}`` that it has in an inertial frame.
 The strain has the sign of the output of SpEC, the code of the SXS
 collaboration, as described in the docstring of `h`.  In the formula
-of `h[ℓ, m]`, shown above, the amplitude ``\mathcal{H}^{\ell, m}`` of
-[Blanchet2013](@citet) is multiplied by a factor, and this is the only
-place where the package's sign and normalization of the strain are
-applied.  The factor is that of Eq. (327) of the paper without the
-phase, multiplied by the distance to the source, with `G = c = 1`.
-Its sign is opposite to that of the paper's factor, because the
-polarizations are defined in the paper in a basis turned by 90° from
-the package's.  At the Newtonian order, ``\mathcal{H}^{2,2} = 1``.
+of `h[ℓ, m]`, shown above, the sum of the papers' amplitudes, such as
+``\mathcal{H}^{\ell, m}`` of [Blanchet2013](@citet), is multiplied by
+a factor, and this is the only place where the package's sign and
+normalization of the strain are applied.  The factor is that of
+Eq. (327) of Blanchet (2013) without the phase, multiplied by the
+distance to the source, with `G = c = 1`.  Its sign is opposite to
+that of the paper's factor, because the polarizations are defined in
+the paper in a basis turned by 90° from the package's.  At the
+Newtonian order, ``\mathcal{H}^{2,2} = 1``.
 
 ```jldoctest binary
 julia> h[2, 2](binary, newtonian) ≈
@@ -694,19 +735,11 @@ function without methods.
 * **The evolution of precessing binaries.**  A binary whose state is
   [`Quasispherical`](@ref PostNewtonian.Quasispherical), with spins
   that precess, can't be evolved yet, because TaylorT1 doesn't have a
-  tangent for it until the precession is written.  Random binaries
-  with neutron stars, `rand(BHNS)` and `rand(NSNS)`, aren't written
-  either, because a relation between the constants `κ` and `λ` of a
-  neutron star and its tidal deformability `Λ` hasn't been chosen.
-* **The rest of the vocabulary and the papers.**  The formulas of
-  `γₚₙ` and `r` are not written, so a call of either raises
-  [`MissingVariable`](@ref), and so does a call of an expression that
-  needs them, such as `BoheEtAl2012.γ`.  All the reference modules
-  load, but the package's expressions use only four of them.  The
-  package's expressions for the precession, the absorption by the
-  horizons, the separation, the supermomentum, the estimates of the
-  merger, and the up–down instability are in files with only a
-  comment in each.
+  tangent for it, though the rates of precession are written.  Random
+  binaries with neutron stars, `rand(BHNS)` and `rand(NSNS)`, aren't
+  written either, because a relation between the constants `κ` and
+  `λ` of a neutron star and its tidal deformability `Λ` hasn't been
+  chosen.
 * **Other schemes.**  TaylorT4 and TaylorT5, the energy that the
   horizons absorb, and an evolution backward in time, to the *earliest
   frequency* `Ωₑ`, which would be the frequency at the start of the
@@ -715,10 +748,9 @@ function without methods.
   derivative of a quantity along a direction in the space of states,
   such as the tangent, doesn't have methods yet; a scheme will need it
   once the masses or the spins change.
-* **The inertial frame.**  [`inertial_waveform`](@ref),
+* **The inertial frame.**  [`inertial_waveform`](@ref) and
   [`uniform_in_phase`](@ref), which is to choose times that resolve
-  each orbit, and [`Ψ_M!`](@ref), for the modes of the supermomentum,
-  do not have methods yet.
+  each orbit, do not have methods yet.
 * **The generated code and the precompilation.**
   `src/evolution/generated.jl` is to contain the code that
   FastDifferentiation generates for a tangent, and
