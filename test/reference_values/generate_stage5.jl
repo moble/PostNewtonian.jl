@@ -1,10 +1,11 @@
-# Write `present_package_dynamics.toml` and `present_package_modes.toml` beside this file:
-# the values that the package computed at commit 1a6071dd, before the rewrite, for the
-# quantities of stage 5, so that each formula of the rewrite can be compared with them as
-# it is ported.  This file sits beside `generate.jl`, which wrote `present_package.toml` for
-# stage 4, and follows its design.  The old code has the name and UUID of the new, so it
-# runs in a scratch environment that develops a copy of it.  From the root of the
-# repository, with `W` set to a new empty directory, the commands are these:
+# Write `present_package_dynamics.toml`, `present_package_modes.toml`, and
+# `present_package_tangents.toml` beside this file: the values that the package computed at
+# commit 1a6071dd, before the rewrite, for the quantities of stage 5, so that each formula
+# of the rewrite can be compared with them as it is ported.  This file sits beside
+# `generate.jl`, which wrote `present_package.toml` for stage 4, and follows its design.
+# The old code has the name and UUID of the new, so it runs in a scratch environment that
+# develops a copy of it.  From the root of the repository, with `W` set to a new empty
+# directory, the commands are these:
 #     mkdir $W/PostNewtonianOld
 #     git archive 1a6071dd src ext Project.toml | tar -x -C $W/PostNewtonianOld
 #     julia +1.12 --project=$W/env \
@@ -72,7 +73,10 @@ using PostNewtonian:
     ΩISCO,
     estimated_time_to_merger,
     up_down_instability,
-    Rotor
+    Rotor,
+    TaylorT1!,
+    TaylorT4!,
+    TaylorT5!
 using TOML: TOML
 
 pkgversion(PostNewtonian) == v"0.10.10" && isdefined(PostNewtonian, :PNSystem) || error(
@@ -215,6 +219,64 @@ function old_dynamics(::Type{T}, parameters, v, pn_order) where {T}
     ]
 end
 
+# The right-hand sides of the old schemes, which fill `u̇` in the order of the state of a
+# `BBH`, the order of the fields of the rewrite's `Quasispherical`.  They differ only in the
+# rate of `v`, which `check_tangents` checks, so TaylorT4 and TaylorT5 store only that rate.
+const old_schemes = (
+    "TaylorT1" => TaylorT1!, "TaylorT4" => TaylorT4!, "TaylorT5" => TaylorT5!
+)
+const state_names = (
+    "M₁", "M₂", "χ₁ˣ", "χ₁ʸ", "χ₁ᶻ", "χ₂ˣ", "χ₂ʸ", "χ₂ᶻ", "Rʷ", "Rˣ", "Rʸ", "Rᶻ", "v", "Φ"
+)
+# The old `truncated_series_ratio`, which TaylorT4 and TaylorT5 call, holds its terms in an
+# `MVector`, which cannot hold a `BigFloat`.  This method is its body with a `Vector`, for
+# `BigFloat` alone; `check_tangents` checks it against the old method in `Float64`.
+function PostNewtonian.truncated_series_ratio(
+    a::NTuple{N1,BigFloat}, b::NTuple{N2,BigFloat}
+) where {N1,N2}
+    return ratio_in_vector(a, b)
+end
+function ratio_in_vector(a::NTuple{N1,T}, b::NTuple{N2,T}) where {N1,N2,T}
+    N = max(N1, N2)
+    N1 == 0 && return zero(T)
+    b⁻¹ = Vector{T}(undef, N)
+    b⁻¹[0 + 1] = inv(b[0 + 1])
+    for i ∈ 0:(N - 2)
+        s = zero(T)
+        for j ∈ 1:min(i + 1, N2 - 1)
+            s += b[j + 1] * b⁻¹[i + 1 - j + 1]
+        end
+        b⁻¹[i + 1 + 1] = -b⁻¹[0 + 1] * s
+    end
+    a╱b = zero(T)
+    for i1 ∈ 1:N1
+        s = zero(T)
+        for i2 ∈ 1:(N - i1 + 1)
+            s += b⁻¹[i2]
+        end
+        a╱b += a[i1] * s
+    end
+    return a╱b
+end
+
+function old_tangent(::Type{T}, parameters, v, pn_order, f!) where {T}
+    b = old_binary(T, parameters, v, pn_order)
+    u̇ = zeros(T, length(b.state))  # A static vector cannot hold a `BigFloat`.
+    f!(u̇, b)
+    return u̇
+end
+function old_tangents(::Type{T}, parameters, v, pn_order) where {T}
+    (name, f!), others = old_schemes[1], old_schemes[2:end]
+    u̇ = old_tangent(T, parameters, v, pn_order, f!)
+    return [
+        [name * "." * key => x for (key, x) ∈ zip(state_names, u̇)]
+        [
+            name * ".v" => old_tangent(T, parameters, v, pn_order, f!)[13] for
+            (name, f!) ∈ others
+        ]
+    ]
+end
+
 # `h!` and `Ψ_M!` fill the modes from `(ℓₘᵢₙ, -ℓₘᵢₙ)` through `(ℓₘₐₓ, ℓₘₐₓ)`, with `m`
 # varying fastest.
 mode_key(name, (ℓ, m)) = "$name[$ℓ, $m]"
@@ -245,6 +307,31 @@ function old_constants(::Type{T}, parameters, v) where {T}
         "up_down_instability.lower" => Ω₊,
         "up_down_instability.upper" => Ω₋,
     ]
+end
+
+# The three old right-hand sides must agree, exactly, in every rate but that of `v`, and the
+# state of the old `BBH` must have the order of `state_names`.
+function check_tangents(name, parameters, v)
+    b = old_binary(Float64, parameters, v, 0)
+    symbols = replace.(string.(PostNewtonian.symbols(typeof(b))), "⃗" => "")
+    check(Tuple(symbols) == state_names, "The old state has the fields `$symbols`.")
+    for pn_order ∈ pn_orders
+        b = old_binary(Float64, parameters, v, pn_order)
+        n, d = PostNewtonian.v̇_numerator_coeffs(b), PostNewtonian.v̇_denominator_coeffs(b)
+        check(
+            agree(
+                ratio_in_vector(n, d), PostNewtonian.truncated_series_ratio(n, d), 0.0, 8
+            ),
+            "$name: the ratio in a `Vector` differs from the old one at $pn_order.",
+        )
+    end
+    for T ∈ (Float64, BigFloat), pn_order ∈ pn_orders
+        u̇₁, u̇₄, u̇₅ = (old_tangent(T, parameters, v, pn_order, f!) for (_, f!) ∈ old_schemes)
+        check(
+            u̇₁[[1:12; 14]] == u̇₄[[1:12; 14]] == u̇₅[[1:12; 14]],
+            "$name: the old tangents differ in a rate but that of `v` at $pn_order.",
+        )
+    end
 end
 
 function check(condition, message)
@@ -516,7 +603,7 @@ function check_stage4(dynamics, modes)
 end
 
 function toml_array(io, key, strings, orders)
-    println(io, key, " = [")
+    println(io, isascii(key) ? key : "\"$key\"", " = [")
     for (pn_order, s) ∈ zip(orders, strings)
         println(io, "    \"", s, "\",  # ", float(pn_order), "PN")
     end
@@ -675,6 +762,32 @@ const modes_header =
 #              For a binary without spins, `Ψ_M[0, 0] + M = -2√π 𝓔` through 3PN.
 """
 
+const tangents_header =
+    """
+# The tangents of the TaylorT schemes from PostNewtonian.jl at commit 1a6071dd (version
+# 0.10.10), written by `generate_stage5.jl`, at the top of which are the commands that rerun
+# it, and the deliberate differences between these values and the rewrite's.
+#
+""" *
+    common_header *
+    """
+#
+# The tangents are stored for the binaries of black holes, at the speeds and orders of
+# `present_package_dynamics.toml`.  Each is `u̇`, the rate of change of each number of the
+# old state, which has the order of the fields of the rewrite's `Quasispherical`.
+#   TaylorT1   `TaylorT1!(u̇, pnsystem)`, one array for each number of the state:
+#              `M₁` and `M₂` are `Ṁ₁` and `Ṁ₂` of Alvi (2001); `χ₁ˣ` to `χ₂ᶻ` are
+#              `(Ṡ₁/M₁²) χ̂₁ - (2Ṁ₁/M₁) χ⃗₁ + Ω⃗ᵪ₁ × χ⃗₁` and its partner, with `χ̂₁ = ℓ̂` for a
+#              body without spin; `Rʷ` to `Rᶻ` are `Ω⃗ R / 2` with `Ω⃗ = Ω⃗ₚ + Ω ℓ̂`; `v` is
+#              `-(𝓕 + Ṁ₁ + Ṁ₂) / 𝓔′`; and `Φ` is `Ω`.  The quantities are those of
+#              `present_package_dynamics.toml`.
+#   TaylorT4   The rate `v` of `TaylorT4!`, the same ratio expanded as one series in `v`
+#              and truncated at the order of the binary.  Its other rates are those of
+#              TaylorT1, exactly.
+#   TaylorT5   The rate `v` of `TaylorT5!`, the reciprocal of the series of the reciprocal
+#              ratio, truncated in the same way, with the same other rates.
+"""
+
 function write_file(path, header, orders, names, speeds_of, types, writer)
     open(path, "w") do io
         print(io, header)
@@ -751,8 +864,23 @@ function write_files(directory)
                 )
             end,
         )
+        for (name, parameters) ∈ binaries, v ∈ speeds
+            isblackholes(parameters) || continue
+            check_tangents(name, parameters, v)
+            check_values(name, old_tangents, parameters, v, pn_orders)
+        end
+        tangents = write_file(
+            joinpath(directory, "present_package_tangents.toml"),
+            tangents_header,
+            ["pn_orders" => pn_orders],
+            black_holes,
+            speeds,
+            (Float64, BigFloat),
+            (io, T, parameters, v) ->
+                write_values(io, T, (T, o) -> old_tangents(T, parameters, v, o), pn_orders),
+        )
         check_stage4(TOML.parsefile(dynamics), TOML.parsefile(modes))
-        return dynamics, modes
+        return dynamics, modes, tangents
     end
 end
 
