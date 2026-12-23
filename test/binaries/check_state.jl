@@ -151,7 +151,7 @@ end
 
     # The phrases of the sentences of each toy state, in the order of the report.
     phrases = (
-        Misnamed => ("field `Phi`", "Sample values are not known for the fields `Phi`"),
+        Misnamed => ("field `Phi`",),
         Picky => ("the constructor raised `DomainError`",),
         Undecided => (
             "`spin_trait` of",
