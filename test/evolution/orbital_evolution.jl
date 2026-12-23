@@ -1,0 +1,208 @@
+@testsnippet ShortEvolutions begin
+    # A short evolution for the tests of trajectories and waveforms: a binary of two black
+    # holes with unequal masses and spins along `ℓ̂`, evolved under TaylorT1 at 3.5PN from
+    # `v = 1/5` to the frequency of the same binary at `v = 2/5`, which takes a few dozen
+    # steps.  `at(u)` is that binary at `v = u`, and other keywords of `short_evolution`
+    # pass through to `orbital_evolution`.
+    using PostNewtonian: Ω
+
+    at(u) = BBH(Quasicircular(0.6, 0.4, 0.3, -0.2, float(u), 0.0))
+    function short_evolution(; order=7//2, v₀=1//5, vₗ=2//5, keywords...)
+        scheme = TaylorT1(PNApproximation(order))
+        return orbital_evolution(at(v₀), scheme; Ωₗ=Ω(at(vₗ)), keywords...)
+    end
+end
+
+@testitem "An evolution stops at the latest frequency Ωₗ" setup = [ShortEvolutions] begin
+    # An evolution ends where the frequency `Ω` reaches the latest frequency `Ωₗ`, which is
+    # the frequency at `v = 1` unless it is given.  The moment is located on the solver's
+    # dense output by a search that narrows to adjacent floating-point times, so `Ω` at the
+    # last step differs from `Ωₗ` by at most `Ω̇` times the spacing of floating-point
+    # numbers at the final time, `eps(t)`, plus a few roundings of `Ω`, `8eps(Ωₗ)`.  This
+    # item checks that bound and that `terminated_by` names `Ωₗ`, for an evolution at 0PN
+    # from `v = 1/5` under the default `Ωₗ`, where `Ω̇ = 3v²v̇/M` is about `5/M²` and the
+    # bound is about `2e-11` relative, for evolutions at 3.5PN to a given `Ωₗ` in `Float64`
+    # and `Double64`, and for one at 0PN in `Float32`.  A failure means that the evolution
+    # stopped somewhere other than where it was asked to, or named the wrong reason.
+    using DoubleFloats: Double64
+    using PostNewtonian: scheme, tangent, terminated_by, times, v, M, Ω
+
+    function final_error(trajectory, Ωₗ)
+        last = trajectory[end]
+        Ω̇ = 3v(last)^2 * v(tangent(last, scheme(trajectory))) / M(last)
+        return abs(Ω(last) - Ωₗ), Ω̇ * eps(times(trajectory)[end]) + 8eps(Ωₗ)
+    end
+
+    newtonian = TaylorT1(PNApproximation(0))
+    trajectory = orbital_evolution(at(1//5), newtonian)
+    @test terminated_by(trajectory) == (forward=:Ωₗ,)
+    gap, bound = final_error(trajectory, Ω(at(1)))
+    @test gap ≤ bound
+
+    trajectory = short_evolution()
+    @test terminated_by(trajectory) == (forward=:Ωₗ,)
+    gap, bound = final_error(trajectory, Ω(at(2//5)))
+    @test gap ≤ bound
+
+    precise(u) = BBH(Quasicircular(Double64.((6//10, 4//10, 3//10, -1//5, u, 0))...))
+    Ωₗ = Ω(precise(2//5))
+    trajectory = orbital_evolution(precise(3//10), TaylorT1(PNApproximation(7//2)); Ωₗ)
+    @test terminated_by(trajectory) == (forward=:Ωₗ,)
+    @test eltype(times(trajectory)) === Double64
+    gap, bound = final_error(trajectory, Ωₗ)
+    @test gap ≤ bound
+
+    single(u) = BBH(Quasicircular(Float32.((6//10, 4//10, 3//10, -1//5, u, 0))...))
+    Ωₗ = Ω(single(2//5))
+    trajectory = orbital_evolution(single(1//5), newtonian; Ωₗ)
+    @test terminated_by(trajectory) == (forward=:Ωₗ,)
+    @test eltype(times(trajectory)) === Float32
+    gap, bound = final_error(trajectory, Ωₗ)
+    @test gap ≤ bound
+end
+
+@testitem "Saving keywords choose the kind of trajectory" setup = [ShortEvolutions] begin
+    # With `saveat`, or with `save_everystep` or `dense` false, the solver does not keep a
+    # dense output that is right between the saved times, so an evolution returns a set of
+    # steps, which names the condition that ended it but does not have the solver's output.
+    # With `save_start` or `save_end` false the dense output is right, and the trajectory
+    # stores the solver's output.  This item compares each with the short evolution.  With
+    # `dense = false` or `save_end = false` the steps are its steps exactly, because the
+    # step at which a callback ends an evolution is saved in any case; with
+    # `save_start = false` they lack the first, and with `save_everystep = false` they are
+    # the first and the last.  Where the dense output is kept, it is the same exactly
+    # between the steps.  With `saveat = 50` the times are the multiples of 50 and the
+    # last time, and each state agrees with the dense output exactly in the masses and the
+    # spins, and in `v` and `Φ` to within the local error that the solver accepts,
+    # `ϵ (1 + |u|)` with `ϵ = eps()^(11/16)`, at most about `7e-9` in `Φ`, which changes by
+    # at least 0.4 from one of these times to the next.  A failure means that an evolution
+    # would save other steps than those asked for, or pair a state with the wrong time.
+    using PostNewtonian: Sampled, Solved, Trajectory, terminated_by, times, states
+    using PostNewtonian: M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ
+    using SciMLBase: ODESolution
+
+    trajectory = short_evolution()
+    ϵ = eps()^(11//16)
+    for keywords ∈ ((; saveat=50.0), (; save_everystep=false), (; dense=false))
+        steps = short_evolution(; keywords...)
+        @test steps isa Trajectory{<:Sampled}
+        @test terminated_by(steps) == (forward=:Ωₗ,)
+        @test_throws MethodError ODESolution(steps)
+    end
+    for keywords ∈ ((; save_start=false), (; save_end=false))
+        solved = short_evolution(; keywords...)
+        @test solved isa Trajectory{<:Solved}
+        between = (times(solved)[1:(end - 1)] + times(solved)[2:end]) / 2
+        @test all(solved(t) == trajectory(t) for t ∈ between)
+    end
+    for keywords ∈ ((; dense=false), (; save_end=false))
+        steps = short_evolution(; keywords...)
+        @test times(steps) == times(trajectory)
+        @test states(steps) == states(trajectory)
+    end
+    steps = short_evolution(; save_start=false)
+    @test times(steps) == times(trajectory)[2:end]
+    @test states(steps) == states(trajectory)[2:end]
+    steps = short_evolution(; save_everystep=false)
+    @test times(steps) == times(trajectory)[[1, end]]
+    @test states(steps) == states(trajectory)[[1, end]]
+
+    sampled = short_evolution(; saveat=50.0)
+    final = times(trajectory)[end]
+    @test times(sampled) == [0:50.0:final; final]
+    for (t, binary) ∈ zip(times(sampled), sampled)
+        expected = trajectory(t)
+        for q ∈ (M₁, M₂, χ₁ˡ, χ₂ˡ)
+            @test q(binary) == q(expected)
+        end
+        for q ∈ (v, Φ)
+            @test abs(q(binary) - q(expected)) ≤ ϵ * (1 + abs(q(expected)))
+        end
+    end
+    @test sampled(times(sampled)[2]) == sampled[2]
+    @test_throws "evaluated only at" sampled(25.0)
+end
+
+@testitem "Keywords that cannot be honored are refused" setup = [ShortEvolutions] begin
+    # Each step of a trajectory is a whole state, so `orbital_evolution` refuses the
+    # solver's keywords `save_idxs` and `save_on`, which would save part of each state or
+    # none, with an `ArgumentError` in whose message each one that was given is named.  It
+    # refuses `dense = true` beside `saveat` or `save_everystep = false`, with which the
+    # solver's dense output is wrong between the saved times.  The earliest frequency `Ωₑ`
+    # is the end of an evolution backward in time, which is not written yet, so giving it
+    # raises an `ArgumentError` about the backward evolution.  A failure means that a
+    # trajectory could be returned with partial states, or with a dense output that is
+    # wrong, or that a request for a backward evolution would be ignored.
+    using PostNewtonian: Ω
+    scheme = TaylorT1(PNApproximation(0))
+    for keyword ∈ (:save_idxs, :save_on)
+        given = NamedTuple{(keyword,)}((false,))
+        @test_throws ArgumentError orbital_evolution(at(1//5), scheme; given...)
+        @test_throws "Got `$keyword`." orbital_evolution(at(1//5), scheme; given...)
+    end
+    @test_throws "Got `save_idxs`, `save_on`." orbital_evolution(
+        at(1//5), scheme; save_idxs=5, save_on=false
+    )
+    for keywords ∈ ((; saveat=50.0), (; save_everystep=false))
+        @test_throws ArgumentError orbital_evolution(
+            at(1//5), scheme; keywords..., dense=true
+        )
+        @test_throws "`dense = true` cannot be given" orbital_evolution(
+            at(1//5), scheme; keywords..., dense=true
+        )
+    end
+    @test_throws ArgumentError orbital_evolution(at(1//5), scheme; Ωₑ=Ω(at(1//10)))
+    @test_throws "backward in time" orbital_evolution(at(1//5), scheme; Ωₑ=Ω(at(1//10)))
+end
+
+@testitem "The inputs of an evolution are checked before it starts" setup = [
+    ShortEvolutions
+] begin
+    # Before the solver starts, `orbital_evolution` checks that the tangent of the scheme at
+    # the binary is finite, that every condition of the scheme's termination is positive,
+    # and that `Ωₗ` is above the frequency of the binary, and it raises an `ArgumentError`
+    # otherwise.  This item breaks each in turn: a binary without mass, whose frequency
+    # `v³/M` is infinite; a spin of magnitude above 1, whose condition `χ₁deficit` is
+    # negative; and
+    # an `Ωₗ` at or below the frequency of the binary.  A failure means that the solver
+    # would be started on a binary that it cannot evolve, and the problem would be reported
+    # later, or not at all.
+    using PostNewtonian: Ω
+    scheme = TaylorT1(PNApproximation(0))
+    massless = BBH(Quasicircular(0.0, 0.0, 0.3, -0.2, 0.2, 0.0))
+    spinning = BBH(Quasicircular(0.6, 0.4, 1.01, -0.2, 0.2, 0.0))
+    @test_throws "are not finite" orbital_evolution(massless, scheme)
+    @test_throws "Condition: `χ₁deficit =" orbital_evolution(spinning, scheme)
+    for Ωₗ ∈ (Ω(at(1//5)), Ω(at(1//10)))
+        @test_throws ArgumentError orbital_evolution(at(1//5), scheme; Ωₗ)
+        @test_throws "is not above the frequency" orbital_evolution(at(1//5), scheme; Ωₗ)
+    end
+end
+
+@testitem "An evolution that ends early warns unless quiet" setup = [
+    ShortEvolutions, ToySchemes
+] begin
+    # An evolution that ends for any reason but the latest frequency `Ωₗ` logs a warning
+    # that names the condition, unless `quiet` is true, because the caller asked for the
+    # evolution to reach `Ωₗ`.  This item ends an evolution early by a condition of the toy
+    # scheme `Ceiling`, and checks the warning, and that the same evolution when it is
+    # quiet, or an evolution that reaches `Ωₗ`, does not log anything.  It also ends an
+    # evolution with the solver's keyword `maxiters`, which passes through to the solver,
+    # whose own warning is allowed here.  A failure means that an evolution could end early
+    # without anyone being told, or that a quiet evolution would still log.
+    using PostNewtonian: terminated_by, Ω
+    using .ToySchemes: Ceiling
+
+    scheme = TaylorT1(PNApproximation(0))
+    ceiling = Ceiling(scheme, 3//10)
+    pattern = (:warn, r"ended before the binary reached `Ωₗ`, by the\ncondition `ceiling`")
+    @test_logs pattern orbital_evolution(at(1//5), ceiling)
+    @test_logs orbital_evolution(at(1//5), ceiling; quiet=true)
+    @test_logs orbital_evolution(at(1//5), scheme; Ωₗ=Ω(at(2//5)))
+
+    pattern = (:warn, r"by the\ncondition `MaxIters`")
+    trajectory = @test_logs pattern match_mode = :any orbital_evolution(
+        at(1//5), scheme; maxiters=5
+    )
+    @test terminated_by(trajectory) == (forward=:MaxIters,)
+end

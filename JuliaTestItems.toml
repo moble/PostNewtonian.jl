@@ -1,0 +1,3 @@
+# Keep test discovery out of the worktrees that agents make under `.claude/`, each of which
+# is another checkout of this package with test items of the same names.
+exclude = [".claude/**"]

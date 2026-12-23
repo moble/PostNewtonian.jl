@@ -1,228 +1,218 @@
 module PostNewtonian
 
-# Always explicitly address functions similar to functions defined in this package,
-# which come from these packages:
-using MacroTools: MacroTools
-using FastDifferentiation: FastDifferentiation
-using RuntimeGeneratedFunctions: RuntimeGeneratedFunctions
-
-# Otherwise, we just explicitly import specific functions:
-using DataInterpolations: CubicSpline
-using InteractiveUtils: methodswith
-using LinearAlgebra: mul!
-using Random: AbstractRNG, default_rng
-using Quaternionic: QuatVec, Rotor, abs2vec, components, normalize, ⋅, ×
-using SphericalFunctions: D!, Diterator, Dprep, Yiterator
-using OrdinaryDiffEqVerner: Vern9
-using SciMLBase:
-    ODEFunction,
-    ODEProblem,
-    solve,
-    remake,
-    terminate!,
-    CallbackSet,
-    DiscreteCallback,
-    VectorContinuousCallback,
-    ODESolution,
-    parameterless_type,
-    FullSpecialize,
-    AbstractDiffEqInterpolation,
-    build_solution,
-    get_du
-using SciMLBase.ReturnCode: ReturnCode
-using SymbolicIndexingInterface: SymbolCache
-using RecursiveArrayTools: DiffEqArray
-using StaticArrays: StaticArrays, SVector, MVector
+using ForwardDiff: ForwardDiff
+using LinearAlgebra: LinearAlgebra
+using Quaternionic: AbstractQuaternion
+using StaticArrays: StaticArrays, FieldVector, SArray, Size
+# A test item may be given in the source, as one does beside each state.
 using TestItems: @testitem
 
-# See the "Code structure" section of the documentation for a description of the simple
-# hierarchy into which this code is organized.  The different levels of that hierarchy are
-# reflected cleanly in the files `include`d below.
+# Numbers and series; nothing here refers to a binary.
+include("arithmetic/numbers.jl")
+public numbertype, primal
 
-# It's more common in PN to use `ln` — which I also prefer, as `log` seems ambiguous.
-const ln = log
+include("arithmetic/PNBase.jl")
+public PNBase
 
-include("pn_systems/pn_systems.jl")
-export PNSystem, pn_order, QuasisphericalSystem
+include("arithmetic/math_constants.jl")
+public γₑ, ζ
 
-include("utilities.jl")
-export termination_forwards,
-    termination_backwards, dtmin_terminator, decreasing_v_terminator, nonfinite_terminator
-using .MathConstants
+include("arithmetic/PNTerm.jl")
+public PNTerm
 
-include("pn_systems/BBH.jl")
-export BBH, BHBH
+include("arithmetic/truncated_series.jl")
+public NoTerm
 
-include("pn_systems/FDPNSystem.jl")
-export FDPNSystem
+include("arithmetic/PNExpansion.jl")
+public PNExpansion
 
-include("pn_systems/BHNS.jl")
-export BHNS
+# The objects that the rest of the package passes around; nothing here is physics.
+include("core/errors.jl")
+public MissingVariable, MissingApproximation, IncompatibleBinary
 
-include("pn_systems/NSNS.jl")
-export NSNS, BNS
+include("core/Binary.jl")
+export Binary
+public BinaryState, BinaryParameters, NoParameters
 
-include("pn_expansion.jl")
-export PNExpansion, PNTerm, PNExpansionParameter
+include("core/binary_traits.jl")
+public isnonspinning,
+    isspinaligned,
+    isnoneccentric,
+    isbound,
+    isquasicircular,
+    isquasispherical,
+    iseccentric,
+    iseccentricnonprecessing
+public spin_trait, orbit_trait
+public GenericSpins, AlignedSpins, NoSpins, AnyOrbit, Bound, NoneccentricOrbit
 
-include("fundamental_variables.jl")
-using .FundamentalVariables
-#export M₁, M₂, χ⃗₁, χ⃗₂, R, v, Φ, Λ₁, Λ₂  # Avoid clashes: don't export
+include("core/Approximation.jl")
+export PNApproximation
+public Approximation,
+    Harmonic,
+    ADM,
+    ConservedNormCovariant,
+    CanonicalNewtonWigner,
+    KeepIncomplete,
+    TruncateIncomplete
+public isharmonic, isadm, isconservednormcovariant, iscanonicalnewtonwigner
+public order, order_name, @order_name, orders, coordinates, spin_variables, approximation
+public incomplete, replacements, atorder
+public Coordinates, SpinVariables, IncompleteOrders
 
-include("derived_variables.jl")
-using .DerivedVariables
-export total_mass,  # M,  # Avoid clashes: don't export nicer names for important variables
-    reduced_mass,  # μ,
-    reduced_mass_ratio,  # ν,
-    mass_difference_ratio,  # δ,
-    mass_ratio,  # q,
-    chirp_mass,  # ℳ,
-    # X1, X₁,
-    # X2, X₂,
-    n_hat,
-    n̂,
-    lambda_hat,
-    λ̂,
-    ell_hat,
-    ℓ̂,
-    Omega,
-    Ω,
-    S⃗₁,
-    S⃗₂,
-    S⃗,
-    Σ⃗,
-    χ⃗,
-    χ⃗ₛ,
-    χ⃗ₐ,
-    chi_perp,
-    χₚₑᵣₚ,
-    chi_eff,
-    χₑ,
-    chi_p,
-    χₚ,
-    S⃗₀⁺,
-    S⃗₀⁻,
-    S₀⁺ₙ,
-    S₀⁻ₙ,
-    S₀⁺λ,
-    S₀⁻λ,
-    S₀⁺ₗ,
-    S₀⁻ₗ,
-    χ₁²,
-    χ₂²,
-    χ₁,
-    χ₂,
-    χ₁₂,
-    χ₁ₗ,
-    χ₂ₗ,
-    χₛₗ,
-    χₐₗ,
-    Sₙ,
-    Σₙ,
-    Sλ,
-    Σλ,
-    Sₗ,
-    Σₗ,
-    sₗ,
-    σₗ,
-    S₁ₙ,
-    S₁λ,
-    S₁ₗ,
-    S₂ₙ,
-    S₂λ,
-    S₂ₗ,
-    rₕ₁,
-    rₕ₂,
-    Ωₕ₁,
-    Ωₕ₂,
-    sin²θ₁,
-    sin²θ₂,
-    ϕ̇̂₁,
-    ϕ̇̂₂,
-    Î₀₁,
-    Î₀₂,
-    κ₁,
-    κ₂,
-    κ₊,
-    κ₋,
-    λ₁,
-    λ₂,
-    λ₊,
-    λ₋,
-    Λ̃,
-    Lambda_tilde
+include("core/ascii_names.jl")
+public ascii_name, unicode_name
 
-include("pn_expressions.jl")
-export gw_energy_flux,
-    𝓕,
-    tidal_heating,
-    binding_energy,
-    𝓔,
-    binding_energy_deriv,
-    𝓔′,
-    Omega_p,
-    Ω⃗ₚ,
-    Omega_chi1,
-    Ω⃗ᵪ₁,
-    Omega_chi2,
-    Ω⃗ᵪ₂,
-    #𝛡, aₗ, Ω⃗ᵪ  # Too obscure to bother with
-    γₚₙ,
-    inverse_separation,
-    γₚₙ′,
-    inverse_separation_deriv,
-    γₚₙ⁻¹,
-    inverse_separation_inverse,
-    separation,  # r,
-    separation_deriv,  # r′,
-    separation_dot,  # ṙ,
-    separation_inverse,  # r⁻¹,
-    mode_weights!,
-    h!,
-    mode_weights_Ψ_M!,
-    Ψ_M!
+# The language in which a formula is written; formulas are not actually written here.
+include("formulas/quantity_types.jl")
+public Quantity, Variable, PNExpansionVariable, PNExpression
+public expansion, terms, c⁻¹exponent, complete_order, vocabulary, mass_dimension
 
-include("dynamics.jl")
-export up_down_instability,
-    estimated_time_to_merger, fISCO, ΩISCO, uniform_in_phase, orbital_evolution
+include("formulas/definitions.jl")
+public @variable, @pn_expression, @pn_expansion, @decimals
 
-include("waveforms.jl")
-export coorbital_waveform,
-    inertial_waveform,
-    coorbital_waveform_computation_storage,
-    inertial_waveform_computation_storage,
-    coorbital_waveform!,
-    inertial_waveform!
+include("formulas/modules.jl")
+public @formulas, check_reference
 
-include("compatibility_layers.jl")
-export GWFrames
+include("formulas/derivatives.jl")
+public Derivative, rate
 
-include("assorted_binaries/examples.jl")
-export superkick, hangup_kick
-include("assorted_binaries/random.jl")
-# Base.rand is the only function in that file, hence no need for exports
+# The shared vocabulary.  These are general definitions; state types don't get used yet.
+include("variables/PNVariables.jl")
+# Every name is public, in both of its spellings, but isn't exported, because a user may
+# want the same names for their own variables.
+using .PNVariables: c, G
+using .PNVariables: M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
+using .PNVariables: δ, mass_difference_ratio
+public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
+public δ, mass_difference_ratio
+using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+using .PNVariables: χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+using .PNVariables: S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
+public χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+public S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 
+# The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
+# methods should be defined here that everything necessary will be available through them.
+include("binaries/Quasicircular.jl")
+export Quasicircular
+
+include("binaries/Quasispherical.jl")
+
+include("binaries/bodies.jl")
+export BBH
+public BlackHole, Bodies
+
+include("binaries/validity.jl")
+public validity
+
+include("binaries/check_state.jl")
+public required_variables, check_state, sample_value
+
+include("binaries/relations.jl")
+public aligned, swapped, with, solved
+
+include("binaries/construction.jl")
+include("binaries/examples.jl")
+
+# One file for each source.  A page cannot load until the vocabulary that it imports is
+# written, so each one stays in the block below until then.  The pages are included in
+# order of publication, both above the block and inside it.
+include("references/BoheEtAl2012.jl")
+include("references/MarsatEtAl2013.jl")
+include("references/Blanchet2013.jl")
+include("references/Blanchet2024.jl")
+
+if false
+    include("references/Kidder1995.jl")
+    include("references/Alvi2001.jl")
+    include("references/SasakiTagoshi2003.jl")
+    include("references/HannaEtAl2008.jl")
+    include("references/Racine2008.jl")
+    include("references/Favata2008.jl")
+    include("references/VinesEtAl2011.jl")
+    include("references/FayeEtAl2012a.jl")
+    include("references/Fujita2012.jl")
+    include("references/JaranowskiSchafer2013.jl")
+    include("references/BiniDamour2013a.jl")
+    include("references/BiniDamour2013b.jl")
+    include("references/FayeEtAl2014.jl")
+    include("references/BoyleEtAl2014.jl")
+    include("references/Marsat2014.jl")
+    include("references/BoheEtAl2015.jl")
+    include("references/GerosaEtAl2015b.jl")
+    include("references/BiniEtAl2020b.jl")
+    include("references/BiniEtAl2020c.jl")
+    include("references/MitmanEtAl2022.jl")
+    include("references/BlanchetEtAl2023c.jl")
+    include("references/PortoRiva2026.jl")
+end
+
+# The package's choice of formula for each quantity.  These should just come from the
+# references above; there shouldn't be any new formulas or variables defined here.
+include("pn_expressions/PNExpressions.jl")
+using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
+public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
+using .PNExpressions: h
+public h
+
+# Schemes for evolving a binary.  From here on, formulas are written only from the
+# expressions included above, as the rates of a scheme are in its formula module.
+include("schemes/Scheme.jl")
+public Scheme, tangent, termination, scheme, check_scheme
+
+# The rates of change of `v` come before the TaylorT schemes, whose tangents use them.
+include("schemes/TaylorT/rates.jl")
+using .TaylorTRates: v̇ₜ₁, TaylorT1_v_dot
+public v̇ₜ₁, TaylorT1_v_dot
+
+include("schemes/TaylorT/TaylorT.jl")
+export TaylorT1
+
+include("schemes/TaylorT/termination.jl")
+
+# Higher-level interfaces that just call out to the relevant scheme.  The solver's packages
+# are named here first.
+using OrdinaryDiffEqVerner: Vern9
+using SciMLBase: SciMLBase, CallbackSet, ContinuousCallback, DiscreteCallback, ODEProblem
+using SciMLBase: get_du, solve, terminate!
+
+include("evolution/defaults.jl")
+include("evolution/problem.jl")
+include("evolution/termination.jl")
+include("evolution/Trajectory.jl")
+public Trajectory, Solved, Sampled, times, states, terminated_by
+
+include("evolution/orbital_evolution.jl")
+export orbital_evolution
+
+include("evolution/generated.jl")
+
+# Use a Trajectory (including its Scheme) to generate a waveform (which is defined from the
+# references and pn_expressions; no new formulas or variables should be defined here).
+include("waveforms/mode_weights.jl")
+public mode_weights!, h!, Ψ_M!, spin_weight
+
+include("waveforms/sampling.jl")
+public uniform_in_phase
+
+# The container comes before the functions that return it.
+include("waveforms/Waveform.jl")
+public Waveform, trajectory
+
+include("waveforms/coorbital.jl")
+export coorbital_waveform
+
+include("waveforms/inertial.jl")
+export inertial_waveform
+
+# The compatibility layer for code written against GWFrames.
+include("GWFrames.jl")
+
+# The precompile workload, which uses everything above.
 include("precompilation.jl")
 
-include("predefinitions_Symbolics.jl")
-
-if !isdefined(Base, :get_extension)
-    using Requires
 end
-
-@static if !isdefined(Base, :get_extension)
-    # COV_EXCL_START
-
-    function __init__()
-        @require Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7" include(
-            "../ext/PostNewtonianSymbolicsExt.jl"
-        )
-        @require ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210" include(
-            "../ext/PostNewtonianForwardDiffExt.jl"
-        )
-    end
-
-    # COV_EXCL_STOP
-end
-
-end  # module PostNewtonian
