@@ -254,3 +254,65 @@ end
         @test !isdefined(PostNewtonian, name)
     end
 end
+
+@testitem "The spins' stored components are those of `χ⃗₁` and `χ⃗₂`" setup = [
+    VocabularySamples, TippedSpins
+] begin
+    # A state whose spins precess stores the components `χ₁ˣ`, `χ₁ʸ`, and `χ₁ᶻ` of the
+    # spin `χ⃗₁` along the inertial axes, and the same three of `χ⃗₂`.  Each has a formula,
+    # so every binary that supplies the spins supplies its components.  On the sample,
+    # whose spins lie along `ℓ̂ = 𝐤` exactly, this item checks in four number types that
+    # the components along `𝐤` are `χ₁ˡ` and `χ₂ˡ` and the others zero, exactly, and that
+    # the components rebuild each vector exactly.  On the state `Tipped`, whose spins have
+    # fixed components along `n̂`, `λ̂`, and `ℓ̂` and whose frame turns by `Φ` about ẑ, it
+    # checks every component against its value written out with the cosine and the sine
+    # of `Φ`, for several phases, to within `ϵ = 8eps(T)` of the spins, which are of order
+    # one; this detects a component taken along the wrong axis or with the wrong sign.
+    # It also checks each ASCII spelling, such as `chi1_x`, and that none of the twelve
+    # names is public or brought into `PostNewtonian`.  A failure means that a state would
+    # store a component under a wrong name, or that a small variable has entered the
+    # names that a user sees.
+    using PostNewtonian: PostNewtonian, PNVariables, ascii_name, unicode_name, χ⃗₁, χ⃗₂
+    using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ
+    using .TippedSpins: Tipped
+    using Quaternionic: QuatVec
+
+    for T ∈ number_types
+        binary = sample(T)
+        @test (χ₁ˣ(binary), χ₁ʸ(binary), χ₁ᶻ(binary)) == (0, 0, T(3//10))
+        @test (χ₂ˣ(binary), χ₂ʸ(binary), χ₂ᶻ(binary)) == (0, 0, T(-1//5))
+        @test QuatVec(χ₁ˣ(binary), χ₁ʸ(binary), χ₁ᶻ(binary)) == χ⃗₁(binary)
+        @test QuatVec(χ₂ˣ(binary), χ₂ʸ(binary), χ₂ᶻ(binary)) == χ⃗₂(binary)
+    end
+
+    # On `Tipped`, `n̂ = cos Φ 𝐢 + sin Φ 𝐣` and `λ̂ = -sin Φ 𝐢 + cos Φ 𝐣`.
+    for T ∈ number_types, phase ∈ (0, 1, 2, 4, 6, -3)
+        ϵ = 8eps(T)
+        binary = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(phase)))
+        c, s = cos(T(phase)), sin(T(phase))
+        @test χ₁ˣ(binary) ≈ c / 5 + s / 10 atol = ϵ
+        @test χ₁ʸ(binary) ≈ s / 5 - c / 10 atol = ϵ
+        @test χ₁ᶻ(binary) ≈ T(3) / 10 atol = ϵ
+        @test χ₂ˣ(binary) ≈ -3c / 10 - 2s / 5 atol = ϵ
+        @test χ₂ʸ(binary) ≈ -3s / 10 + 2c / 5 atol = ϵ
+        @test χ₂ᶻ(binary) ≈ -T(1) / 5 atol = ϵ
+    end
+
+    pairs = (
+        :χ₁ˣ => :chi1_x,
+        :χ₁ʸ => :chi1_y,
+        :χ₁ᶻ => :chi1_z,
+        :χ₂ˣ => :chi2_x,
+        :χ₂ʸ => :chi2_y,
+        :χ₂ᶻ => :chi2_z,
+    )
+    for (unicode, ascii) ∈ pairs
+        @test getglobal(PNVariables, ascii) === getglobal(PNVariables, unicode)
+        @test ascii_name(unicode) === ascii
+        @test unicode_name(ascii) === unicode
+        for name ∈ (unicode, ascii)
+            @test !Base.ispublic(PNVariables, name)
+            @test !isdefined(PostNewtonian, name)
+        end
+    end
+end

@@ -180,3 +180,65 @@ end
         @test !Base.isexported(PostNewtonian, name)
     end
 end
+
+@testitem "The rotor's stored components are those of `R`" setup = [VocabularySamples] begin
+    # A state whose frame precesses stores the components `Rʷ`, `Rˣ`, `Rʸ`, and `Rᶻ` of
+    # the rotor `R = Rʷ + Rˣ 𝐢 + Rʸ 𝐣 + Rᶻ 𝐤`.  Each has a formula, so every binary that
+    # supplies the rotor supplies its components.  On the sample, whose rotor is
+    # `exp(Φ 𝐤 / 2)`, this item checks in four number types and for several phases that
+    # `Rˣ` and `Rʸ` are exactly zero, and that `Rʷ` and `Rᶻ` are the cosine and the sine
+    # of `Φ/2` and rebuild the rotor, to within `ϵ = 8eps(T)`, since `Rotor` normalizes
+    # what it is given.  On the toy state `Turned`, whose rotor `exp(Φ 𝐢 / 2) exp(Φ 𝐣 / 3)`
+    # has four components that differ, it checks each against its value written out with
+    # cosines and sines, to within `ϵ`, which detects a component read from the wrong
+    # place or with the wrong sign.  It also checks each ASCII spelling, such as `R_w`,
+    # and that none of the eight names is public or brought into `PostNewtonian`.  A
+    # failure means that a state would store a component under a wrong name or in a
+    # wrong place, or that a small variable has entered the names that a user sees.
+    using PostNewtonian: PostNewtonian, PNVariables, ascii_name, unicode_name, R
+    using PostNewtonian: @formulas, BinaryState
+    using PostNewtonian.PNVariables: Rʷ, Rˣ, Rʸ, Rᶻ
+    using Quaternionic: Rotor
+
+    struct Turned{T} <: BinaryState{4,T}
+        M₁::T
+        M₂::T
+        v::T
+        Φ::T
+    end
+
+    @formulas module TurnedVariables
+    import PostNewtonian: R, Φ
+    import Quaternionic: 𝐢, 𝐣
+    import ..Turned
+    iscompatible(binary, approximation) = true
+    @variable R(binary::Binary{<:Turned}) = exp(Φ / 2 * 𝐢) * exp(Φ / 3 * 𝐣)
+    end
+
+    for T ∈ number_types, Φ ∈ (0, 1, 2, 4, 6, -3)
+        ϵ = 8eps(T)
+        binary = sample(T; Φ)
+        @test Rˣ(binary) == 0 && Rʸ(binary) == 0
+        @test Rotor(Rʷ(binary), Rˣ(binary), Rʸ(binary), Rᶻ(binary)) ≈ R(binary) rtol = ϵ
+        @test Rʷ(binary) ≈ cos(T(Φ) / 2) rtol = ϵ
+        @test Rᶻ(binary) ≈ sin(T(Φ) / 2) atol = ϵ
+
+        turned = Binary(Turned(T(3//5), T(2//5), T(1//4), T(Φ)))
+        a, b = T(Φ) / 2, T(Φ) / 3
+        @test Rʷ(turned) ≈ cos(a) * cos(b) atol = ϵ
+        @test Rˣ(turned) ≈ sin(a) * cos(b) atol = ϵ
+        @test Rʸ(turned) ≈ cos(a) * sin(b) atol = ϵ
+        @test Rᶻ(turned) ≈ sin(a) * sin(b) atol = ϵ
+    end
+
+    pairs = (:Rʷ => :R_w, :Rˣ => :R_x, :Rʸ => :R_y, :Rᶻ => :R_z)
+    for (unicode, ascii) ∈ pairs
+        @test getglobal(PNVariables, ascii) === getglobal(PNVariables, unicode)
+        @test ascii_name(unicode) === ascii
+        @test unicode_name(ascii) === unicode
+        for name ∈ (unicode, ascii)
+            @test !Base.ispublic(PNVariables, name)
+            @test !isdefined(PostNewtonian, name)
+        end
+    end
+end
