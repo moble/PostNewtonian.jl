@@ -82,23 +82,42 @@ end
     end
 end
 
-@testitem "A mode is type-stable and does not allocate" setup = [
-    VocabularySamples, Allocations
+@testitem "Every mode through ℓ = 10 is type-stable and does not allocate" setup = [
+    Allocations
 ] begin
     # Every mode is evaluated at every step of a trajectory when a waveform is computed, so
     # a mode must be computed without allocating memory, and its type must be inferred by
     # the compiler, or each evaluation would be dispatched while the code runs.  This item
-    # checks modes with positive, zero, and negative `m` through `ℓ = 6`, on `Float64`,
-    # under three approximations.  The modes with `ℓ ≥ 7` and `m < 0` are not yet inferred,
-    # which is an open question, so they are not checked.
+    # checks every mode through `ℓ = 10` on a precessing binary of black holes, whose
+    # spins have every component, in `Float64` and `BigFloat`, and a few modes under two
+    # more approximations.  The modes with `ℓ ≥ 7` and `m < 0` name another member of the
+    # family, and before the methods of `named` were marked as a recursion that ends, the
+    # compiler gave up on them and inferred `Any`.
     using PostNewtonian: h
+    using Quaternionic: Rotor
 
-    binary = black_holes()
-    approximations = (
-        PNApproximation(), PNApproximation(7//2), PNApproximation((default=3, waveform=2))
-    )
-    for approximation ∈ approximations
-        for (ℓ, m) ∈ ((2, 2), (2, 1), (2, 0), (2, -2), (3, 3), (3, -1), (4, 0), (6, -5))
+    function precessing(T)
+        return BBH(;
+            M₁=T(6//10),
+            M₂=T(4//10),
+            χ⃗₁=T.((1//10, 2//10, 3//10)),
+            χ⃗₂=T.((-2//10, 1//10, -1//10)),
+            R=Rotor(T.((1, 2, 3, 4))...),
+            v=T(1//4),
+            Φ=one(T),
+        )
+    end
+    for T ∈ (Float64, BigFloat)
+        binary = precessing(T)
+        for ℓ ∈ 2:10, m ∈ (-ℓ):ℓ
+            @inferred h[ℓ, m](binary, PNApproximation())
+            T === Float64 || continue
+            @test allocations(h[ℓ, m], binary, PNApproximation()) == 0
+        end
+    end
+    binary = precessing(Float64)
+    for approximation ∈ (PNApproximation(7//2), PNApproximation((default=3, waveform=2)))
+        for (ℓ, m) ∈ ((2, 2), (2, 1), (2, 0), (2, -2), (3, 3), (3, -1), (4, 0), (7, -5))
             @inferred h[ℓ, m](binary, approximation)
             @test allocations(h[ℓ, m], binary, approximation) == 0
         end
