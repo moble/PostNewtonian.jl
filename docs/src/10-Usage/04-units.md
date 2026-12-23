@@ -88,6 +88,7 @@ the dimension `𝐓^-1`.  The complete formula would be
 | `ν`, `δ`, `v`, `x`, `γₚₙ` | `Dimensionless` | 0 |
 | `χ⃗₁`, `χ⃗₂`, `χ₁ˡ`, `χ₂ˡ`, `χ₁`, `χ₂`, `χ⃗₁²`, `χ⃗₂²`, `χₑ`, `χₚ` | `Dimensionless` | 0 |
 | `R`, `n̂`, `λ̂`, `ℓ̂` | `Dimensionless` | 0 |
+| `χ₁ˣ` to `χ₂ᶻ`, `Rʷ` to `Rᶻ` | `Dimensionless` | 0 |
 | `Φ` | `𝐀` | 0 |
 | `Ω` | `𝐀 / 𝐓` | −1 |
 | `r`, `r₀′` | `𝐋` | 1 |

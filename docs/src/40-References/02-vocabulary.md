@@ -97,9 +97,11 @@ means here is explained on the page on [units](@ref "Units").
 ## Parameters of the bodies
 
 These are the ways in which a body differs from a point mass.  The
-vocabulary declares each without a formula: the bodies of a binary
-give it a value.  On a binary without bodies, a call with an
-approximation raises
+vocabulary declares each without a formula, and the bodies of a binary
+give it a value, through the formula module [`BodyVariables`](@ref
+PostNewtonian.BodyVariables): a black hole has `Λ = 0` and `κ = λ =
+1`, and a [`NeutronStar`](@ref PostNewtonian.NeutronStar) stores its
+own.  On a binary without bodies, a call with an approximation raises
 [`MissingVariable`](@ref PostNewtonian.MissingVariable) unless the
 approximation replaces it, and a call without one raises
 [`MissingApproximation`](@ref PostNewtonian.MissingApproximation), as
@@ -117,6 +119,20 @@ for any variable without a formula.
 
 `Λ̃` has the formula of the LVK in `Λ₁` and `Λ₂`, so it raises
 `MissingVariable` exactly when they do.
+
+## Components that a state stores
+
+A state stores numbers, so the vectors and the rotor of a
+[`Quasispherical`](@ref PostNewtonian.Quasispherical) state are stored
+as their components in the inertial frame.  Each component has a
+formula that reads it from its vector or from the rotor, so that a
+state of any type can be made from any binary.
+
+| Names | ASCII | Meaning | Dimension |
+| :--- | :--- | :--- | :--- |
+| [`χ₁ˣ`](@ref PostNewtonian.χ₁ˣ), [`χ₁ʸ`](@ref PostNewtonian.χ₁ʸ), [`χ₁ᶻ`](@ref PostNewtonian.χ₁ᶻ) | `chi1_x`, `chi1_y`, `chi1_z` | components of `χ⃗₁` | `Dimensionless` |
+| [`χ₂ˣ`](@ref PostNewtonian.χ₂ˣ), [`χ₂ʸ`](@ref PostNewtonian.χ₂ʸ), [`χ₂ᶻ`](@ref PostNewtonian.χ₂ᶻ) | `chi2_x`, `chi2_y`, `chi2_z` | components of `χ⃗₂` | `Dimensionless` |
+| [`Rʷ`](@ref PostNewtonian.Rʷ), [`Rˣ`](@ref PostNewtonian.Rˣ), [`Rʸ`](@ref PostNewtonian.Rʸ), [`Rᶻ`](@ref PostNewtonian.Rᶻ) | `R_w`, `R_x`, `R_y`, `R_z` | components of `R` | `Dimensionless` |
 
 ## Symbols on the pages of papers
 
