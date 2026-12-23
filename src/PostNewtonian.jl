@@ -119,6 +119,7 @@ include("binaries/Quasicircular.jl")
 export Quasicircular
 
 include("binaries/Quasispherical.jl")
+public Quasispherical
 
 include("binaries/bodies.jl")
 export BBH
