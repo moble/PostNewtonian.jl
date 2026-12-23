@@ -41,7 +41,7 @@ import PostNewtonian: v, n̂, ℓ̂ as L̂_N
 # magnitude of the package's `χ⃗₁`.  A hat marks the unit vector along a vector.  A hole
 # without spin has no axis, and Tables I to III take
 # ``\hat{\mathbf{L}}_N \cdot \hat{\mathbf{S}}_1 = 1`` when ``χ_1 = 0``.
-import PostNewtonian: χ⃗₁, χ₁
+import PostNewtonian: χ⃗₁, χ⃗₁², χ₁
 
 # The direction of the spin is taken along ``\hat{\mathbf{L}}_N`` for a hole without spin.
 @variable Ŝ₁ = χ₁ == 0 ? L̂_N : χ⃗₁/χ₁
@@ -49,13 +49,15 @@ import PostNewtonian: χ⃗₁, χ₁
 # Section II writes ``A_B`` for the area of each hole's horizon, and defines its radius
 # ``r_{HB} = M_B[1 + (1 - χ_B^2)^{1/2}]``, its angular velocity
 # ``Ω_{HB} = χ_B (2r_{HB})^{-1}``, and its surface gravity
-# ``κ_B = (1 - χ_B^2)^{1/2} (2r_{HB})^{-1}``.  The radius and the angular velocity are the
-# package's `rₕ₁` and `Ωₕ₁`.
-import PostNewtonian: rₕ₁, Ωₕ₁
+# ``κ_B = (1 - χ_B^2)^{1/2} (2r_{HB})^{-1}``.  The module defines all three for BH1.
+@variable rₕ₁ = M₁ * (1 + (1 - χ⃗₁²)^(1/2))
+
+# The angular velocity of the horizon is ``Ω_{H1}``.
+@variable Ωₕ₁ = χ₁ * (2rₕ₁)^(-1)
 
 # The vocabulary's `κ₁` is the constant of the spin-induced quadrupole, so the module
 # defines the surface gravity.
-@variable κ₁ = (1 - χ₁^2)^(1/2) * (2rₕ₁)^(-1)
+@variable κ₁ = (1 - χ⃗₁²)^(1/2) * (2rₕ₁)^(-1)
 
 # Section IV uses Boyer–Lindquist coordinates ``(t, r, θ, ϕ)`` centered on BH1, with
 # ``\mathbf{S}_1`` along ``θ = 0``.  Below Eq. (8) the paper calls the polar angle of BH2 in
@@ -95,7 +97,7 @@ iscompatible(binary, approximation) =
 # Eq. (21) evaluates it at the present angle ``θ(t)``, so the code writes ``θ`` for
 # ``θ_0``.
 @variable eq="10" I₀ =
-    16rₕ₁ / (5b^6) * M₁^5 * M₂^2 * sin²θ * (1 - 3/4 * χ₁^2 + 15/4 * χ₁^2 * sin²θ)
+    16rₕ₁ / (5b^6) * M₁^5 * M₂^2 * sin²θ * (1 - 3/4 * χ⃗₁² + 15/4 * χ⃗₁² * sin²θ)
 
 # ## The rotation of the tidal field
 #
