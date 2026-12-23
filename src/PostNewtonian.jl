@@ -96,10 +96,12 @@ public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 using .PNVariables: χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
 using .PNVariables: χ₁, chi1_magnitude, χ₂, chi2_magnitude
 using .PNVariables: χ⃗₁², chi1_squared, χ⃗₂², chi2_squared
+using .PNVariables: χₑ, chi_eff, χₚ, chi_p
 using .PNVariables: S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 public χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
 public χ₁, chi1_magnitude, χ₂, chi2_magnitude
 public χ⃗₁², chi1_squared, χ⃗₂², chi2_squared
+public χₑ, chi_eff, χₚ, chi_p
 public S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
