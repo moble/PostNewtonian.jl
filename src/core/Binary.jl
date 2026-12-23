@@ -113,6 +113,10 @@ A binary is a set of numbers and their names.  It records neither the order at w
 formula is truncated nor the conventions in which its numbers are read; those belong to an
 [`Approximation`](@ref), which a [`Scheme`](@ref) holds.  With a state alone, the parameters
 are [`NoParameters`](@ref).
+
+`map(f, binary)` applies `f` to every number of the binary, in its state and, by
+[`map_numbers`](@ref), in its parameters, so `map(big, binary)` is the same binary in
+`BigFloat`.
 """
 struct Binary{S<:BinaryState,P<:BinaryParameters}
     state::S
@@ -120,6 +124,10 @@ struct Binary{S<:BinaryState,P<:BinaryParameters}
 end
 
 Binary(state::BinaryState) = Binary(state, NoParameters())
+
+function Base.map(f, binary::Binary)
+    return Binary(map(f, binary.state), map_numbers(f, binary.parameters))
+end
 
 # The number type of a binary is that of its state.
 numbertype(::Type{<:Binary{S}}) where {S} = numbertype(S)
