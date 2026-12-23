@@ -27,7 +27,11 @@ The phase [`Φ`](@ref) advances at the rate [`Ω`](@ref).  The masses change at 
 [`Ṁ₁`](@ref) and [`Ṁ₂`](@ref) at which the horizons absorb energy, and the spins at the
 rates [`χ⃗̇ₐ₁`](@ref) and [`χ⃗̇ₐ₂`](@ref) at which they absorb angular momentum; spins along
 `ℓ̂` do not precess.  The [`tangent`](@ref) is written for a binary whose state is
-[`Quasicircular`](@ref).
+[`Quasicircular`](@ref) or [`Quasispherical`](@ref PostNewtonian.Quasispherical).  In the
+second, each spin also precesses at [`Ω⃗ᵪ₁`](@ref) or [`Ω⃗ᵪ₂`](@ref), and the frame of the
+binary turns at `Ω⃗ₚ + Ω ℓ̂`, where [`Ω⃗ₚ`](@ref) is the precession of `ℓ̂`.  The separation
+[`r`](@ref) is solved once for each tangent, and the precession is evaluated at that value;
+a separation that the approximation replaces is used as given.
 """
 struct TaylorT1{A<:Approximation} <: TaylorT
     approximation::A
@@ -94,6 +98,25 @@ function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT)
         M₂ => Ṁ₂(binary, a),
         χ₁ˡ => χ⃗̇ₐ₁(binary, a) ⋅ ℓ̂(binary),
         χ₂ˡ => χ⃗̇ₐ₂(binary, a) ⋅ ℓ̂(binary),
+        v => v̇ₜ(scheme)(binary, a),
+        Φ => Ω(binary, a),
+    )
+end
+
+function tangent(binary::Binary{<:Quasispherical}, scheme::TaylorT)
+    check_bodies(binary)
+    a = approximation(scheme)
+    # The separation is solved once, and the three rates of precession, each of which
+    # depends on it, are evaluated with that value.
+    a′ = PNExpressions.with_separation(a, r(binary, a))
+    Ω⃗ = Ω⃗ₚ(binary, a′) + Ω(binary, a) * ℓ̂(binary)
+    return tangent(
+        binary,
+        M₁ => Ṁ₁(binary, a),
+        M₂ => Ṁ₂(binary, a),
+        χ⃗₁ => Ω⃗ᵪ₁(binary, a′) × χ⃗₁(binary) + χ⃗̇ₐ₁(binary, a),
+        χ⃗₂ => Ω⃗ᵪ₂(binary, a′) × χ⃗₂(binary) + χ⃗̇ₐ₂(binary, a),
+        R => Ω⃗ * R(binary) / 2,
         v => v̇ₜ(scheme)(binary, a),
         Φ => Ω(binary, a),
     )
