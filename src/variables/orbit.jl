@@ -27,6 +27,7 @@ frequency ``ω``, as ``x = (G M ω / c^3)^{2/3}``, and here it is defined from `
 differs from ``ω`` at 4PN; see [`v`](@ref).  The name is its own ASCII spelling.
 """
 @variable x::PNExpansionVariable{2} = v^2
+dimension(::typeof(x)) = Dimensionless
 
 """
     Φ(binary)
@@ -53,6 +54,8 @@ The orbital frequency differs from `Ω` at 4PN, because `v` is defined from the 
 see [`v`](@ref).
 """
 @variable Ω, Omega = c^3 * v^3 / (G * M)
+# An angle per time.  The formula sets 1 rad = 1, as Kepler's law does.
+dimension(::typeof(Ω)) = 𝐀 / 𝐓
 
 """
     R(binary)
@@ -64,6 +67,7 @@ It does not have a formula here.  A formula for it is given in the file of each 
 what the state stores.  The name is its own ASCII spelling.
 """
 @variable R
+dimension(::typeof(R)) = Dimensionless
 
 """
     n̂(binary)
@@ -76,6 +80,7 @@ the phase [`Φ`](@ref), so `n̂` and that direction differ at 4PN, as `Φ` and t
 do.
 """
 @variable n̂, n_hat = QuatVec(R * 𝐢 * conj(R))
+dimension(::typeof(n̂)) = Dimensionless
 
 """
     λ̂(binary)
@@ -85,6 +90,7 @@ The second vector of the frame of the binary, `λ̂ = R ŷ R̄ = ℓ̂ × n̂`, 
 Quaternionic.  With [`n̂`](@ref) and [`ℓ̂`](@ref), it makes a right-handed triad.
 """
 @variable λ̂, lambda_hat = QuatVec(R * 𝐣 * conj(R))
+dimension(::typeof(λ̂)) = Dimensionless
 
 """
     ℓ̂(binary)
@@ -94,6 +100,7 @@ The third vector of the frame of the binary, `ℓ̂ = R ẑ R̄`, as a `QuatVec`
 It is normal to the orbital plane, along the orbital angular velocity.
 """
 @variable ℓ̂, ell_hat = QuatVec(R * 𝐤 * conj(R))
+dimension(::typeof(ℓ̂)) = Dimensionless
 
 """
     γₚₙ(binary, approximation)
@@ -110,6 +117,7 @@ inside [`@pn_expansion`](@ref) it is counted as `γₚₙ/c²`, as declared with
 """
 @pn_expression γₚₙ, inverse_separation
 c⁻¹exponent(::typeof(γₚₙ)) = 2
+dimension(::typeof(γₚₙ)) = Dimensionless
 
 """
     r(binary, approximation)
@@ -127,6 +135,7 @@ so inside [`@pn_expansion`](@ref) it is counted as `r c²`, as declared with
 """
 @pn_expression r, separation
 c⁻¹exponent(::typeof(r)) = -2
+dimension(::typeof(r)) = 𝐋
 
 """
     r₀′(binary, approximation)
@@ -139,3 +148,4 @@ It drops out of every observable.  It does not have a formula, and the package d
 have a default for it, so a formula that names it needs the approximation to replace it.
 """
 @variable r₀′, r0prime
+dimension(::typeof(r₀′)) = 𝐋

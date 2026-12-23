@@ -14,6 +14,7 @@ have a formula here: a state stores it, or a formula for it is given in the file
 state.
 """
 @variable χ⃗₁, chi1
+dimension(::typeof(χ⃗₁)) = Dimensionless
 
 """
     χ⃗₂(binary)
@@ -23,6 +24,7 @@ The dimensionless spin of body 2, as a `QuatVec` of Quaternionic.  It is defined
 [`χ⃗₁`](@ref) is.
 """
 @variable χ⃗₂, chi2
+dimension(::typeof(χ⃗₂)) = Dimensionless
 
 """
     χ₁ˡ(binary)
@@ -57,6 +59,9 @@ of `1/c` is not hidden in a spin.  The LVK's ``\\vec{S}_1`` is the angular momen
 is `S⃗₁ / c` (Table 3 of [AbacEtAl2025](@cite)).
 """
 @variable S⃗₁, S1 = G * M₁^2 * χ⃗₁
+# `c` times an angular momentum, which is an action per angle.  The formula sets 1 rad = 1,
+# because `χ⃗₁` is a pure number.
+dimension(::typeof(S⃗₁)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
 
 """
     S⃗₂(binary)
@@ -66,6 +71,7 @@ The spin of body 2, `S⃗₂ = G M₂² χ⃗₂`, which is `c` times the angula
 as for [`S⃗₁`](@ref).
 """
 @variable S⃗₂, S2 = G * M₂^2 * χ⃗₂
+dimension(::typeof(S⃗₂)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
 
 """
     S⃗(binary)
@@ -74,6 +80,7 @@ as for [`S⃗₁`](@ref).
 The total spin, `S⃗ = S⃗₁ + S⃗₂`, as in Eq. (3.1) of [BoheEtAl2012](@cite).
 """
 @variable S⃗, total_spin = S⃗₁ + S⃗₂
+dimension(::typeof(S⃗)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
 
 """
     Σ⃗(binary)
@@ -85,3 +92,4 @@ The combination of the spins `Σ⃗ = M (S⃗₂ / M₂ - S⃗₁ / M₁)`, as i
 It changes sign when the labels of the bodies are exchanged.
 """
 @variable Σ⃗, Sigma = M * (S⃗₂ / M₂ - S⃗₁ / M₁)
+dimension(::typeof(Σ⃗)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)

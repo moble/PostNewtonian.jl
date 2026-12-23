@@ -287,9 +287,17 @@ The [`Dimension`](@ref) of the quantity `q`, such as `𝐌` for the mass [`M₁`
 
 A formula is evaluated in units with `G = c = 1`, in which the value of `q` is in the unit
 of mass to the power [`mass_dimension`](@ref)`(dimension(q))`.  The dimension is declared
-beside the definition of the quantity, as in `dimension(::typeof(M₁)) = 𝐌`.  A quantity
-that a new state stores needs a declaration of its own, because the absolute tolerance of an
-evolution is made from it.
+beside the definition of the quantity, as in `dimension(::typeof(M₁)) = 𝐌`, and that of a
+family is declared once for all its members, as in `dimension(::eltype(h)) = 𝐋`.  The
+dimension of a [`Derivative`](@ref) is that of its quantity divided by that of its variable,
+and it isn't declared.  Every quantity of the vocabulary and every one of the package's
+expressions declares a dimension, but a quantity of a paper's module need not.  A quantity
+that a new state stores needs a declaration of its own, because the absolute tolerance of
+an evolution is made from it.
+
+The formulas are written with 1 rad = 1, as the papers write them, so an angle in a declared
+dimension may be absent from the formula beside it.  For example, [`Ω`](@ref) is declared
+as `𝐀 / 𝐓`, but its formula `c³ v³ / (G M)` has the dimension `𝐓^-1`.
 """
 function dimension end
 

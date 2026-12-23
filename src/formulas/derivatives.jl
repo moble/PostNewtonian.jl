@@ -26,6 +26,7 @@ function complete_order(::Derivative{q}, spins::Type, orbit::Type) where {q}
     return complete_order(q, spins, orbit)
 end
 c⁻¹exponent(::Derivative{q}) where {q} = c⁻¹exponent(q)
+dimension(::Derivative{q,variable}) where {q,variable} = dimension(q) / dimension(variable)
 
 function Base.show(io::IO, ::Derivative{q,variable}) where {q,variable}
     return print(io, "Derivative(", q, ", ", variable, ")")

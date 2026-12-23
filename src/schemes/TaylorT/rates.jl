@@ -14,7 +14,7 @@ differ only in where the series of that ratio is truncated.  The energy that the
 of black holes absorb is not included yet.
 """
 @formulas module TaylorTRates
-import PostNewtonian: ℱ, ℰ′
+import PostNewtonian: ℱ, ℰ′, 𝐓
 
 iscompatible(binary, approximation) = isnoneccentric(binary)
 
@@ -29,5 +29,6 @@ Each of [`ℱ`](@ref) and [`ℰ′`](@ref) is truncated at its own order under `
 At the leading order, `v̇ = (32/5) c³ ν v⁹ / (G M)`.
 """
 @pn_expression v̇ₜ₁, TaylorT1_v_dot = -ℱ / ℰ′
+dimension(::typeof(v̇ₜ₁)) = 𝐓^-1
 
 end
