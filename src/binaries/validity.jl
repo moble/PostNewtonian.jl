@@ -15,9 +15,6 @@ that is not a number.
 """
 function validity(binary)
     return (
-        M₁=M₁(binary),
-        M₂=M₂(binary),
-        χ₁deficit=1 - abs2(χ⃗₁(binary)),
-        χ₂deficit=1 - abs2(χ⃗₂(binary)),
+        M₁=M₁(binary), M₂=M₂(binary), χ₁deficit=1 - χ⃗₁²(binary), χ₂deficit=1 - χ⃗₂²(binary)
     )
 end
