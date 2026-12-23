@@ -15,10 +15,12 @@ binary is one member of a family.
 
 The spins are `χ⃗₁ = χ 𝐢` and `χ⃗₂ = -χ 𝐢`, along the separation [`n̂`](@ref) at the start,
 since the rotor is the identity and the phase is 0.  The state is
-[`Quasispherical`](@ref PostNewtonian.Quasispherical), which cannot be evolved yet.  The
-recoil itself is made in the merger, which post-Newtonian approximations do not describe.
-The configuration of [`hangup_kick`](@ref) gives a recoil larger by about a third for
-nearly maximal spins [LoustoZlochower2011](@cite).
+[`Quasispherical`](@ref PostNewtonian.Quasispherical).  The rates of absorption, such as
+[`Ṁ₁`](@ref), are `NaN` for a spin that lies exactly along `n̂`, so this binary can't be
+evolved under the [`TaylorT`](@ref) schemes.  The recoil itself is made in the merger, which
+post-Newtonian approximations do not describe.  The configuration of [`hangup_kick`](@ref)
+gives a recoil larger by about a third for nearly maximal spins
+[LoustoZlochower2011](@cite).
 """
 @ascii_keywords function superkick(; χ=99//100, v=1//5)
     return BBH(; M₁=1//2, M₂=1//2, χ⃗₁=(χ, 0, 0), χ⃗₂=(-χ, 0, 0), v)
@@ -42,7 +44,7 @@ largest recoil at `θ = 50.98°`, and the simulations differ in `ϕ`.  The recoi
 for `ϕ = 30°`, but the simulations start much closer to the merger, at a separation of `9M`.
 At the default `v`, an angle of 30° doesn't have this meaning.  The default angles are
 computed in the floating-point type of `χ`.  The state is
-[`Quasispherical`](@ref PostNewtonian.Quasispherical), which cannot be evolved yet.
+[`Quasispherical`](@ref PostNewtonian.Quasispherical).
 """
 @ascii_keywords function hangup_kick(;
     χ=97//100, θ=deg2rad(5098 * float(one(χ)) / 100), ϕ=deg2rad(30 * float(one(χ))), v=1//5
