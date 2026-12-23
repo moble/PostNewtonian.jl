@@ -59,6 +59,7 @@ end
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
+    using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
 
     written = [
         (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
@@ -66,7 +67,8 @@ end
         (M₁, M₂, M, μ, ℳ) => 𝐌,
         (ν, δ, v, x, γₚₙ) => Dimensionless,
         (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ) => Dimensionless,
-        (R, n̂, λ̂, ℓ̂) => Dimensionless,
+        (χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ) => Dimensionless,
+        (R, n̂, λ̂, ℓ̂, Rʷ, Rˣ, Rʸ, Rᶻ) => Dimensionless,
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
         (r, r₀′) => 𝐋,
@@ -96,11 +98,13 @@ end
     # evaluated under the approximation that keeps every known term.  A quantity without a
     # formula for this binary, such as the gauge constant `r₀′`, is skipped.  A quantity
     # that is zero on this binary would pass whatever its declaration, so it is not
-    # compared; with the spins along `ℓ̂`, that is the precession spin `χₚ`, until a state
-    # with precessing spins exists.  The item requires exactly these lists, so it fails when
-    # a quantity gains a formula or stops being zero.
+    # compared; with the spins along `ℓ̂`, those are the precession spin `χₚ` and the
+    # components of the spins and of the rotor along `𝐢` and `𝐣`, until a state with
+    # precessing spins exists.  The item requires exactly these lists, so it fails when a
+    # quantity gains a formula or stops being zero.
     using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ, L⃗_N
     using PostNewtonian: Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂
+    using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
 
     ϵ = 8eps()
     approximation = PNApproximation()
@@ -124,5 +128,5 @@ end
         end
     end
     @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N, Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂])
-    @test Set(vanishing) == Set([χₚ])
+    @test Set(vanishing) == Set([χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ])
 end

@@ -90,17 +90,23 @@ using .PNVariables: δ, mass_difference_ratio, ℳ, chirp_mass
 public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
 public δ, mass_difference_ratio, ℳ, chirp_mass
 using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+using .PNVariables: Rʷ, R_w, Rˣ, R_x, Rʸ, R_y, Rᶻ, R_z
 using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 using .PNVariables: L⃗_N, L_N
 public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
+public Rʷ, R_w, Rˣ, R_x, Rʸ, R_y, Rᶻ, R_z
 public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 public L⃗_N, L_N
 using .PNVariables: χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+using .PNVariables: χ₁ˣ, chi1_x, χ₁ʸ, chi1_y, χ₁ᶻ, chi1_z
+using .PNVariables: χ₂ˣ, chi2_x, χ₂ʸ, chi2_y, χ₂ᶻ, chi2_z
 using .PNVariables: χ₁, chi1_magnitude, χ₂, chi2_magnitude
 using .PNVariables: χ⃗₁², chi1_squared, χ⃗₂², chi2_squared
 using .PNVariables: χₑ, chi_eff, χₚ, chi_p
 using .PNVariables: S⃗₁, S1, S⃗₂, S2, S⃗, total_spin, Σ⃗, Sigma
 public χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
+public χ₁ˣ, chi1_x, χ₁ʸ, chi1_y, χ₁ᶻ, chi1_z
+public χ₂ˣ, chi2_x, χ₂ʸ, chi2_y, χ₂ᶻ, chi2_z
 public χ₁, chi1_magnitude, χ₂, chi2_magnitude
 public χ⃗₁², chi1_squared, χ⃗₂², chi2_squared
 public χₑ, chi_eff, χₚ, chi_p
