@@ -37,6 +37,23 @@ end
     @test isbits(binary)
 end
 
+@testitem "`map` applies a function to every number of a binary" setup = [ToyStates] begin
+    # `map(f, binary)` applies `f` to every number of the state and of the parameters, so
+    # `map(big, binary)` is the same binary in `BigFloat`.  This item checks a binary made
+    # from a state alone, whose parameters, `NoParameters`, don't store any number and are
+    # returned unchanged, with `big` and with a function that doubles its argument.  The
+    # values are exact in both number types, so every comparison is exact.  A failure means
+    # that a binary would keep part of its numbers in the old number type.
+    using PostNewtonian: NoParameters
+
+    state = ToyStates.Undeclared(0.25, 1.5)
+    binary = Binary(state)
+    @test map(big, binary) isa Binary{ToyStates.Undeclared{BigFloat},NoParameters}
+    @test map(big, binary).state == map(big, state)
+    @test map(big, binary).parameters === NoParameters()
+    @test map(x -> 2x, binary) === Binary(ToyStates.Undeclared(0.5, 3.0))
+end
+
 @testitem "A state is a vector that the solver can add to" setup = [ToyStates] begin
     # An ODE solver advances a state by adding a multiple of a tangent to it, and the result
     # has to be a state of the same type, with the same named fields, or a scheme could not
