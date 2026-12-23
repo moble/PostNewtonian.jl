@@ -173,3 +173,38 @@ end
         @test components(q(new, PNApproximation(3))) ≈ expected rtol = 8eps()
     end
 end
+
+@testitem "The absorption at the horizons matches the present package" setup = [
+    PresentDynamics
+] begin
+    # The rates at which the horizons absorb mass, `Ṁ₁` and `Ṁ₂`, and spin, `Ṡ₁` and `Ṡ₂`,
+    # are the formulas of Alvi (2001) in both packages, and the mass rates enter 2.5PN
+    # after the first term of the flux in both, so on every stored binary black hole, at
+    # every order, each must equal the stored value to the tolerance of the energy and the
+    # flux.  So an error larger than about `2e-15` of a rate fails in `Float64`, and one
+    # larger than about `3e-76` in `BigFloat`, and where the old rate is zero, as that of
+    # the mass is below 2.5PN, the new one must be exactly zero.  A binary with a neutron
+    # star must be refused at every order, since Alvi's formulas hold only for black holes.
+    # A failure means a mistake in the transcription or the placing of a rate.
+    using PostNewtonian: Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, IncompatibleBinary, isbinaryblackhole
+    quantities = (
+        (Ṁ₁, "horizon1_mass_rate"),
+        (Ṁ₂, "horizon2_mass_rate"),
+        (Ṡ₁, "horizon1_spin_rate"),
+        (Ṡ₂, "horizon2_spin_rate"),
+    )
+    setprecision(BigFloat, bits) do
+        for T ∈ (Float64, BigFloat), evaluation ∈ stored["evaluations"]
+            new = binary(T, evaluation["binary"], evaluation["v"])
+            ϵ = 8eps(T) + 8eps(BigFloat)
+            for (q, key) ∈ quantities, (k, order) ∈ enumerate(pn_orders)
+                if isbinaryblackhole(new)
+                    value = q(new, PNApproximation(order))
+                    @test value ≈ old(evaluation, T, key, k) rtol = ϵ
+                else
+                    @test_throws IncompatibleBinary q(new, PNApproximation(order))
+                end
+            end
+        end
+    end
+end
