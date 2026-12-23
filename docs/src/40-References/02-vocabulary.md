@@ -127,8 +127,10 @@ paper's spelling, as in
 `import PostNewtonian.PNVariables: Sˡ as Sₗ`.  The components are
 [`Sⁿ`](@ref PostNewtonian.PNVariables.Sⁿ),
 [`Sˡ`](@ref PostNewtonian.PNVariables.Sˡ),
-[`Σⁿ`](@ref PostNewtonian.PNVariables.Σⁿ), and
-[`Σˡ`](@ref PostNewtonian.PNVariables.Σˡ).  A component joins them
+[`Sλ`](@ref PostNewtonian.PNVariables.Sλ),
+[`Σⁿ`](@ref PostNewtonian.PNVariables.Σⁿ),
+[`Σˡ`](@ref PostNewtonian.PNVariables.Σˡ), and
+[`Σλ`](@ref PostNewtonian.PNVariables.Σλ).  A component joins them
 only when a loaded page needs it.
 
 ## Components that a state stores
