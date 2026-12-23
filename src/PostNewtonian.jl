@@ -3,6 +3,7 @@ module PostNewtonian
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
 using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor
+using Random: Random, AbstractRNG
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
 # A test item may be given in the source, as one does beside each state.
 using TestItems: @testitem
@@ -133,6 +134,7 @@ public required_variables, check_state, sample_value
 
 include("binaries/construction.jl")
 include("binaries/examples.jl")
+public LVKPrior
 
 # One file for each source.  A page cannot load until the vocabulary that it imports is
 # written, so each one stays in the block below until then.  The pages are included in
