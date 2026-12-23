@@ -1,7 +1,7 @@
 module PostNewtonian
 
 using ForwardDiff: ForwardDiff
-using LinearAlgebra: LinearAlgebra
+using LinearAlgebra: LinearAlgebra, ⋅
 using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor, components
 using Random: Random, AbstractRNG, Xoshiro
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
