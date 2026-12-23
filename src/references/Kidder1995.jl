@@ -42,8 +42,8 @@ import PostNewtonian: r, n̂, L⃗_N
 # Section II A gives the spin–orbit terms for the covariant supplementary condition, so the
 # domain names harmonic coordinates and spins of conserved norm under that condition.
 iscompatible(binary, approximation) =
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The precession of the spins
 #
@@ -158,8 +158,8 @@ import PostNewtonian: χ⃗₁, χ⃗₂
 # The submodule names the same conventions as the module.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ### The separation
 #
