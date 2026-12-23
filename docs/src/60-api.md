@@ -293,6 +293,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/modes.jl"]
 ```
 
+### The modes of the supermomentum
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/supermomentum.jl"]
+```
+
 ## Schemes
 
 ```@autodocs

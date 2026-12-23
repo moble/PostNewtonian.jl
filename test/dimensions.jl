@@ -60,7 +60,7 @@ end
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
 
     written = [
@@ -81,6 +81,7 @@ end
         (Ṁ₁, Ṁ₂) => 𝐌 / 𝐓,
         (Ṡ₁, Ṡ₂) => 𝐌 * 𝐋^2 / (𝐓^2 * 𝐀),
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
+        Tuple(Ψ_M[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐌,
         (v̇ₜ₁,) => 𝐓^-1,
     ]
     for (group, d) ∈ written, q ∈ group
@@ -104,10 +105,11 @@ end
     # this binary would pass whatever its declaration, so it is not compared; with the
     # spins along `ℓ̂`, those are the precession spin `χₚ`, the components of the spins and
     # of the rotor along `𝐢` and `𝐣`, and the precession `Ω⃗ₚ` of the orbit with its
-    # spin–spin part `ϖ⃗ₛₛ`, until a state with precessing spins exists, and the tidal
-    # deformabilities of the black holes.  The item requires exactly this list, so it fails
-    # when a quantity stops being zero.
-    using PostNewtonian: dimension, mass_dimension, χₚ, Ω⃗ₚ
+    # spin–spin part `ϖ⃗ₛₛ`, until a state with precessing spins exists, the tidal
+    # deformabilities of the black holes, and the modes of the supermomentum `Ψ_M` through
+    # `ℓ = 4` other than (2,0), (3,±3), (3,±1), (4,±4), and (4,0).  The item requires
+    # exactly this list, so it fails when a quantity stops being zero.
+    using PostNewtonian: dimension, mass_dimension, χₚ, Ω⃗ₚ, Ψ_M
     using PostNewtonian: Λ₁, Λ₂, Λ̃
     using PostNewtonian.PNExpressions: ϖ⃗ₛₛ
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
@@ -126,5 +128,8 @@ end
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(vanishing) == Set([χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Ω⃗ₚ, ϖ⃗ₛₛ, Λ₁, Λ₂, Λ̃])
+    nonzero = [(2, 0), (3, 3), (3, 1), (3, -1), (3, -3), (4, 4), (4, 0), (4, -4)]
+    modes = [Ψ_M[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ if (ℓ, m) ∉ nonzero]
+    @test Set(vanishing) ==
+        Set([χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Ω⃗ₚ, ϖ⃗ₛₛ, Λ₁, Λ₂, Λ̃, modes...])
 end
