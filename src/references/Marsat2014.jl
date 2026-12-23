@@ -40,9 +40,14 @@ import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 # a black hole.  This ``λ`` is unrelated to the unit vector ``\boldsymbol{λ}``.  From
 # Eqs. (5.8) on, the paper writes ``κ_1``, ``κ_2``, ``λ_1``, and ``λ_2`` for the constants
 # of the two bodies, which are the package's `κ₁`, `κ₂`, `λ₁`, and `λ₂`.  Section VI B
-# defines ``κ_\pm = κ_1 \pm κ_2``, which are the vocabulary's `κ₊` and `κ₋`, and
-# ``λ_\pm = λ_1 \pm λ_2``, which the module defines.
-import PostNewtonian: κ₊, κ₋, λ₁, λ₂
+# defines ``κ_\pm = κ_1 \pm κ_2`` and ``λ_\pm = λ_1 \pm λ_2``, which the module defines.
+import PostNewtonian: κ₁, κ₂, λ₁, λ₂
+
+# The sum of the two quadrupole constants is ``κ_+``.
+@variable κ₊ = κ₁ + κ₂
+
+# Their difference is ``κ_-``.
+@variable κ₋ = κ₁ - κ₂
 
 # The sum of the two octupole constants is ``λ_+``.
 @variable λ₊ = λ₁ + λ₂
