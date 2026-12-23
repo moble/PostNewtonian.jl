@@ -26,7 +26,8 @@ These are the expressions, with the papers from which each is made:
 * [`Ω⃗ᵪ₁`](@ref), [`Ω⃗ᵪ₂`](@ref): [BoheEtAl2012](@citet), [Kidder1995](@citet),
   [Racine2008](@citet).
 * [`Ω⃗ₚ`](@ref): [BoheEtAl2012](@citet), [Racine2008](@citet).
-* [`Ṁ₁`](@ref), [`Ṁ₂`](@ref), [`Ṡ₁`](@ref), [`Ṡ₂`](@ref): [Alvi2001](@citet).
+* [`Ṁ₁`](@ref), [`Ṁ₂`](@ref), [`Ṡ₁`](@ref), [`Ṡ₂`](@ref), [`χ⃗̇ₐ₁`](@ref), [`χ⃗̇ₐ₂`](@ref):
+  [Alvi2001](@citet).
 * [`h`](@ref): [Blanchet2013](@citet), [BlanchetEtAl2023c](@citet), [FayeEtAl2014](@citet),
   [Favata2008](@citet), [BoyleEtAl2014](@citet).
 * [`Ψ_M`](@ref): [MitmanEtAl2022](@citet).

@@ -50,7 +50,8 @@
     # The package's modes that hold Boyle et al.'s terms in `S⃗₀⁺`, and its expressions
     # whose reference modules refuse a neutron star: the precession and the absorption.
     starless = ["h[2, $m]" for m ∈ -2:2]
-    append!(starless, ["Ω⃗ᵪ₁", "Ω⃗ᵪ₂", "Ω⃗ₚ", "ϖ⃗ₛₛ", "Ṁ₁", "Ṁ₂", "Ṡ₁", "Ṡ₂"])
+    append!(starless, ["Ω⃗ᵪ₁", "Ω⃗ᵪ₂", "Ω⃗ₚ", "ϖ⃗ₛₛ"])
+    append!(starless, ["Ṁ₁", "Ṁ₂", "Ṡ₁", "Ṡ₂", "χ⃗̇ₐ₁", "χ⃗̇ₐ₂"])
     refused(name::String, binary) = binary ∈ stars && name ∈ "PNExpressions." .* starless
 
     # Whether `q` has a series of two terms or more on `binary` that the test applies to.

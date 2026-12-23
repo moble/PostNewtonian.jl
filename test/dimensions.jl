@@ -63,7 +63,7 @@ end
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
     using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO, τ
-    using PostNewtonian: Ω_ud₊, Ω_ud₋
+    using PostNewtonian: Ω_ud₊, Ω_ud₋, χ⃗̇ₐ₁, χ⃗̇ₐ₂
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
 
     written = [
@@ -86,7 +86,7 @@ end
         (Ṡ₁, Ṡ₂) => 𝐌 * 𝐋^3 / (𝐓^3 * 𝐀),
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
         Tuple(Ψ_M[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐌,
-        (v̇ₜ₁, v̇ₜ₄, v̇ₜ₅) => 𝐓^-1,
+        (v̇ₜ₁, v̇ₜ₄, v̇ₜ₅, χ⃗̇ₐ₁, χ⃗̇ₐ₂) => 𝐓^-1,
         (τ,) => 𝐓,
     ]
     for (group, d) ∈ written, q ∈ group
