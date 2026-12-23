@@ -15,10 +15,12 @@ The evolution runs forward from the binary to the latest frequency, `Ωₗ`, whi
 frequency at `v = 1` unless it is given.  It may end sooner: when one of the conditions of
 [`termination`](@ref) fails, when a step of the solver becomes too small or a number is no
 longer finite, or when the time reaches four times the Newtonian estimate of the time to
-merger.  [`terminated_by`](@ref) names the condition that ended it.  An evolution that ends
-for any reason but the latest frequency logs a warning, unless `quiet` is true.  An
-evolution backward in time, to the earliest frequency `Ωₑ`, is not written yet, so giving
-`Ωₑ` raises an error.
+merger.  If the earliest frequency `Ωₑ` is given, the same binary is also evolved backward
+in time until its frequency falls to `Ωₑ`, under the same conditions, or until the time
+reaches minus four times the Newtonian estimate of the time to merger at `Ωₑ`.
+[`terminated_by`](@ref) names the condition that ended each direction.  An evolution that
+ends for any reason but the frequency at which it was asked to end logs a warning, unless
+`quiet` is true.
 
 Under the schemes of the [`TaylorT`](@ref PostNewtonian.TaylorT) family, only a binary of
 two black holes can be evolved so far, because the absorption at the horizons is in every
@@ -27,10 +29,12 @@ star raises an `ArgumentError`.
 
 The inputs are checked once, before the solver starts: the [`validity`](@ref) of `binary`
 holds, its `v` is positive, its tangent is finite, the other conditions of the scheme hold,
-and `Ωₗ` is above the frequency of `binary`.  Other keywords pass through to the solver,
-such as `alg`, `reltol`, `abstol`, or a `callback` of the caller's.  The trajectory stores
-the solver's output with its dense output, [`Solved`](@ref), unless `saveat` is given or
-`save_everystep` or `dense` is false; it is then a set of steps, [`Sampled`](@ref).  With
+`Ωₗ` is above the frequency of `binary`, and `Ωₑ`, if it is given, is positive and below it.
+Other keywords pass through to the solver, and to both solvers in an evolution in both
+directions, such as `alg`, `reltol`, `abstol`, or a `callback` of the caller's; of the times
+in a vector `saveat`, each solver saves those that its evolution covers.  The trajectory
+stores the solver's output with its dense output, [`Solved`](@ref), unless `saveat` is given
+or `save_everystep` or `dense` is false; it is then a set of steps, [`Sampled`](@ref).  With
 `saveat`, or with `save_everystep` false, the solver's dense output is wrong between the
 saved times, so `dense=true` is rejected if either one is given.  `save_idxs` and `save_on`
 are refused, because each step of a trajectory is a whole state.  The solver is
@@ -52,13 +56,6 @@ function orbital_evolution(
     quiet=false,
     solver_keywords...,
 )
-    Ωₑ === nothing || throw(
-        ArgumentError(
-            "\nAn evolution backward in time, to the earliest frequency\n" *
-            "`Ωₑ`, is not written yet, so `Ωₑ` cannot be given.\n" *
-            "See the docstring of `orbital_evolution`.",
-        ),
-    )
     refused = filter(∈(REFUSED_KEYWORDS), keys(solver_keywords))
     isempty(refused) || throw(
         ArgumentError(
@@ -124,27 +121,63 @@ function orbital_evolution(
         ),
     )
 
-    keywords = merge(solver_defaults(binary), solver_keywords)
-    callback, record = evolution_callbacks(binary, scheme, Ωₗ, keywords.dtmin)
-    if haskey(keywords, :callback)
-        callback = CallbackSet(callback, keywords.callback)
-    end
-    problem = ODEProblem(binary, scheme, default_tspan(binary))
-    solution = solve(problem; merge(keywords, (; callback, dense=!sampled))...)
-    ended = condition_that_ended(solution, record)
-    storage = if sampled
-        Sampled(solution.t, solution.u, (; forward=ended))
+    Ωₑ === nothing ||
+        0 < Ωₑ < Ωᵢ ||
+        throw(
+            ArgumentError(
+                "\nThe earliest frequency `Ωₑ` is not positive and below the\n" *
+                "frequency of the binary, so a backward evolution cannot end\n" *
+                "there.\n" *
+                "Got `Ωₑ = $Ωₑ`, where `Ω = $Ωᵢ`.\n" *
+                "See the docstring of `orbital_evolution`.",
+            ),
+        )
+
+    keywords = merge(merge(solver_defaults(binary), solver_keywords), (; dense=!sampled))
+    forward, ended, last_binary = evolved(
+        binary, scheme, default_tspan(binary), :Ωₗ => Ωₗ, keywords
+    )
+    if Ωₑ === nothing
+        backward, terminated_by = nothing, (; forward=ended)
     else
-        Solved(solution, nothing, (; forward=ended))
+        backward, ended_backward, first_binary = evolved(
+            binary, scheme, default_tspan(binary, Ωₑ), :Ωₑ => Ωₑ, keywords
+        )
+        terminated_by = (; backward=ended_backward, forward=ended)
     end
+    solved = Solved(forward, backward, terminated_by)
+    storage = sampled ? Sampled(times(solved), states(solved), terminated_by) : solved
     trajectory = Trajectory(scheme, binary.parameters, storage)
 
     if !quiet && ended !== :Ωₗ
         warning =
             "The evolution ended before the binary reached `Ωₗ`, by the\n" *
-            "condition `$ended`, at `v = $(v(trajectory[end]))`.\n" *
+            "condition `$ended`, at `v = $(v(last_binary))`.\n" *
+            "See the docstring of `terminated_by`."
+        @warn warning
+    end
+    if !quiet && backward !== nothing && terminated_by.backward !== :Ωₑ
+        warning =
+            "The backward evolution ended before the binary reached\n" *
+            "`Ωₑ`, by the condition `$(terminated_by.backward)`, at\n" *
+            "`v = $(v(first_binary))`.\n" *
             "See the docstring of `terminated_by`."
         @warn warning
     end
     return trajectory
+end
+
+# The solution of the problem of evolving `binary` over `tspan` until the frequency reaches
+# the target, the name of the condition that ended it, and the binary where it ended, which
+# the solver doesn't save if it was asked to save other times.
+function evolved(binary, scheme, tspan, (name, target), keywords)
+    callback, record = evolution_callbacks(binary, scheme, name => target, keywords.dtmin)
+    if haskey(keywords, :callback)
+        callback = CallbackSet(callback, keywords.callback)
+    end
+    problem = ODEProblem(binary, scheme, tspan)
+    integrator = init(problem; merge(keywords, (; callback))...)
+    solution = solve!(integrator)
+    where_ended = Binary(integrator.u, binary.parameters)
+    return solution, condition_that_ended(solution, record), where_ended
 end
