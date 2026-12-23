@@ -25,6 +25,24 @@
     end
 end
 
+@testitem "The chirp mass is ν^(3/5) M" setup = [VocabularySamples] begin
+    # The chirp mass `ℳ = (M₁ M₂)^(3/5) / M^(1/5)` of the LVK equals `ν^(3/5) M`, where `ν`
+    # is the reduced mass ratio and `M` the total mass.  This item checks that identity on
+    # five pairs of masses in four number types.  The two sides differ only by a few
+    # roundings in the powers, so `ϵ = 8eps(T)` holds, while a wrong exponent or a wrong
+    # mass in the formula would be wrong by a factor of a mass ratio or of the total mass.
+    # Each value also has the number type of the binary, inferred by the compiler.
+    using PostNewtonian: M, ν, ℳ
+
+    masses = ((6//10, 4//10), (30, 10), (1//2, 1//2), (7//3, 2//3), (1//3, 1//5))
+    for T ∈ number_types, (m₁, m₂) ∈ masses
+        binary = sample(T; M₁=m₁, M₂=m₂)
+        ϵ = 8eps(T)
+        @test ℳ(binary) ≈ ν(binary)^(3//5) * M(binary) rtol = ϵ
+        @test (@inferred ℳ(binary)) isa T
+    end
+end
+
 @testitem "The reduced mass ratio is largest, 1/4, at equal masses" setup = [
     VocabularySamples
 ] begin
@@ -57,17 +75,16 @@ end
     end
 end
 
-@testitem "Exchanging the labels of the bodies negates the mass difference ratio" setup = [
-    VocabularySamples
-] begin
+@testitem "Only `δ` changes when the bodies are exchanged" setup = [VocabularySamples] begin
     # The labels of the bodies are not ordered, so a combination of the masses is either
-    # unchanged when they are exchanged, as `M`, `μ`, and `ν` are, or changes sign, as `δ`
-    # does.  The package does not yet have `swapped` for a state, so this item makes the
-    # exchanged binary by hand, with the spins exchanged and `π` added to the phase.
+    # unchanged when they are exchanged, as `M`, `μ`, `ν`, and the chirp mass `ℳ` are, or
+    # changes sign, as the mass difference ratio `δ` does.  The package does not yet have
+    # `swapped` for a state, so this item makes the exchanged binary by hand, with the spins
+    # exchanged and `π` added to the phase.
     # Addition and multiplication of floating-point numbers commute, and `a - b` is exactly
     # `-(b - a)`, so the comparisons are exact.  A failure means that the two bodies are not
     # treated alike by a combination of the masses, although their labels are arbitrary.
-    using PostNewtonian: M, μ, ν, δ
+    using PostNewtonian: M, μ, ν, δ, ℳ
 
     masses = ((6//10, 4//10), (30, 10), (1//2, 1//2), (7//3, 2//3), (1//3, 1//5))
     for T ∈ number_types, (m₁, m₂) ∈ masses
@@ -77,6 +94,7 @@ end
         @test μ(exchanged) == μ(binary)
         @test ν(exchanged) == ν(binary)
         @test δ(exchanged) == -δ(binary)
+        @test ℳ(exchanged) == ℳ(binary)
     end
 end
 
@@ -137,6 +155,7 @@ end
         :μ => :reduced_mass,
         :ν => :reduced_mass_ratio,
         :δ => :mass_difference_ratio,
+        :ℳ => :chirp_mass,
     )
     for (unicode, ascii) ∈ pairs
         @test getglobal(PostNewtonian, ascii) === getglobal(PostNewtonian, unicode)
