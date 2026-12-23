@@ -166,3 +166,39 @@ end
     @test bodies isa Bodies{Elastic{BigFloat},BlackHole}
     @test bodies.body₁.radius == 12.5
 end
+
+@testitem "`aligned` keeps the spins' components along `ℓ̂`" setup = [RelationSamples] begin
+    # `aligned(binary)` projects a binary on a noneccentric orbit onto a quasicircular
+    # binary with the same masses, `v`, `Φ`, and parameters, and with the components of
+    # the spins along `ℓ̂`.  This item checks, exactly, that the stored values of the
+    # result are those quantities of the quasispherical sample, that `ℓ̂` of the result is
+    # `𝐤`, that the parameters of a binary with a neutron star are kept, that `aligned` of
+    # a quasicircular binary is that binary, and that the result is inferred.  A toy state
+    # whose orbit may be eccentric must raise a `MethodError`, since that projection is not
+    # written.  A failure means that a formula for aligned spins would be applied to a
+    # binary other than the projection of the one it was given.
+    using PostNewtonian: aligned, BinaryState, NeutronStar, BHNS, Λ₂
+    using PostNewtonian: M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ, ℓ̂
+    using Quaternionic: 𝐤
+    using Test: @inferred
+
+    struct Eccentric{T} <: BinaryState{2,T}
+        M₁::T
+        M₂::T
+    end
+
+    for T ∈ (Float64, BigFloat)
+        binary = spherical(T)
+        projected = @inferred aligned(binary)
+        @test projected isa BBH{Quasicircular{T}}
+        expected = map(q -> q(binary), (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ))
+        @test Tuple(projected.state) == expected
+        @test ℓ̂(projected) == 𝐤
+        @test aligned(circular(T)).state == circular(T).state
+    end
+
+    star = BHNS(spherical().state, NeutronStar(400.0, 6.0, 12.0))
+    @test aligned(star).parameters === star.parameters
+    @test Λ₂(aligned(star)) == 400
+    @test_throws MethodError aligned(Binary(Eccentric(0.6, 0.4)))
+end
