@@ -429,3 +429,36 @@ iscompatible(binary, approximation) =
 
 #-
 end # module BoyleEtAl2014
+
+@testitem "Boyle et al. (2014) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The paper treats orbits without eccentricity, with spins in any direction, in harmonic
+    # coordinates and with the covariant spins of conserved norm, so precessing binaries
+    # are inside, and eccentric binaries, ADM coordinates, and the canonical spins are
+    # outside.  The domain admits any bodies, but the effective spins of Buonanno et al.
+    # (2012) raise a `DomainError` when `κ₁ * κ₂ > 1`, as for a neutron star, so the only
+    # sample inside with stars is `small_κ`, whose `κ₁ κ₂ < 1`.  The modes are evaluated
+    # through `ℓ = 8`.
+    using PostNewtonian: check_reference, BoyleEtAl2014
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, small_κ, eccentric
+    using .ReferenceSamples: harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            BoyleEtAl2014,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            small_κ => harmonic;
+            outside=(
+                eccentric => harmonic, aligned_spins => adm, aligned_spins => canonical
+            ),
+        ),
+    )
+end

@@ -63,3 +63,34 @@ iscompatible(binary, approximation) =
 
 #-
 end # module BuonannoEtAl2012
+
+@testitem "Buonanno et al. (2012) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The paper works in harmonic coordinates with the covariant spins of conserved norm,
+    # so ADM coordinates and the canonical spins are outside.  The domain admits any orbit
+    # and any bodies, but the eccentric sample doesn't store the masses, and the effective
+    # spins raise a `DomainError` when `κ₁ * κ₂ > 1`, as for a neutron star, so the samples
+    # inside are on orbits without eccentricity, and the only one with stars is
+    # `small_κ`, whose `κ₁ κ₂ < 1`.  For black holes the fourth roots are 1 and the inner
+    # root is 0, so every factor of Eq. (3.4) is evaluated only on that sample.
+    using PostNewtonian: check_reference, BuonannoEtAl2012
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, small_κ
+    using .ReferenceSamples: harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            BuonannoEtAl2012,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            small_κ => harmonic;
+            outside=(aligned_spins => adm, aligned_spins => canonical),
+        ),
+    )
+end
