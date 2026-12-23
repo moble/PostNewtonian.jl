@@ -33,38 +33,64 @@ end
     # Inside an expansion, the PN order of a term is the sum of the powers of `1/c` that
     # its quantities stand for, as declared for each with `c⁻¹exponent`.  `c` itself has
     # the power −1, `v` stands for `v/c`, `x` for `x/c²`, the PN parameter `γₚₙ` for
-    # `G M / (r c²)`, and the separation `r` for `r c²`.  The answers are exact integers.
-    # A wrong power would put every term that contains the quantity at the wrong PN order,
-    # silently.
-    using PostNewtonian: c, v, x, γₚₙ, r, c⁻¹exponent
+    # `G M / (r c²)`, and the separation `r` for `r c²`.  The Newtonian angular momentum
+    # `L⃗_N` stands for `c L⃗_N`: with `G = c = 1`, its leading value is `μ M / v`, and `v`
+    # stands for `v/c`.  The answers are exact integers.  A wrong power would put every term
+    # that contains the quantity at the wrong PN order, silently.  Each check guards a
+    # declaration against change, and can't show that the declared power is right.
+    using PostNewtonian: c, v, x, γₚₙ, r, L⃗_N, c⁻¹exponent
 
     @test c⁻¹exponent(c) === -1
     @test c⁻¹exponent(v) === 1
     @test c⁻¹exponent(x) === 2
     @test c⁻¹exponent(γₚₙ) === 2
     @test c⁻¹exponent(r) === -2
+    @test c⁻¹exponent(L⃗_N) === -1
 end
 
-@testitem "`γₚₙ`, `r`, and `r₀′` are errors unless they are replaced" setup = [
+@testitem "`γₚₙ`, `r`, `r₀′`, and `L⃗_N` are errors unless they are replaced" setup = [
     VocabularySamples
 ] begin
     # The PN parameter `γₚₙ` and the separation `r` come from a series that is not
-    # written yet, and the gauge constant `r₀′` does not have a formula or a default.  A
-    # quantity that is not written has to raise an error, never return a made-up value,
-    # and the approximation can give it a value in its place.  This item calls each one
-    # without a replacement and reads the error, and then with one.  The replaced values
-    # are compared exactly.
-    using PostNewtonian: γₚₙ, r, r₀′, MissingVariable
+    # written yet, the gauge constant `r₀′` does not have a formula or a default, and the
+    # Newtonian angular momentum `L⃗_N` is computed from `r`.  A quantity that is not
+    # written has to raise an error, never return a made-up value, and the approximation
+    # can give it a value in its place.  This item calls each one without a replacement and
+    # reads the error, and then with one.  The replaced values are compared exactly.
+    using PostNewtonian: γₚₙ, r, r₀′, L⃗_N, MissingVariable
 
     binary = sample()
     approximation = PNApproximation()
     @test_throws MissingVariable γₚₙ(binary, approximation)
     @test_throws MissingVariable r(binary, approximation)
     @test_throws MissingVariable r₀′(binary, approximation)
+    @test_throws MissingVariable L⃗_N(binary, approximation)
 
     @test γₚₙ(binary, PNApproximation((;), γₚₙ => 1//10)) === 0.1
     @test r(binary, PNApproximation((;), r => 10)) === 10.0
     @test r₀′(binary, PNApproximation((;), r₀′ => 2)) === 2.0
+end
+
+@testitem "`L⃗_N` is the Newtonian angular momentum" setup = [VocabularySamples] begin
+    # The Newtonian orbital angular momentum `L⃗_N = μ r² Ω ℓ̂` is computed from the
+    # separation `r`, which this item replaces.  With the Newtonian separation `M / v²`,
+    # Kepler's law, it must be `μ M / v` along `ℓ̂`, the form in which the old package wrote
+    # it; with `r = 10`, it must be `100 μ Ω ℓ̂`.  Both are compared as vectors in four
+    # number types for two values of `v`, to within `ϵ = 8eps(T)` of their length, because
+    # each is a product of a few rounded numbers, while a wrong power of `r` or of `Ω`
+    # would be wrong by a factor of `v` or of 10.
+    using PostNewtonian: L⃗_N, M, μ, v, Ω, r, ℓ̂
+
+    for T ∈ number_types, speed ∈ (1//4, 1//2)
+        binary = sample(T; v=speed)
+        ϵ = 8eps(T)
+        kepler = PNApproximation((;), r => M(binary) / v(binary)^2)
+        @test isapprox(
+            L⃗_N(binary, kepler), μ(binary) * M(binary) / v(binary) * ℓ̂(binary); rtol=ϵ
+        )
+        ten = PNApproximation((;), r => 10)
+        @test isapprox(L⃗_N(binary, ten), 100μ(binary) * Ω(binary) * ℓ̂(binary); rtol=ϵ)
+    end
 end
 
 @testitem "The frame is orthonormal, right-handed, and turns with `Φ`" setup = [
@@ -137,6 +163,7 @@ end
         :γₚₙ => :inverse_separation,
         :r => :separation,
         :r₀′ => :r0prime,
+        :L⃗_N => :L_N,
     )
     for (unicode, ascii) ∈ pairs
         @test getglobal(PostNewtonian, ascii) === getglobal(PostNewtonian, unicode)
