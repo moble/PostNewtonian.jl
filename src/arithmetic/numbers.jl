@@ -45,3 +45,4 @@ tests the value of a number, such as a check that a mass is positive, applies th
 first, so that the test is written once for every number type.
 """
 primal(x::Union{AbstractFloat,Integer,Rational}) = x
+primal(x::ForwardDiff.Dual) = primal(ForwardDiff.value(x))

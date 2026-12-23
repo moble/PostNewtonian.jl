@@ -70,21 +70,21 @@ end
     @test_throws ArgumentError numbertype(Tuple{Float64})
 end
 
-@testitem "`primal` is the identity for a number without derivatives" begin
+@testitem "`primal` strips the derivatives from a number" begin
     # `primal` strips the derivatives from a number, so that a test of a value is written
-    # once for every number type.  For a kind of number that has no derivatives the answer
-    # is the number itself, which is compared here with `===`.  A dual number has no method
-    # yet, because nothing in the package makes dual numbers yet, and the rule of the
-    # rewrite is that what is not written has no methods.  The last test holds that line: a
-    # method that returned a dual number unchanged would let a test of a value compare
-    # derivatives as well.
+    # once for every number type.  For a kind of number without derivatives the answer is
+    # the number itself, and for a dual number of ForwardDiff, with which the package
+    # computes derivatives, it is the value, with the derivatives of every level
+    # removed.  The answers are compared with `===`, so a dual number returned in place of
+    # its value would fail.
     using PostNewtonian: primal
     using ForwardDiff: Dual
 
     for x ∈ (1.5, 1.5f0, big"1.5", 3, 3//2)
         @test primal(x) === x
     end
-    @test_throws MethodError primal(Dual(1.5, 1.0))
+    @test primal(Dual(1.5, 1.0)) === 1.5
+    @test primal(Dual(Dual(1.5f0, 1.0f0), Dual(2.0f0, 0.0f0))) === 1.5f0
 end
 
 @testitem "Tests' `SymbolicNumbers` behaves as expected" setup = [SymbolicNumbers] begin

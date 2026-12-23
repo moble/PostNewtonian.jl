@@ -113,10 +113,93 @@ end
 """
     solved(binary, q => value, approximation; varying)
 
-The binary in which the quantity `q`, which is not stored, has the given value, reached by
-varying the one stored variable `varying`.
+The binary in which the PN expression `q`, which is not stored, has the given value, reached
+by varying the one stored variable `varying`.
 
-This inverts a formula, as in `solved(binary, γₚₙ => 0.04, approximation; varying=v)`.  It
-raises an error if the iteration does not converge.
+This inverts a formula, as in `solved(binary, ℰ => -0.01, approximation; varying=v)`.  The
+root is found by Newton's method from the binary, with the slope `Derivative(q, varying)`.
+After a step smaller than a few times the precision of `varying`, or at a binary where `q`
+equals the value to within a few roundings, one more step is taken, so that the
+derivatives that dual numbers in the binary or in `value` hold are those of the root.  It
+raises an error if the iteration does not converge within 50 steps, and when the state
+does not store `varying`.  A target that is a variable, such as `Ω`, does not have a
+method, because the derivative of a variable is not written yet.
+
+The root is the one that Newton's method reaches, which need not be the nearest: `ℰ` has a
+minimum in `v`, so a start far below the root may cross it.  A root that is not a binary,
+because a mass is not positive, the magnitude of a spin is above 1, or `v` is not between 0
+and 1, raises an `ArgumentError`, which names the value that is outside: `v`, or an entry of
+[`validity`](@ref).  These are quantities of the package's vocabulary, so the root isn't
+tested if the state declares another [`vocabulary`](@ref).
 """
 function solved end
+
+function solved(
+    binary::Binary,
+    target::Pair{<:PNExpression},
+    approximation::Approximation;
+    varying::Variable,
+)
+    S = typeof(binary.state)
+    isstored(varying, S) || throw(
+        ArgumentError(
+            "\nA formula is solved by varying a variable that the state\n" *
+            "of the binary stores, and this state does not store it.\n" *
+            "Variable: `$varying`\n" *
+            "State: `$S`\n" *
+            "See the docstring of `solved`.",
+        ),
+    )
+    expression, goal = target
+    slope = Derivative(expression, varying)
+    name = nameof(varying)
+    function newton(binary)
+        residual = expression(binary, approximation) - goal
+        x = varying(binary) - residual / slope(binary, approximation)
+        return with(binary; NamedTuple{(name,)}((x,))...), residual
+    end
+    for _ ∈ 1:50
+        stepped, residual = newton(binary)
+        step = primal(varying(stepped) - varying(binary))
+        binary = stepped
+        if abs(step) ≤ 4eps(abs(primal(varying(binary)))) ||
+            abs(primal(residual)) ≤ 4eps(oftype(primal(residual), abs(primal(goal))))
+            root = first(newton(binary))
+            outside = outside_domain(root)
+            outside === nothing || throw(
+                ArgumentError(
+                    "\nNewton's method found where the quantity has the given\n" *
+                    "value, but there one of the values of the binary lies\n" *
+                    "outside its domain.  A start nearer the intended root may\n" *
+                    "find that root instead.\n" *
+                    "Got `$(first(outside)) = $(last(outside))`.\n" *
+                    "Variable: `$varying`\n" *
+                    "See the docstring of `solved`.",
+                ),
+            )
+            return root
+        end
+    end
+    return throw(
+        ArgumentError(
+            "\nNewton's method did not find where the quantity has the\n" *
+            "given value within 50 steps.\n" *
+            "Quantity: `$expression`\n" *
+            "Got `$goal`.\n" *
+            "See the docstring of `solved`.",
+        ),
+    )
+end
+
+# The name and the value of the first number that no binary has, among the entries of
+# `validity` and `v`, or `nothing`.  The magnitude of a spin may be 1, to within rounding,
+# as that of an extremal black hole is.  A state with another vocabulary isn't tested.
+function outside_domain(binary)
+    vocabulary(binary) === PNVariables || return nothing
+    for (name, value) ∈ pairs(map(primal, validity(binary)))
+        lowest = name ∈ (:χ₁deficit, :χ₂deficit) ? -8eps(typeof(value)) : 0
+        value > lowest || return name => value
+    end
+    frequency_parameter = primal(v(binary))
+    return 0 < frequency_parameter < 1 ? nothing : :v => frequency_parameter
+end
