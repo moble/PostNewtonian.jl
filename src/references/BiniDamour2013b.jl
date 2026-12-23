@@ -5,7 +5,7 @@
 # symmetric mass ratio.  From it they derive the binding energy of a circular orbit through
 # 6PN, in which four functions of the symmetric mass ratio remain undetermined.  This page
 # transcribes that binding energy, Eqs. (6) and (74) of arXiv:1312.2503v2, from which the
-# package takes the terms at 5PN, 5.5PN, and 6PN.
+# package takes the terms from 4PN through 6PN.
 
 @formulas module BiniDamour2013b
 
