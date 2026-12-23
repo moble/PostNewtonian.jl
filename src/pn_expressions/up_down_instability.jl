@@ -4,7 +4,7 @@
 # The range is defined in the module of the paper that gives it, and is given its name in
 # the package here.
 
-import PostNewtonian: GerosaEtAl2015b, 𝐀, 𝐓
+import PostNewtonian: GerosaEtAl2015b, M₁, M₂, χ₁ˡ, χ₂ˡ, 𝐀, 𝐓
 
 """
     Ω_ud₊(binary)
@@ -38,3 +38,20 @@ precession, at the smaller separation of Eq. (2) of [GerosaEtAl2015b](@citet), a
 """
 @variable Ω_ud₋, Omega_ud_minus = GerosaEtAl2015b.Ω_ud₋(aligned(binary))
 dimension(::typeof(Ω_ud₋)) = 𝐀 / 𝐓
+
+"""
+    isupdown(binary)
+
+Whether `binary` is up–down: the component along `ℓ̂` of the spin of the heavier body is
+positive, and that of the lighter body is negative.
+
+The components along `ℓ̂` are those of [`aligned`](@ref)`(binary)`, on which
+[`Ω_ud₊`](@ref) and [`Ω_ud₋`](@ref) are evaluated, and the components across `ℓ̂` are not
+looked at.  For equal masses, body 1 is taken as the heavier, but the range of the
+instability is then empty.  This is a condition on the values of the spins, so it is a
+function of the binary, not a formula.
+"""
+function isupdown(binary)
+    up, down = M₁(binary) ≥ M₂(binary) ? (χ₁ˡ, χ₂ˡ) : (χ₂ˡ, χ₁ˡ)
+    return up(binary) > 0 && down(binary) < 0
+end
