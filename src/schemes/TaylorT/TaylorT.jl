@@ -8,6 +8,12 @@ energy, and the schemes differ only in where the series of that rate is truncate
 
 Each member holds an [`Approximation`](@ref), and [`v̇ₜ`](@ref)`(scheme)` is its rate of
 `v`.  The [`tangent`](@ref) and the [`termination`](@ref) are written once for the family.
+
+The absorption at the horizons of the bodies is in every tangent of the family.  Its rates,
+such as [`Ṁ₁`](@ref), are those of [Alvi2001](@citet), and the package's module for that
+paper admits only a binary of two black holes.  The tangent of a binary with a neutron star,
+or of one without bodies, therefore raises an `ArgumentError`, at any order, so such a
+binary can't be evolved yet under any of these schemes.
 """
 abstract type TaylorT <: Scheme end
 
@@ -37,7 +43,25 @@ quantity, such as [`v̇ₜ₁`](@ref) for [`TaylorT1`](@ref).
 function v̇ₜ end
 v̇ₜ(::TaylorT1) = v̇ₜ₁
 
+# The rates of absorption refuse any binary but one of two black holes by themselves, but
+# only in an error of the scheme can the reason be given that it can't be evolved.
+function check_bodies(binary)
+    isbinaryblackhole(binary) || throw(
+        ArgumentError(
+            "\nEvery TaylorT scheme includes the absorption at the horizons\n" *
+            "of the bodies, whose rates the package has only for a binary\n" *
+            "of two black holes.  So a binary with a neutron star, or one\n" *
+            "without bodies, cannot be evolved yet.\n" *
+            "Binary: `$(typeof(binary))`\n" *
+            "See the docstring of `TaylorT`, and \"How a binary is\n" *
+            "evolved\" in the Design section of the documentation.",
+        ),
+    )
+    return nothing
+end
+
 function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT)
+    check_bodies(binary)
     a = approximation(scheme)
     return tangent(binary, v => v̇ₜ(scheme)(binary, a), Φ => Ω(binary, a))
 end
