@@ -20,9 +20,9 @@
     for T ∈ number_types
         ϵ = 8eps(T)
         binaries = (
-            sample(T),
-            sample(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2, v=1//5),
-            BBH(sample(T; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0, v=3//10).state),
+            black_holes(T),
+            black_holes(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2, v=1//5),
+            black_holes(T; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0, v=3//10),
         )
         for binary ∈ binaries
             rates = tangent(binary, newtonian)
@@ -33,7 +33,7 @@
     end
 
     ϵ = 8eps()
-    at(u) = Binary(Quasicircular(promote(0.6, 0.4, 0.3, -0.2, u, 1.0)...))
+    at(u) = BBH(Quasicircular(promote(0.6, 0.4, 0.3, -0.2, u, 1.0)...))
     rate(u) = tangent(at(u), newtonian).v
     @test derivative(rate, 0.25) ≈ 9rate(0.25) / 0.25 rtol = ϵ
 end
@@ -59,7 +59,7 @@ end
         ϵ = 8eps(T)
         approximation = order === nothing ? PNApproximation() : PNApproximation(order)
         scheme = TaylorT1(approximation)
-        for binary ∈ (sample(T), sample(T; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0))
+        for binary ∈ (black_holes(T), black_holes(T; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0))
             rates = tangent(binary, scheme)
             @test rates.M₁ == rates.M₂ == rates.χ₁ˡ == rates.χ₂ˡ == 0
             @test rates.v ≈ -ℱ(binary, approximation) / ℰ′(binary, approximation) rtol = ϵ

@@ -15,7 +15,9 @@
     newtonian = PNApproximation(0)
     for T ∈ number_types
         ϵ = 8eps(T)
-        binaries = (sample(T), sample(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2), nonspinning(T))
+        binaries = (
+            black_holes(T), black_holes(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2), nonspinning(T)
+        )
         for binary ∈ binaries
             @test ℰ(binary, newtonian) ≈ -μ(binary) * v(binary)^2 / 2 rtol = ϵ
             @test ℰ′(binary, newtonian) ≈ -μ(binary) * v(binary) rtol = ϵ
@@ -43,7 +45,7 @@ end
     pn = PNApproximation()
     for T ∈ number_types, speed ∈ (1//10, 3//20, 1//5)
         ϵ = 8eps(T)
-        for make ∈ (sample, nonspinning)
+        for make ∈ (black_holes, nonspinning)
             terms = expansion(ℰ, make(T; v=speed), pn).coefficients
             doubled = expansion(ℰ, make(T; v=2speed), pn).coefficients
             @test length(terms) == length(doubled) == 8
@@ -88,7 +90,7 @@ end
         @test q(binary, truncated(1)) == q(binary, PNApproximation(1))
         @test q(binary, PNApproximation(4)) == q(binary, PNApproximation())
 
-        binary = sample(T)
+        binary = black_holes(T)
         @test q(binary, truncated(4)) == q(binary, PNApproximation(3//2))
         @test q(binary, truncated(4)) != q(binary, PNApproximation(2))
         @test q(binary, truncated(1)) == q(binary, PNApproximation(1))
@@ -113,7 +115,7 @@ end
 
     pn = PNApproximation()
     present = (1, 3:8...)
-    for T ∈ number_types, make ∈ (sample, nonspinning)
+    for T ∈ number_types, make ∈ (black_holes, nonspinning)
         ϵ = 8eps(T)
         binary = make(T)
         speed = T(1//4)
@@ -128,7 +130,7 @@ end
     end
 
     ϵ = 8eps()
-    at(u) = Binary(Quasicircular(promote(0.6, 0.4, 0.3, -0.2, u, 1.0)...))
+    at(u) = BBH(Quasicircular(promote(0.6, 0.4, 0.3, -0.2, u, 1.0)...))
     terms = expansion(ℰ, at(0.25), pn).coefficients
     second = sum((1 + i) * i * terms[i] / 0.25^2 for i ∈ present)
     @test derivative(u -> ℰ(at(u), pn), 0.25) ≈ ℰ′(at(0.25), pn) rtol = ϵ

@@ -17,7 +17,7 @@
 
     for T ∈ number_types, (m₁, m₂) ∈ ((6//10, 4//10), (3, 1))
         ϵ = 8eps(T)
-        binary = sample(T; M₁=m₁, M₂=m₂)
+        binary = black_holes(T; M₁=m₁, M₂=m₂)
         factor = -2M(binary) * ν(binary) * x(binary) * √(16T(π) / 5)
         @test h[2, 2](binary, PNApproximation(0)) ≈ factor rtol = ϵ
         @test h[2, 1](binary, PNApproximation(0)) == 0
@@ -41,7 +41,7 @@ end
     pn = PNApproximation()
     for T ∈ (Float64, BigFloat), (m₁, m₂) ∈ ((6//10, 4//10), (1//2, 1//2))
         ϵ = 8eps(T)
-        binary = sample(T; M₁=m₁, M₂=m₂)
+        binary = black_holes(T; M₁=m₁, M₂=m₂)
         for ℓ ∈ 2:8, m ∈ 0:ℓ
             @test h[ℓ, -m](binary, pn) ≈ (-1)^ℓ * conj(h[ℓ, m](binary, pn)) rtol = ϵ
         end
@@ -69,7 +69,7 @@ end
     split = PNApproximation((default=7//2, waveform=1))
     only_waveform = PNApproximation((waveform=2,))
     for T ∈ number_types
-        binary = sample(T)
+        binary = black_holes(T)
         for (ℓ, m) ∈ ((2, 2), (2, 1), (2, -2), (3, 3), (4, 4), (2, 0))
             @test h[ℓ, m](binary, split) == h[ℓ, m](binary, PNApproximation(1))
             @test h[ℓ, m](binary, only_waveform) == h[ℓ, m](binary, PNApproximation(2))
@@ -93,7 +93,7 @@ end
     # which is an open question, so they are not checked.
     using PostNewtonian: h
 
-    binary = sample()
+    binary = black_holes()
     approximations = (
         PNApproximation(), PNApproximation(7//2), PNApproximation((default=3, waveform=2))
     )
@@ -152,13 +152,13 @@ end
 
     for T ∈ (Float64, BigFloat)
         ϵ = 256eps(T)
-        binary = sample(T)
+        binary = black_holes(T)
         for ℓ ∈ 7:40, m ∈ 1:ℓ
             @test h[ℓ, m](binary, PNApproximation()) ≈ printed(ℓ, m, binary) rtol = ϵ
         end
     end
-    @test_throws OverflowError h[85, 84](sample(Float64), PNApproximation())
+    @test_throws OverflowError h[85, 84](black_holes(Float64), PNApproximation())
     ϵ = 256eps(BigFloat)
-    binary = sample(BigFloat)
+    binary = black_holes(BigFloat)
     @test h[85, 84](binary, PNApproximation()) ≈ printed(85, 84, binary) rtol = ϵ
 end
