@@ -61,7 +61,7 @@ public incomplete, replacements, atorder
 public Coordinates, SpinVariables, IncompleteOrders
 
 include("core/ascii_names.jl")
-public ascii_name, unicode_name
+public ascii_name, unicode_name, @ascii_keywords
 
 include("core/dimensions.jl")
 public Dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless, exponents, mass_dimension
