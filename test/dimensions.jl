@@ -60,8 +60,8 @@ end
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂
-    using PostNewtonian.PNExpressions: Γ
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ
+    using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
 
     written = [
         (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
@@ -72,7 +72,7 @@ end
         (χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂, Rʷ, Rˣ, Rʸ, Rᶻ) => Dimensionless,
         (Φ,) => 𝐀,
-        (Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂) => 𝐀 / 𝐓,
+        (Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ) => 𝐀 / 𝐓,
         (r, r₀′, r′) => 𝐋,
         (L⃗_N, S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂) => Dimensionless,
@@ -100,12 +100,14 @@ end
     # evaluated under the approximation that keeps every known term, on a binary of two
     # black holes, for which every one of them has a formula.  A quantity that is zero on
     # this binary would pass whatever its declaration, so it is not compared; with the
-    # spins along `ℓ̂`, those are the precession spin `χₚ` and the components of the spins
-    # and of the rotor along `𝐢` and `𝐣`, until a state with precessing spins exists, and
-    # the tidal deformabilities of the black holes.  The item requires exactly this list, so
-    # it fails when a quantity stops being zero.
-    using PostNewtonian: dimension, mass_dimension, χₚ
+    # spins along `ℓ̂`, those are the precession spin `χₚ`, the components of the spins and
+    # of the rotor along `𝐢` and `𝐣`, and the precession `Ω⃗ₚ` of the orbit with its
+    # spin–spin part `ϖ⃗ₛₛ`, until a state with precessing spins exists, and the tidal
+    # deformabilities of the black holes.  The item requires exactly this list, so it fails
+    # when a quantity stops being zero.
+    using PostNewtonian: dimension, mass_dimension, χₚ, Ω⃗ₚ
     using PostNewtonian: Λ₁, Λ₂, Λ̃
+    using PostNewtonian.PNExpressions: ϖ⃗ₛₛ
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
 
     ϵ = 8eps()
@@ -122,5 +124,5 @@ end
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(vanishing) == Set([χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Λ₁, Λ₂, Λ̃])
+    @test Set(vanishing) == Set([χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Ω⃗ₚ, ϖ⃗ₛₛ, Λ₁, Λ₂, Λ̃])
 end
