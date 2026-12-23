@@ -29,8 +29,8 @@ The default imports include the predicates in which a domain is written, such as
 imports one of those four names, or defines it with `@variable` or `@pn_expression`, in the
 statements of its body, and not in a file that it includes, keeps its own; any other
 definition under one of them is an error.  Inside the package, a module that is made before
-one of them exists is made without it: the vocabulary defines `c` and `G`, and the formula
-modules of the states come before `swapped` and `aligned` are declared.
+one of them exists is made without it: the vocabulary defines `c` and `G`, and it is made
+before `swapped` and `aligned` are declared.
 
 # The domain
 

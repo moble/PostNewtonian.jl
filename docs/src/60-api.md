@@ -174,6 +174,13 @@ Pages = ["variables/finite_size.jl"]
 
 ## The kinds of binary
 
+### Relations between binaries
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/relations.jl"]
+```
+
 ### Quasicircular orbits with aligned spins
 
 ```@autodocs
@@ -200,13 +207,6 @@ Pages = ["binaries/validity.jl"]
 ```@autodocs
 Modules = [PostNewtonian]
 Pages = ["binaries/check_state.jl"]
-```
-
-### Relations between binaries
-
-```@autodocs
-Modules = [PostNewtonian]
-Pages = ["binaries/relations.jl"]
 ```
 
 ## The package's expressions
