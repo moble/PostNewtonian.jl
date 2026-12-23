@@ -209,3 +209,31 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 #-
 end # module Favata2008
+
+@testitem "Favata (2008) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The modes of the memory hold for orbits without eccentricity, with spins in any
+    # direction, and the domain doesn't name a convention, so precessing binaries and a
+    # sample in ADM coordinates are inside, and an eccentric binary is outside.  The modes
+    # are evaluated through `ℓ = 8`, together with the paper's (10,0) mode.
+    using PostNewtonian: check_reference, Favata2008
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, eccentric
+    using .ReferenceSamples: harmonic, adm
+
+    @test isempty(
+        check_reference(
+            Favata2008,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            aligned_spins => adm;
+            outside=(eccentric => harmonic,),
+        ),
+    )
+end
