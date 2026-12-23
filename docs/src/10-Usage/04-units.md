@@ -76,20 +76,24 @@ be absent from the formula beside it.  For example, `Ω` is declared as
 | :--- | :--- | :--- |
 | `G` | `𝐋^3 / (𝐌 * 𝐓^2)` | 0 |
 | `c` | `𝐋 / 𝐓` | 0 |
-| `M₁`, `M₂`, `M`, `μ` | `𝐌` | 1 |
+| `M₁`, `M₂`, `M`, `μ`, `ℳ` | `𝐌` | 1 |
 | `ν`, `δ`, `v`, `x`, `γₚₙ` | `Dimensionless` | 0 |
-| `χ⃗₁`, `χ⃗₂`, `χ₁ˡ`, `χ₂ˡ` | `Dimensionless` | 0 |
+| `χ⃗₁`, `χ⃗₂`, `χ₁ˡ`, `χ₂ˡ`, `χ₁`, `χ₂`, `χₑ`, `χₚ` | `Dimensionless` | 0 |
 | `R`, `n̂`, `λ̂`, `ℓ̂` | `Dimensionless` | 0 |
 | `Φ` | `𝐀` | 0 |
 | `Ω` | `𝐀 / 𝐓` | −1 |
 | `r`, `r₀′` | `𝐋` | 1 |
 | `S⃗₁`, `S⃗₂`, `S⃗`, `Σ⃗` | `𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)` | 2 |
+| `L⃗_N` | `𝐌 * 𝐋^2 / (𝐓 * 𝐀)` | 2 |
+| `Λ₁`, `Λ₂`, `Λ̃`, `κ₁`, `κ₂`, `λ₁`, `λ₂` | `Dimensionless` | 0 |
 | `ℰ`, `ℰ′` | `𝐌 * 𝐋^2 / 𝐓^2` | 1 |
 | `ℱ` | `𝐌 * 𝐋^2 / 𝐓^3` | 0 |
 | `h[ℓ, m]` | `𝐋` | 1 |
 | `v̇ₜ₁` | `𝐓^-1` | −1 |
 
-The modes `h[ℓ, m]` store the strain times the distance to the
-source, which is why they have the dimension of a length.  The
-conversion of inputs and outputs to physical units, with Unitful.jl,
-will be added in a later version.
+The Newtonian orbital angular momentum `L⃗_N` is an angular momentum,
+while the spins are ``c`` times one, so the two differ by the
+dimension of ``c``.  The modes `h[ℓ, m]` are those of the strain
+times the distance to the source, so they have the dimension of a
+length.  The conversion of inputs and outputs to physical units, with
+Unitful.jl, will be added in a later version.
