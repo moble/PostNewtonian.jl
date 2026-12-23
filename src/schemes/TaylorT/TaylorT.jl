@@ -1,6 +1,17 @@
 # The TaylorT1, TaylorT4, and TaylorT5 schemes, which differ only in how v̇ is computed.
 
 """
+    TaylorT
+
+The family of schemes in which the rate of change of [`v`](@ref) comes from the balance of
+energy, and the schemes differ only in where the series of that rate is truncated.
+
+Each member holds an [`Approximation`](@ref), and [`v̇ₜ`](@ref)`(scheme)` is its rate of
+`v`.  The [`tangent`](@ref) and the [`termination`](@ref) are written once for the family.
+"""
+abstract type TaylorT <: Scheme end
+
+"""
     TaylorT1(approximation)
 
 The scheme in which the rate of change of [`v`](@ref) is [`v̇ₜ₁`](@ref), the ratio
@@ -11,18 +22,24 @@ constant: spins along `ℓ̂` do not precess, and the energy and the angular mom
 horizons absorb are not included yet.  The [`tangent`](@ref) is written for a binary whose
 state is [`Quasicircular`](@ref).
 """
-struct TaylorT1{A<:Approximation} <: Scheme
+struct TaylorT1{A<:Approximation} <: TaylorT
     approximation::A
 end
 
-approximation(scheme::TaylorT1) = scheme.approximation
+approximation(scheme::TaylorT) = scheme.approximation
 
-function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT1)
-    return tangent(
-        binary,
-        v => v̇ₜ₁(binary, approximation(scheme)),
-        Φ => Ω(binary, approximation(scheme)),
-    )
+"""
+    v̇ₜ(scheme)
+
+The rate of change of [`v`](@ref) under a scheme of the [`TaylorT`](@ref) family, as a
+quantity, such as [`v̇ₜ₁`](@ref) for [`TaylorT1`](@ref).
+"""
+function v̇ₜ end
+v̇ₜ(::TaylorT1) = v̇ₜ₁
+
+function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT)
+    a = approximation(scheme)
+    return tangent(binary, v => v̇ₜ(scheme)(binary, a), Φ => Ω(binary, a))
 end
 
 @testitem "TaylorT1 upholds the contract of a scheme" begin
