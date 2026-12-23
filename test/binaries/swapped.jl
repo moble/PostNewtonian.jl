@@ -5,19 +5,19 @@
     # one of a few ways, which the table below gives for every quantity of the package: a
     # quantity of one body becomes its partner of the other, as `M₁` becomes `M₂`; an even
     # quantity, such as `ν` or `ℱ`, is unchanged; an odd one, such as `δ` or `n̂`, changes
-    # sign; the mode `h[ℓ, m]`, in the frame of the binary, gains the factor `(-1)^m`; and
-    # the frame turns by π about `ℓ̂`, so that `Φ` becomes `Φ + π` and `R` becomes `R 𝐤`,
-    # whose components are `(-Rᶻ, Rʸ, -Rˣ, Rʷ)`.  A quantity without an entry fails.  This
-    # item checks the table on a quasicircular and a quasispherical binary of two black
-    # holes and on a quasispherical binary of a black hole and a neutron star, whose `Λ₁`
-    # must be the `Λ₂` of the original, in `Float64` and `BigFloat`.  A value that the
-    # binary stores is compared exactly, and a computed one to within `ϵ = 8eps(T)`, so a
-    # formula that orders the bodies, such as one written with `√(1 - 4ν)` in place of the
-    # signed `δ`, fails by a relative error of order one.  Swapping twice gives the same
-    # binary physically, with `Φ + 2π` and `-R`, so the quantities, and not the states, are
-    # compared after a second swap.  A quantity whose page holds only for black holes, such
-    # as the precession `Ω⃗ᵪ₁`, raises `IncompatibleBinary` for the binary with a neutron
-    # star, and those are listed.
+    # sign; a mode `h[ℓ, m]` or `Ψ_M[ℓ, m]`, in the frame of the binary, gains the factor
+    # `(-1)^m`; and the frame turns by π about `ℓ̂`, so that `Φ` becomes `Φ + π` and `R`
+    # becomes `R 𝐤`, whose components are `(-Rᶻ, Rʸ, -Rˣ, Rʷ)`.  A quantity without an entry
+    # fails.  This item checks the table on a quasicircular and a quasispherical binary of
+    # two black holes and on a quasispherical binary of a black hole and a neutron star,
+    # whose `Λ₁` must be the `Λ₂` of the original, in `Float64` and `BigFloat`.  A value
+    # that the binary stores is compared exactly, and a computed one to within
+    # `ϵ = 8eps(T)`, so a formula that orders the bodies, such as one written with
+    # `√(1 - 4ν)` in place of the signed `δ`, fails by a relative error of order one.
+    # Swapping twice gives the same binary physically, with `Φ + 2π` and `-R`, so the
+    # quantities, and not the states, are compared after a second swap.  A quantity whose
+    # page holds only for black holes, such as the precession `Ω⃗ᵪ₁`, raises
+    # `IncompatibleBinary` for the binary with a neutron star, and those are listed.
     using PostNewtonian: PostNewtonian, swapped, isstored, NeutronStar, BHNS
     using PostNewtonian: IncompatibleBinary, isbinaryblackhole
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, Φ, Ω, R, n̂, λ̂, ℓ̂, γₚₙ, r, r₀′
@@ -25,7 +25,7 @@
     using PostNewtonian: Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
     using Quaternionic: 𝐤
 
@@ -62,6 +62,7 @@
     foreach(q -> table[q] = negated(q), odd)
     for ℓ ∈ 2:4, m ∈ (-ℓ):ℓ
         table[h[ℓ, m]] = binary -> (-1)^m * h[ℓ, m](binary, approximation)
+        table[Ψ_M[ℓ, m]] = binary -> (-1)^m * Ψ_M[ℓ, m](binary, approximation)
     end
     table[Φ] = binary -> Φ(binary) + π
     table[R] = binary -> R(binary) * 𝐤
