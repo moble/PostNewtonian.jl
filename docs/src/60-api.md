@@ -276,6 +276,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/flux.jl"]
 ```
 
+### The precession
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/precession.jl"]
+```
+
 ### The separation
 
 ```@autodocs
