@@ -30,8 +30,15 @@ This is the mapping by which a formula for aligned spins is applied to a binary 
 precess — for example, as `ℱ(aligned(binary))` inside another formula.  The result has a
 frame of its own, with `ℓ̂` along `ẑ`, so it is for formulas whose values do not depend on
 the frame: scalars, and modes in the co-orbital frame.
+
+The method depends on the trait of the orbit.  A binary on a noneccentric orbit becomes a
+[`Quasicircular`](@ref) binary with the same parameters, masses, `v`, and `Φ`, and with the
+components [`χ₁ˡ`](@ref) and [`χ₂ˡ`](@ref) of its spins along `ℓ̂`.  The frame of the result
+is turned about `ẑ` by `Φ`.  The projection of an eccentric binary is not written yet, so it
+raises a `MethodError` rather than dropping the eccentricity.
 """
 function aligned end
+aligned(binary::Binary) = aligned(binary, orbit_trait(binary))
 
 """
     swapped(binary)
