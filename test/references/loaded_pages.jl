@@ -11,9 +11,8 @@
     # a formula and then promoted back to `BigFloat` would pass, because only the type is
     # checked.  The values are not compared with anything; this is not `check_reference`,
     # which is to be written in stage 5.  Of Bohé et al., `γ`, `ϖ`, and `ϖ⃗` need the
-    # separation `r`, which does not have a formula until stage 5, and `Ω⃗₂` needs
-    # `swapped`, which does not have a method yet, so each must raise `MissingVariable` or
-    # `MethodError` rather than return a value.  The domains of Bohé et al. and
+    # separation `r`, which does not have a formula until stage 5, so each must raise
+    # `MissingVariable` rather than return a value.  The domains of Bohé et al. and
     # Marsat et al. name harmonic coordinates and the spins of conserved norm under the
     # covariant condition, so ADM coordinates or the canonical spins of Newton and Wigner
     # must raise `IncompatibleBinary` there, and must not change anything in the modules
@@ -42,10 +41,9 @@
     end
 
     without_r = (BoheEtAl2012.γ, BoheEtAl2012.ϖ, BoheEtAl2012.ϖ⃗)
-    without_swapped = (BoheEtAl2012.Ω⃗₂,)
     references = (BoheEtAl2012, MarsatEtAl2013, Blanchet2013, Blanchet2024)
     harmonic_only = (BoheEtAl2012, MarsatEtAl2013)
-    @test all(q -> q ∈ formulas(BoheEtAl2012), (without_r..., without_swapped...))
+    @test all(q -> q ∈ formulas(BoheEtAl2012), without_r)
 
     pn = PNApproximation()
     adm = PNApproximation(; coordinates=ADM())
@@ -54,8 +52,6 @@
         for reference ∈ references, q ∈ formulas(reference)
             if q ∈ without_r
                 @test_throws MissingVariable q(binary, pn)
-            elseif q ∈ without_swapped
-                @test_throws MethodError q(binary, pn)
             else
                 value = q(binary, pn)
                 @test all(isfinite, value)

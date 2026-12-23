@@ -33,6 +33,11 @@ end
     return Quasicircular{T}(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
 end
 
+# The rotor `exp(Φ 𝐤 / 2)` becomes `R 𝐤` when `Φ` becomes `Φ + π`.
+function swapped(state::Quasicircular)
+    return Quasicircular(state.M₂, state.M₁, state.χ₂ˡ, state.χ₁ˡ, state.v, state.Φ + π)
+end
+
 spin_trait(::Type{<:Quasicircular}) = AlignedSpins
 orbit_trait(::Type{<:Quasicircular}) = NoneccentricOrbit
 
