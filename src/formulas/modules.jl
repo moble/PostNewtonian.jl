@@ -1,4 +1,4 @@
-# `@formulas`, `iscompatible`, and `check_reference`.
+# `@formulas` and `iscompatible`.
 
 """
     @formulas module Name
@@ -284,17 +284,3 @@ function misplaced_test(ex::Expr)
     end
     return nothing
 end
-
-"""
-    check_reference(reference, samples...)
-
-A list of the ways in which the reference module `reference` fails its contract, which is
-empty for a module that upholds it.
-
-The test item that follows a module calls this with sample binaries, some inside the domain
-of the module and some outside.  Three things are checked: every formula of the module
-evaluates on a sample inside the domain; a sample outside the domain raises
-[`IncompatibleBinary`](@ref); and the values agree across number types, one of which cannot
-be combined with a floating-point number, so a formula that passes has rounded nothing.
-"""
-function check_reference end

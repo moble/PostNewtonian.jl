@@ -2,7 +2,7 @@ module PostNewtonian
 
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
-using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor
+using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor, components
 using Random: Random, AbstractRNG, Xoshiro
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
 # A test item may be given in the source, as one does beside each state.
@@ -77,9 +77,10 @@ include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals
 
 include("formulas/modules.jl")
-public @formulas, check_reference
+public @formulas
 
 include("formulas/check_reference.jl")
+public check_reference
 
 include("formulas/derivatives.jl")
 public Derivative, rate
