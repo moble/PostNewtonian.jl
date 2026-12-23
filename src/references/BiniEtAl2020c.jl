@@ -23,9 +23,7 @@ import PostNewtonian: ν
 #
 # Section II defines the nonlocal part of the action with the separation in harmonic
 # coordinates, so the domain names them.  The coefficient does not involve the spins.
-iscompatible(binary, approximation) =
-    isbound(binary) &&
-    coordinates(approximation) isa Harmonic
+iscompatible(binary, approximation) = isbound(binary) && isharmonic(approximation)
 
 # ## The logarithm of the potential at 6PN
 #
