@@ -100,18 +100,17 @@ end
 
 @testitem "Exchanging the bodies negates `Σ⃗` but not `S⃗`" setup = [VocabularySamples] begin
     # The labels of the bodies are not ordered, so the total spin `S⃗` is unchanged when they
-    # are exchanged and `Σ⃗` changes sign, as stated in its docstring.  The package does not
-    # yet have `swapped` for a state, so the exchanged binary is made by hand, with the
-    # masses and the spins exchanged and `π` added to the phase, which reverses `n̂` and
-    # leaves `ℓ̂` alone.  `ℓ̂` is computed from the phase, so the comparisons are to within
-    # `ϵ = 8eps(T)` of the length of each vector.  A failure means that the two bodies are
-    # not treated alike by the spin variables, although their labels are arbitrary.
-    using PostNewtonian: S⃗, Σ⃗
+    # are exchanged by `swapped` and `Σ⃗` changes sign, as stated in its docstring.
+    # `swapped` adds `π` to the phase, which reverses `n̂` and leaves `ℓ̂` alone, and `ℓ̂`
+    # is computed from the phase, so the comparisons are to within `ϵ = 8eps(T)` of the
+    # length of each vector.  A failure means that the two bodies are not treated alike by
+    # the spin variables, although their labels are arbitrary.
+    using PostNewtonian: S⃗, Σ⃗, swapped
     using PostNewtonian.PNVariables: Sˡ, Σˡ
 
     for T ∈ number_types, (m₁, m₂) ∈ ((6//10, 4//10), (1//2, 1//2), (7//3, 2//3))
         binary = sample(T; M₁=m₁, M₂=m₂, χ₁ˡ=3//10, χ₂ˡ=-1//5, Φ=1)
-        exchanged = sample(T; M₁=m₂, M₂=m₁, χ₁ˡ=-1//5, χ₂ˡ=3//10, Φ=1 + T(π))
+        exchanged = swapped(binary)
         ϵ = 8eps(T)
         @test isapprox(S⃗(exchanged), S⃗(binary); rtol=ϵ)
         @test isapprox(Σ⃗(exchanged), -Σ⃗(binary); rtol=ϵ)
