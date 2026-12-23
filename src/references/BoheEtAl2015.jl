@@ -33,9 +33,9 @@ import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
 # The quadrupole that a body's spin induces is proportional to the constant ``κ`` of
 # Eq. (2.5), which the paper calls the quadrupolar polarisability.  The constants of the two
 # bodies are ``κ_1`` and ``κ_2``, the package's `κ₁` and `κ₂`.  Below Eq. (3.28) the paper
-# defines ``κ_+ = κ_1 + κ_2`` and ``κ_- = κ_1 - κ_2``, which are the package's `κ₊` and
-# `κ₋`.
-import PostNewtonian: κ₊, κ₋
+# defines ``κ_+ = κ_1 + κ_2`` and ``κ_- = κ_1 - κ_2``, as [Marsat2014](@citet) does, and the
+# module imports them from that page.
+import ..Marsat2014: κ₊, κ₋
 
 # Section III D defines the orbital frequency ``ω`` by
 # ``\dot{\mathbf{n}} = ω \boldsymbol{λ}``.  It introduces ``x = (G m ω / c^3)^{2/3}`` and
