@@ -26,8 +26,13 @@ end
 
 # The name of the first condition that fails after a step, or `nothing`.  `termination` is
 # given the derivative of the dense output, which is the tangent to within the tolerances.
+# The solver accepts a step as short as `dtmin` even where its numbers are not finite, and
+# saves a step only after this function returns, so such a step is taken back here.
 function failed_condition(f::RightHandSide, u, t, integrator, dtmin)
-    (all(isfinite, u) && isfinite(t) && isfinite(integrator.dt)) || return :nonfinite
+    if !(all(isfinite, u) && isfinite(t) && isfinite(integrator.dt))
+        integrator.u, integrator.t = integrator.uprev, integrator.tprev
+        return :nonfinite
+    end
     abs(integrator.dt) ≤ dtmin && return :dtmin
     binary = relabeled(f, u)
     rates = relabeled(typeof(binary.state), get_du(integrator))
