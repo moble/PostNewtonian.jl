@@ -5,6 +5,13 @@
 
 A black hole, as a body of a binary.  It does not have any fields, because a black hole is
 described by its mass and its spin, which the state stores.
+
+The parameters by which a body differs from a point mass have fixed values for a black hole:
+the constants of the quadrupole and of the octupole that its spin induces are `κ = λ = 1`,
+and its tidal deformability is `Λ = 0`.  The constant `κ` is defined in Eq. (21) of
+[AbacEtAl2025](@cite), which cites [Thorne1980](@citet) for the value 1 of a black hole, and
+[Marsat2014](@citet) chooses the numerical factors of `κ` and `λ` so that both are 1 for a
+black hole.
 """
 struct BlackHole end
 
@@ -101,4 +108,41 @@ const NSNS{S} = Binary{S,<:Bodies{<:NeutronStar,<:NeutronStar}}
 function NSNS(state::BinaryState, star₁::NeutronStar, star₂::NeutronStar)
     T = promote_type(numbertype(state), numbertype(star₁), numbertype(star₂))
     return Binary(map(T, state), Bodies(NeutronStar{T}(star₁), NeutronStar{T}(star₂)))
+end
+
+"""
+    BodyVariables
+
+The formula module of the bodies, which gives each parameter of the bodies, from
+[`Λ₁`](@ref) to [`λ₂`](@ref), a formula for a binary whose parameters are
+[`Bodies`](@ref).
+
+The formulas read the parameters of each body from its kind: the fixed values of a
+[`BlackHole`](@ref), and the stored values of a [`NeutronStar`](@ref).  A new kind of body
+adds a method of each of the three functions `Λ`, `κ`, and `λ` of this module, for one
+body, rather than six formulas.  On a binary whose parameters don't store bodies, such as
+one made from a state alone, each of the six still raises [`MissingVariable`](@ref) when it
+is called with an approximation, and [`MissingApproximation`](@ref) without one.
+"""
+@formulas module BodyVariables
+import PostNewtonian: Bodies, BlackHole, NeutronStar, BinaryState
+import PostNewtonian: Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂
+
+iscompatible(binary, approximation) = true
+
+# The parameters of one body, by its kind.
+Λ(::BlackHole) = 0
+κ(::BlackHole) = 1
+λ(::BlackHole) = 1
+Λ(star::NeutronStar) = star.Λ
+κ(star::NeutronStar) = star.κ
+λ(star::NeutronStar) = star.λ
+
+@variable Λ₁(binary::Binary{<:BinaryState,<:Bodies}) = Λ(binary.parameters.body₁)
+@variable Λ₂(binary::Binary{<:BinaryState,<:Bodies}) = Λ(binary.parameters.body₂)
+@variable κ₁(binary::Binary{<:BinaryState,<:Bodies}) = κ(binary.parameters.body₁)
+@variable κ₂(binary::Binary{<:BinaryState,<:Bodies}) = κ(binary.parameters.body₂)
+@variable λ₁(binary::Binary{<:BinaryState,<:Bodies}) = λ(binary.parameters.body₁)
+@variable λ₂(binary::Binary{<:BinaryState,<:Bodies}) = λ(binary.parameters.body₂)
+
 end
