@@ -1,4 +1,57 @@
-# Random binaries, drawn from the prior with which LIGO, Virgo, and KAGRA analyze events.
+# Example binaries: named configurations from numerical relativity, and random binaries
+# drawn from the prior with which LIGO, Virgo, and KAGRA analyze events.
+
+"""
+    superkick(; χ=99//100, v=1//5)
+    superkick(; chi=99//100, v=1//5)
+
+A binary of two black holes in the "superkick" configuration: equal masses, and spins of
+equal magnitude `χ` that point in opposite directions in the orbital plane.
+
+[CampanelliEtAl2007a](@citet) predicted that these spins give the remnant a large recoil,
+and [GonzalezEtAl2007](@citet) and [CampanelliEtAl2007b](@citet) found it in simulations.
+The recoil depends on the azimuth of the spins near the merger, as a sinusoid, so this
+binary is one member of a family.
+
+The spins are `χ⃗₁ = χ 𝐢` and `χ⃗₂ = -χ 𝐢`, along the separation [`n̂`](@ref) at the start,
+since the rotor is the identity and the phase is 0.  The state is
+[`Quasispherical`](@ref PostNewtonian.Quasispherical), which cannot be evolved yet.  The
+recoil itself is made in the merger, which post-Newtonian approximations do not describe.
+The configuration of [`hangup_kick`](@ref) gives a recoil larger by about a third for
+nearly maximal spins [LoustoZlochower2011](@cite).
+"""
+@ascii_keywords function superkick(; χ=99//100, v=1//5)
+    return BBH(; M₁=1//2, M₂=1//2, χ⃗₁=(χ, 0, 0), χ⃗₂=(-χ, 0, 0), v)
+end
+
+"""
+    hangup_kick(; χ=97//100, θ=deg2rad(50.98), ϕ=deg2rad(30), v=1//5)
+    hangup_kick(; chi=97//100, theta=deg2rad(50.98), phi=deg2rad(30), v=1//5)
+
+A binary of two black holes in the "hangup kick" configuration of
+[LoustoZlochower2011](@citet), which gives a larger recoil than [`superkick`](@ref): equal
+masses, and spins of equal magnitude `χ` at the same polar angle `θ` from the orbital axis,
+whose projections on the orbital plane are opposite.
+
+The spins are `χ⃗₁ = χ (sin θ cos ϕ 𝐢 + sin θ sin ϕ 𝐣 + cos θ 𝐤)` and
+`χ⃗₂ = χ (-sin θ cos ϕ 𝐢 - sin θ sin ϕ 𝐣 + cos θ 𝐤)`, so that `ϕ` is the angle between the
+separation [`n̂`](@ref) and the projection of `χ⃗₁`, as in Fig. 1 of [LoustoHealy2019](@cite),
+which is the source of the default `χ`, `θ`, and `ϕ`.  The spins of its eight simulations
+have the magnitude 0.97, for which the fit of [LoustoZlochower2011](@cite) predicts the
+largest recoil at `θ = 50.98°`, and the simulations differ in `ϕ`.  The recoil was largest
+for `ϕ = 30°`, but the simulations start much closer to the merger, at a separation of `9M`.
+At the default `v`, an angle of 30° doesn't have this meaning.  The default angles are
+computed in the floating-point type of `χ`.  The state is
+[`Quasispherical`](@ref PostNewtonian.Quasispherical), which cannot be evolved yet.
+"""
+@ascii_keywords function hangup_kick(;
+    χ=97//100, θ=deg2rad(5098 * float(one(χ)) / 100), ϕ=deg2rad(30 * float(one(χ))), v=1//5
+)
+    in_plane = (sin(θ) * cos(ϕ), sin(θ) * sin(ϕ))
+    χ⃗₁ = χ .* (in_plane..., cos(θ))
+    χ⃗₂ = χ .* (.-in_plane..., cos(θ))
+    return BBH(; M₁=1//2, M₂=1//2, χ⃗₁, χ⃗₂, v)
+end
 
 """
     LVKPrior(BBH, T=Float64; δₘₐₓ=7//9, χₘₐₓ=99//100, v=1//5)
