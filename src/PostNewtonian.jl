@@ -142,25 +142,26 @@ public superkick, hangup_kick, LVKPrior
 # One file for each source.  A page cannot load until the vocabulary that it imports is
 # written, so each one stays in the block below until then.  The pages are included in
 # order of publication, both above the block and inside it.
+include("references/SasakiTagoshi2003.jl")
+include("references/HannaEtAl2008.jl")
+include("references/Fujita2012.jl")
 include("references/BoheEtAl2012.jl")
+include("references/JaranowskiSchafer2013.jl")
+include("references/BiniDamour2013a.jl")
 include("references/MarsatEtAl2013.jl")
 include("references/Blanchet2013.jl")
+include("references/BiniDamour2013b.jl")
+include("references/BlanchetEtAl2023c.jl")
 include("references/Blanchet2024.jl")
 
 if false
     include("references/Kidder1995.jl")
     include("references/Alvi2001.jl")
-    include("references/SasakiTagoshi2003.jl")
-    include("references/HannaEtAl2008.jl")
     include("references/Racine2008.jl")
     include("references/Favata2008.jl")
     include("references/VinesEtAl2011.jl")
     include("references/FayeEtAl2012a.jl")
-    include("references/Fujita2012.jl")
     include("references/BuonannoEtAl2012.jl")
-    include("references/JaranowskiSchafer2013.jl")
-    include("references/BiniDamour2013a.jl")
-    include("references/BiniDamour2013b.jl")
     include("references/FayeEtAl2014.jl")
     include("references/BoyleEtAl2014.jl")
     include("references/Marsat2014.jl")
@@ -169,7 +170,6 @@ if false
     include("references/BiniEtAl2020b.jl")
     include("references/BiniEtAl2020c.jl")
     include("references/MitmanEtAl2022.jl")
-    include("references/BlanchetEtAl2023c.jl")
     include("references/PortoRiva2026.jl")
 end
 
