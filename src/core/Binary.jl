@@ -63,6 +63,9 @@ order belongs here.  Where the variables of a state are themselves defined by a 
 the averaged variables of a near-identity transformation are, the order of that series is
 part of what the numbers mean, and the parameters record it.  The order at which a formula
 is truncated is another thing, and belongs to an [`Approximation`](@ref).
+
+A subtype that stores numbers has a method of [`map_numbers`](@ref), so that the number type
+of a whole binary can be changed.
 """
 abstract type BinaryParameters end
 
@@ -75,6 +78,29 @@ A quantity whose value follows from the state alone can be evaluated on such a b
 one that reads a body raises [`MissingVariable`](@ref).
 """
 struct NoParameters <: BinaryParameters end
+
+"""
+    map_numbers(f, parameters)
+    map_numbers(f, body)
+
+The parameters of a binary, or one body in them, with the function `f` applied to each
+number that they store.
+
+When the number type of a state changes, as in [`with`](@ref), the parameters of its binary
+are converted by this function.  There, `f` promotes each number to the new type, so a
+number of a wider type keeps its own.  By default the argument is returned unchanged, which
+is right for whatever doesn't store numbers, such as [`NoParameters`](@ref) or a
+[`BlackHole`](@ref).  A type of your own that stores numbers needs a method, such as this
+one for parameters `Masses` that store `M₁` and `M₂`:
+
+```julia
+PostNewtonian.map_numbers(f, masses::Masses) = Masses(f(masses.M₁), f(masses.M₂))
+```
+
+Without that method, its numbers keep their own type, so a formula on a binary of `BigFloat`
+is only as accurate as they are.
+"""
+map_numbers(f, x) = x
 
 """
     Binary(state, parameters)

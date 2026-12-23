@@ -32,7 +32,7 @@ public MissingVariable, MissingApproximation, IncompatibleBinary
 
 include("core/Binary.jl")
 export Binary
-public BinaryState, BinaryParameters, NoParameters
+public BinaryState, BinaryParameters, NoParameters, map_numbers
 
 include("core/binary_traits.jl")
 public isnonspinning,

@@ -50,9 +50,50 @@ function swapped end
 
 A copy of a binary with some of its stored values changed, as in `with(binary; v=0.3)`, or a
 copy of an approximation with some of its parts changed, as in `with(approximation;
-coordinates=ADM())`.
+coordinates=ADM())`.  The second form is not written yet.
+
+Each name may be given in either spelling, as in `with(binary; Phi=0)`.  Only a value that
+the state stores can be changed, so the spins of a quasispherical state, which stores their
+components, are changed as in `with(binary; χ₁ˣ=0.1)`.  The number type of the result is
+the promotion of the binary's and of the new values', so `with(binary; v=big(3)/10)` is a
+binary of `BigFloat`.  The parameters are kept, and [`map_numbers`](@ref) converts each of
+their numbers to the promotion of that type and its own.  A star of `BigFloat` beside a
+state of `Float64` therefore keeps its digits.
 """
 function with end
+
+function with(binary::Binary; changes...)
+    state = binary.state
+    S = typeof(state)
+    names = map(unicode_name, keys(changes))
+    allunique(names) || throw(
+        ArgumentError(
+            "\nA stored value was given twice, once in each spelling.\n" *
+            "Got `$(join(keys(changes), ", "))`.\n" *
+            "See the docstring of `with`.",
+        ),
+    )
+    given = NamedTuple{names}(values(values(changes)))
+    for name ∈ names
+        hasfield(S, name) || throw(
+            ArgumentError(
+                "\nOnly a value that the state stores can be changed, and this\n" *
+                "one is not stored.\n" *
+                "Got `$name`.\n" *
+                "Fields: `$(join(fieldnames(S), ", "))`\n" *
+                "See the docstring of `with`.",
+            ),
+        )
+    end
+    T = promote_type(numbertype(state), map(numbertype, values(given))...)
+    fields = map(
+        name -> haskey(given, name) ? given[name] : getfield(state, name), fieldnames(S)
+    )
+    # A number of the parameters may have a wider type than `T`, which it keeps.
+    promoted(x) = convert(promote_type(T, typeof(x)), x)
+    parameters = map_numbers(promoted, binary.parameters)
+    return Binary(StaticArrays.similar_type(S, T)(fields...), parameters)
+end
 
 """
     solved(binary, q => value, approximation; varying)
