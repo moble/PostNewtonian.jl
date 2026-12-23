@@ -783,6 +783,16 @@ function named(::Type{Variable}, q::PNExpression, binary, approximation)
     )
 end
 
+# Inference would give up on a member of a family that names another member through the
+# same general formula, as `h[7, -1]` does; this tells the compiler that the recursion ends.
+# So a general member must only name members that reach an explicit one, or inference
+# would not end.
+if hasfield(Method, :recursion_relation)
+    for method ∈ methods(named)
+        method.recursion_relation = Returns(true)
+    end
+end
+
 # A name in call position with one argument, as in `ℱ(aligned(binary))`: a quantity is
 # evaluated on the other binary under the same approximation, and anything else is called.
 @inline called(kind, q::Quantity, other, approximation) = q(other, approximation)
