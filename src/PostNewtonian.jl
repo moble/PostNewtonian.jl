@@ -149,6 +149,7 @@ if false
     include("references/VinesEtAl2011.jl")
     include("references/FayeEtAl2012a.jl")
     include("references/Fujita2012.jl")
+    include("references/BuonannoEtAl2012.jl")
     include("references/JaranowskiSchafer2013.jl")
     include("references/BiniDamour2013a.jl")
     include("references/BiniDamour2013b.jl")

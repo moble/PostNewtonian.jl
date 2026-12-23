@@ -43,8 +43,19 @@ import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sλ, Sˡ as Sₗ, Σⁿ as Σₙ
 # [BuonannoEtAl2012](@citet) defines ``\vec{S}_0^+``, and ``\vec{S}_0^-`` is obtained from
 # it by exchanging the labels of the bodies, as the sentence below that equation says.  Both
 # depend on the constants ``κ_1`` and ``κ_2`` of the quadrupoles induced by the spins, and
-# for two black holes both equal ``M (\vec{S}_1/M_1 + \vec{S}_2/M_2)``.
-import PostNewtonian: S₀⁺ₙ, S₀⁺λ, S₀⁺ₗ, S₀⁻ₙ, S₀⁻λ, S₀⁻ₗ
+# for two black holes both equal ``M (\vec{S}_1/M_1 + \vec{S}_2/M_2)``.  The module
+# imports them from the page of that paper, where they are computed in real numbers, so a
+# binary with ``κ_1 κ_2 > 1`` raises a `DomainError` there.
+import ..BuonannoEtAl2012: S⃗₀⁺, S⃗₀⁻
+import PostNewtonian: n̂, λ̂, ℓ̂
+
+# Their components are written with the subscripts above.
+@variable S₀⁺ₙ = S⃗₀⁺ ⋅ n̂
+@variable S₀⁺λ = S⃗₀⁺ ⋅ λ̂
+@variable S₀⁺ₗ = S⃗₀⁺ ⋅ ℓ̂
+@variable S₀⁻ₙ = S⃗₀⁻ ⋅ n̂
+@variable S₀⁻λ = S⃗₀⁻ ⋅ λ̂
+@variable S₀⁻ₗ = S⃗₀⁻ ⋅ ℓ̂
 
 # Eq. (A1f) defines the expansion parameter from the orbital angular velocity
 # ``\vec{Ω}_\text{orb} = \hat{n} \times \dot{\hat{n}}`` of Eq. (16), as
