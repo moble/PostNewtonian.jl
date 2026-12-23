@@ -48,22 +48,23 @@ end
     @test c⁻¹exponent(L⃗_N) === -1
 end
 
-@testitem "`γₚₙ`, `r`, `r₀′`, and `L⃗_N` are errors unless they are replaced" setup = [
+@testitem "`γₚₙ`, `r`, and `L⃗_N` are errors unless they are replaced" setup = [
     VocabularySamples
 ] begin
     # The PN parameter `γₚₙ` and the separation `r` come from a series that is not
-    # written yet, the gauge constant `r₀′` does not have a formula or a default, and the
-    # Newtonian angular momentum `L⃗_N` is computed from `r`.  A quantity that is not
-    # written has to raise an error, never return a made-up value, and the approximation
-    # can give it a value in its place.  This item calls each one without a replacement and
-    # reads the error, and then with one.  The replaced values are compared exactly.
-    using PostNewtonian: γₚₙ, r, r₀′, L⃗_N, MissingVariable
+    # written yet, and the Newtonian angular momentum `L⃗_N` is computed from `r`.  A
+    # quantity that is not written has to raise an error, never return a made-up value, and
+    # the approximation can give it a value in its place.  This item calls each one without
+    # a replacement and reads the error, and then with one.  The gauge constant `r₀′` does
+    # not have a formula, and it takes the package's default, the total mass `M`, unless it
+    # is replaced.  The values are compared exactly.
+    using PostNewtonian: γₚₙ, r, r₀′, L⃗_N, M, MissingVariable
 
     binary = sample()
     approximation = PNApproximation()
     @test_throws MissingVariable γₚₙ(binary, approximation)
     @test_throws MissingVariable r(binary, approximation)
-    @test_throws MissingVariable r₀′(binary, approximation)
+    @test r₀′(binary, approximation) === M(binary)
     @test_throws MissingVariable L⃗_N(binary, approximation)
 
     @test γₚₙ(binary, PNApproximation((;), γₚₙ => 1//10)) === 0.1
