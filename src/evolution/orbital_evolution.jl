@@ -20,7 +20,9 @@ in time until its frequency falls to `Ωₑ`, under the same conditions, or unti
 reaches minus four times the Newtonian estimate of the time to merger at `Ωₑ`.
 [`terminated_by`](@ref) names the condition that ended each direction.  An evolution that
 ends for any reason but the frequency at which it was asked to end logs a warning, unless
-`quiet` is true.
+`quiet` is true, and so does one that starts inside the range of frequencies in which a
+binary that is [`isupdown`](@ref) is unstable to precession, between [`Ω_ud₊`](@ref) and
+[`Ω_ud₋`](@ref).
 
 Under the schemes of the [`TaylorT`](@ref PostNewtonian.TaylorT) family, only a binary of
 two black holes can be evolved so far, because the absorption at the horizons is in every
@@ -147,6 +149,16 @@ function orbital_evolution(
                 "See the docstring of `orbital_evolution`.",
             ),
         )
+
+    if !quiet && isupdown(binary) && Ω_ud₊(binary) < Ωᵢ < Ω_ud₋(binary)
+        warning =
+            "The binary is up–down, and its frequency lies in the range\n" *
+            "`Ω_ud₊ < Ω < Ω_ud₋` in which such a binary is unstable to\n" *
+            "precession.\n" *
+            "Range: `$(Ω_ud₊(binary)) < $Ωᵢ < $(Ω_ud₋(binary))`\n" *
+            "See the docstring of `Ω_ud₊`."
+        @warn warning
+    end
 
     keywords = merge(merge(solver_defaults(binary), solver_keywords), (; dense=!sampled))
     forward, ended, last_binary = evolved(
