@@ -80,6 +80,7 @@ be absent from the formula beside it.  For example, `Ω` is declared as
 | `ν`, `δ`, `v`, `x`, `γₚₙ` | `Dimensionless` | 0 |
 | `χ⃗₁`, `χ⃗₂`, `χ₁ˡ`, `χ₂ˡ`, `χ₁`, `χ₂`, `χₑ`, `χₚ` | `Dimensionless` | 0 |
 | `R`, `n̂`, `λ̂`, `ℓ̂` | `Dimensionless` | 0 |
+| `χ₁ˣ` to `χ₂ᶻ`, `Rʷ` to `Rᶻ` | `Dimensionless` | 0 |
 | `Φ` | `𝐀` | 0 |
 | `Ω` | `𝐀 / 𝐓` | −1 |
 | `r`, `r₀′` | `𝐋` | 1 |
