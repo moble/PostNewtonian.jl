@@ -15,8 +15,8 @@
     # formula that orders the bodies, such as one written with `√(1 - 4ν)` in place of the
     # signed `δ`, fails by a relative error of order one.  Swapping twice gives the same
     # binary physically, with `Φ + 2π` and `-R`, so the quantities, and not the states, are
-    # compared after a second swap.  The four quantities without a formula yet, such as `r`,
-    # are listed.
+    # compared after a second swap.  The three quantities without a formula yet, such as
+    # `r`, are listed.
     using PostNewtonian:
         PostNewtonian, swapped, isstored, MissingVariable, NeutronStar, BHNS
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, Φ, Ω, R, n̂, λ̂, ℓ̂, γₚₙ, r, r₀′
@@ -97,7 +97,7 @@
                 end
                 @test q(again, approximation) ≈ twice[q](binary) rtol = ϵ
             end
-            @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N])
+            @test Set(skipped) == Set([γₚₙ, r, L⃗_N])
         end
     end
     @test Λ₁(swapped(BHNS(circular().state, NeutronStar(400, 6, 12)))) == 400

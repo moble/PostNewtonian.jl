@@ -188,8 +188,10 @@ dimension(::typeof(r)) = 𝐋
 The gauge constant of harmonic coordinates, which appears in the logarithms at 3PN, as in
 ``\\ln(r / r'_0)``.
 
-It drops out of every observable.  It does not have a formula, and the package does not yet
-have a default for it, so a formula that names it needs the approximation to replace it.
+It drops out of every observable.  It does not have a formula, so its value is the
+replacement that the approximation gives, and the everyday
+[`PNApproximation`](@ref PostNewtonian.PNApproximation) gives the total mass [`M`](@ref)
+by default.
 """
 @variable r₀′, r0prime
 dimension(::typeof(r₀′)) = 𝐋

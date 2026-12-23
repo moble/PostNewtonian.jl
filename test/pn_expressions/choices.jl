@@ -85,13 +85,11 @@ end
     # constant `r₀′`.  In the everyday approximation, the caller's replacements are kept,
     # in the order given, followed by each of the package's defaults, `DEFAULTS`, whose
     # quantity the caller did not replace, so the default for a quantity that the caller
-    # replaces is removed and the other defaults are kept.  The package does not have any
-    # defaults yet, so the loop over them below is empty until the first one is written.
-    # The orders may be left out, as in `PNApproximation(r₀′ => 2)`, which keeps every
-    # known term.  The values of the replaced quantities are compared exactly, after
-    # conversion to the number type of the binary.  A failure means that an approximation
-    # would have two values for one quantity, or would lose a default that the caller did
-    # not replace.
+    # replaces is removed and the other defaults are kept.  The orders may be left out, as
+    # in `PNApproximation(r₀′ => 2)`, which keeps every known term.  The values of the
+    # replaced quantities are compared exactly, after conversion to the number type of the
+    # binary.  A failure means that an approximation would have two values for one
+    # quantity, or would lose a default that the caller did not replace.
     using PostNewtonian: PostNewtonian, orders, replacements, r₀′, ν
 
     defaults = PostNewtonian.PNExpressions.DEFAULTS
@@ -102,7 +100,8 @@ end
         PNApproximation((;), r₀′ => 2, ν => 1//5),
         PNApproximation(r₀′ => 2, ν => 1//5),
     )
-        @test replacements(approximation) === (r₀′ => 2, ν => 1//5, defaults...)
+        others = filter(pair -> pair.first !== r₀′, defaults)
+        @test replacements(approximation) === (r₀′ => 2, ν => 1//5, others...)
         @test r₀′(binary, approximation) === 2.0
         @test ν(binary, approximation) === 0.2
     end

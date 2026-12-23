@@ -14,7 +14,7 @@
     # they are not zero.  The quantities that neither state can give, because a formula
     # is not written yet, are listed, so the item fails when one gains a formula.
     using PostNewtonian: PostNewtonian, PNVariables, Quantity, Quasispherical
-    using PostNewtonian: MissingVariable, ℰ, ℱ, h, γₚₙ, r, r₀′, L⃗_N, χₚ
+    using PostNewtonian: MissingVariable, ℰ, ℱ, h, γₚₙ, r, L⃗_N, χₚ
     using PostNewtonian.PNVariables: Sⁿ, Σⁿ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
     using Quaternionic: 𝐤
 
@@ -54,7 +54,7 @@
                 @test q(spherical, approximation) ≈ expected rtol = ϵ
             end
         end
-        @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N])
+        @test Set(skipped) == Set([γₚₙ, r, L⃗_N])
     end
 end
 
