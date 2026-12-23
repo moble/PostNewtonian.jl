@@ -8,14 +8,14 @@
     # of its module, in harmonic coordinates, with the members of a family for `2 ≤ ℓ ≤ 8`.
     # A power of `1/c` counted twice, not counted, or placed wrongly changes the exponent
     # of a coefficient by at least 1/2, and the test detects a change of 1e-9.  The test
-    # applies only to a series typed in `v` or `x`, so Kidder's `ṙ`, a series in `m/r`
-    # whose `r` is itself a series in `v`, is left out.  The separation `r` doesn't have a
-    # formula yet, so the approximation supplies the Newtonian `M / v^2`, which scales as
-    # `r` does.  The constant `r₀′` and the open functions of Bini and Damour (2013b) don't
-    # depend on the speed, so the approximation supplies them as numbers.  Buonanno et
-    # al.'s `S⃗₀⁺` raises a `DomainError` for these neutron stars, an open question, so
-    # Boyle et al.'s modes are left out for stars.  The number of series tested is
-    # required exactly, so a series that stops being tested is found.
+    # applies only to a series typed in `v` or `x`, so the separation `r`, which is itself a
+    # series in `v`, is replaced by the Newtonian `M / v^2`, which scales as `r` does, and
+    # Kidder's `ṙ`, a series in `m/r` whose `r` is Kidder's own series, is left out.  The
+    # constant `r₀′` and the open functions of Bini and Damour (2013b) don't depend on the
+    # speed, so the approximation supplies them as numbers.  Buonanno et al.'s `S⃗₀⁺` raises
+    # a `DomainError` for these neutron stars, an open question, so Boyle et al.'s modes are
+    # left out for stars.  The number of series tested is required exactly, so a series
+    # that stops being tested is found.
     using PostNewtonian: PostNewtonian, @formulas, PNApproximation, PNExpression, NoTerm
     using PostNewtonian: expansion, defined_quantities, modulename, with, r, r₀′
     using PostNewtonian: BoyleEtAl2014

@@ -11,10 +11,9 @@
     # exactly zero on one state and of order `eps(T)` on the other, where `ℓ̂` is computed
     # from the rotor, so it is compared with the absolute tolerance `ϵ`, the size of the
     # masses and spins being 1; the tests of the vocabulary check such quantities where
-    # they are not zero.  The quantities that neither state can give, because a formula
-    # is not written yet, are listed, so the item fails when one gains a formula.
+    # they are not zero.
     using PostNewtonian: PostNewtonian, PNVariables, Quantity, Quasispherical
-    using PostNewtonian: MissingVariable, ℰ, ℱ, h, γₚₙ, r, L⃗_N, χₚ
+    using PostNewtonian: ℰ, ℱ, h, χₚ
     using PostNewtonian.PNVariables: Sⁿ, Σⁿ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
     using Quaternionic: 𝐤
 
@@ -38,23 +37,14 @@
         spherical = BBH(
             Quasispherical(; M₁, M₂, χ⃗₁=(0, 0, χ₁ˡ), χ⃗₂=(0, 0, χ₂ˡ), R=exp(Φ / 2 * 𝐤), v, Φ)
         )
-        skipped = Any[]
         for q ∈ quantities
-            expected = try
-                q(circular, approximation)
-            catch e
-                e isa MissingVariable || rethrow()
-                push!(skipped, q)
-                @test_throws MissingVariable q(spherical, approximation)
-                continue
-            end
+            expected = q(circular, approximation)
             if q ∈ vanishing
                 @test q(spherical, approximation) ≈ expected atol = ϵ
             else
                 @test q(spherical, approximation) ≈ expected rtol = ϵ
             end
         end
-        @test Set(skipped) == Set([γₚₙ, r, L⃗_N])
     end
 end
 

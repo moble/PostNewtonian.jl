@@ -61,18 +61,20 @@ end
     using PostNewtonian: χ₁, χ₂, χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
+    using PostNewtonian: γₚₙ′, r′
+    using PostNewtonian.PNExpressions: Γ
 
     written = [
         (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
         (c,) => 𝐋 / 𝐓,
         (M₁, M₂, M, μ, ℳ) => 𝐌,
-        (ν, δ, v, x, γₚₙ) => Dimensionless,
+        (ν, δ, v, x, γₚₙ, γₚₙ′, Γ) => Dimensionless,
         (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂, χₑ, χₚ) => Dimensionless,
         (χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂, Rʷ, Rˣ, Rʸ, Rᶻ) => Dimensionless,
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
-        (r, r₀′) => 𝐋,
+        (r, r₀′, r′) => 𝐋,
         (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
         (L⃗_N,) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂) => Dimensionless,
@@ -98,15 +100,14 @@ end
     # doesn't detect an error in the powers of `G` and `c`, or in the exponent of angle,
     # because those do not change `w`; the item above compares them.  Each quantity is
     # evaluated under the approximation that keeps every known term, on a binary of two
-    # black holes.  A quantity without a formula for this binary, such as the separation
-    # `r`, is skipped.  A quantity that is zero on this binary would pass whatever its
-    # declaration, so it is not compared; with the spins along `ℓ̂`, those are the
-    # components `Sⁿ`, `Sλ`, `Σⁿ`, and `Σλ` along `n̂` and `λ̂`, the precession spin `χₚ`,
-    # and the components of the spins and of the rotor along `𝐢` and `𝐣`, until a state
-    # with precessing spins exists, and the tidal deformabilities of the black holes.
-    # The item requires exactly these lists, so it fails when a quantity gains a formula or
-    # stops being zero.
-    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, χₚ, L⃗_N
+    # black holes, for which every one of them has a formula.  A quantity that is zero on
+    # this binary would pass whatever its declaration, so it is not compared; with the
+    # spins along `ℓ̂`, those are the components `Sⁿ`, `Sλ`, `Σⁿ`, and `Σλ` along `n̂` and
+    # `λ̂`, the precession spin `χₚ`, and the components of the spins and of the rotor
+    # along `𝐢` and `𝐣`, until a state with precessing spins exists, and the tidal
+    # deformabilities of the black holes.  The item requires exactly this list, so it fails
+    # when a quantity stops being zero.
+    using PostNewtonian: dimension, mass_dimension, χₚ
     using PostNewtonian: Λ₁, Λ₂, Λ̃
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Σⁿ, Σλ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
 
@@ -114,23 +115,15 @@ end
     approximation = PNApproximation()
     binary = black_holes(Float64)
     doubled = black_holes(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
-    skipped = Any[]
     vanishing = Any[]
     for q ∈ quantities
         w = mass_dimension(dimension(q))
-        value = try
-            q(binary, approximation)
-        catch e
-            e isa MissingVariable || rethrow()
-            push!(skipped, q)
-            continue
-        end
+        value = q(binary, approximation)
         if iszero(value)
             push!(vanishing, q)
         else
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(skipped) == Set([γₚₙ, r, L⃗_N])
     @test Set(vanishing) == Set([Sⁿ, Sλ, Σⁿ, Σλ, χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Λ₁, Λ₂, Λ̃])
 end
