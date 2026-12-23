@@ -38,6 +38,11 @@ function swapped(state::Quasicircular)
     return Quasicircular(state.M₂, state.M₁, state.χ₂ˡ, state.χ₁ˡ, state.v, state.Φ + π)
 end
 
+# `Quasicircular` is the aligned state of every noneccentric orbit.
+function aligned(binary::Binary, ::Type{<:NoneccentricOrbit})
+    return Binary(Quasicircular(binary), binary.parameters)
+end
+
 spin_trait(::Type{<:Quasicircular}) = AlignedSpins
 orbit_trait(::Type{<:Quasicircular}) = NoneccentricOrbit
 
