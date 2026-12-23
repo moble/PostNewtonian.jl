@@ -191,7 +191,7 @@ Pages = ["binaries/Quasicircular.jl"]
 ### The bodies
 
 ```@autodocs
-Modules = [PostNewtonian]
+Modules = [PostNewtonian, PostNewtonian.BodyVariables]
 Pages = ["binaries/bodies.jl"]
 ```
 
