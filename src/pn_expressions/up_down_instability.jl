@@ -2,4 +2,39 @@
 # heavier body is along `ℓ̂` and the spin of the lighter body is opposite to it.
 #
 # The range is defined in the module of the paper that gives it, and is given its name in
-# the package here.  An evolution that starts inside it logs a warning.
+# the package here.
+
+import PostNewtonian: GerosaEtAl2015b, 𝐀, 𝐓
+
+"""
+    Ω_ud₊(binary)
+    Omega_ud_plus(binary)
+
+The lower bound of the range of frequencies `Ω_ud₊ < Ω < Ω_ud₋` in which a binary whose
+spins lie along `ℓ̂` is unstable to precession, if the spin of the heavier body is along
+`ℓ̂` and the spin of the lighter body is opposite to it, which is called up–down.
+
+It is the frequency `Ω = π f` at the larger separation of Eq. (2) of
+[GerosaEtAl2015b](@citet), where `f` is the frequency of the waves that the paper gives,
+evaluated on [`aligned`](@ref)`(binary)`, so that the magnitudes of the spins are those of
+their components along `ℓ̂`.  Whether a binary is up–down is a condition on the values of
+its spins, which a formula doesn't check, so the frequencies are given for every binary.
+For equal masses both frequencies are zero, so the range is empty, except that `Ω_ud₋` is
+not a number if the magnitudes of the spins are also equal.  Without spins both are
+infinite, or not a number if the masses are equal.  `Ω_ud₋` is also infinite when the
+magnitude of the spin of the heavier body is `q` times that of the lighter, where `q < 1`
+is the ratio of the masses.
+"""
+@variable Ω_ud₊, Omega_ud_plus = GerosaEtAl2015b.Ω_ud₊(aligned(binary))
+dimension(::typeof(Ω_ud₊)) = 𝐀 / 𝐓
+
+"""
+    Ω_ud₋(binary)
+    Omega_ud_minus(binary)
+
+The upper bound of the range of frequencies in which an up–down binary is unstable to
+precession, at the smaller separation of Eq. (2) of [GerosaEtAl2015b](@citet), as for
+[`Ω_ud₊`](@ref).
+"""
+@variable Ω_ud₋, Omega_ud_minus = GerosaEtAl2015b.Ω_ud₋(aligned(binary))
+dimension(::typeof(Ω_ud₋)) = 𝐀 / 𝐓
