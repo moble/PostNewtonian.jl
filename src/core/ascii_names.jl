@@ -49,8 +49,16 @@ unicode_name(::Val{name}) where {name} = name
 
 # The spellings of the keywords that are not quantities, which a quantity's definition
 # would otherwise record.
-for (name, spelling) ∈
-    (:Λ => :Lambda, :κ => :kappa, :λ => :lambda, :δₘₐₓ => :delta_max, :χₘₐₓ => :chi_max)
+for (name, spelling) ∈ (
+    :Λ => :Lambda,
+    :κ => :kappa,
+    :λ => :lambda,
+    :δₘₐₓ => :delta_max,
+    :χₘₐₓ => :chi_max,
+    :χ => :chi,
+    :θ => :theta,
+    :ϕ => :phi,
+)
     @eval ascii_name(::Val{$(QuoteNode(name))}) = $(QuoteNode(spelling))
     @eval unicode_name(::Val{$(QuoteNode(spelling))}) = $(QuoteNode(name))
 end
