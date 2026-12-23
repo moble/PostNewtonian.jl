@@ -23,10 +23,11 @@ abstract type TaylorT <: Scheme end
 The scheme in which the rate of change of [`v`](@ref) is [`v̇ₜ₁`](@ref), the ratio
 `-(ℱ + Ṁ₁ + Ṁ₂) / ℰ′` of the values of series, each truncated under `approximation`.
 
-The phase [`Φ`](@ref) advances at the rate [`Ω`](@ref).  The masses and the spins are
-constant: spins along `ℓ̂` do not precess, and the energy and the angular momentum that the
-horizons absorb enter only the rate of `v` so far.  The [`tangent`](@ref) is written for a
-binary whose state is [`Quasicircular`](@ref).
+The phase [`Φ`](@ref) advances at the rate [`Ω`](@ref).  The masses change at the rates
+[`Ṁ₁`](@ref) and [`Ṁ₂`](@ref) at which the horizons absorb energy, and the spins at the
+rates [`χ⃗̇ₐ₁`](@ref) and [`χ⃗̇ₐ₂`](@ref) at which they absorb angular momentum; spins along
+`ℓ̂` do not precess.  The [`tangent`](@ref) is written for a binary whose state is
+[`Quasicircular`](@ref).
 """
 struct TaylorT1{A<:Approximation} <: TaylorT
     approximation::A
@@ -87,7 +88,15 @@ end
 function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT)
     check_bodies(binary)
     a = approximation(scheme)
-    return tangent(binary, v => v̇ₜ(scheme)(binary, a), Φ => Ω(binary, a))
+    return tangent(
+        binary,
+        M₁ => Ṁ₁(binary, a),
+        M₂ => Ṁ₂(binary, a),
+        χ₁ˡ => χ⃗̇ₐ₁(binary, a) ⋅ ℓ̂(binary),
+        χ₂ˡ => χ⃗̇ₐ₂(binary, a) ⋅ ℓ̂(binary),
+        v => v̇ₜ(scheme)(binary, a),
+        Φ => Ω(binary, a),
+    )
 end
 
 @testitem "TaylorT1 upholds the contract of a scheme" begin

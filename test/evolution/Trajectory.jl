@@ -5,12 +5,12 @@
     # `states` have one entry for each step, that `trajectory[i]` is the binary at step `i`
     # with the parameters of the initial binary, and that `trajectory(t)` at the time of a
     # step is that step.  The dense output of a step reproduces its end only to within the
-    # local error that the solver accepts, `abstol + reltol |u|`, which is `ϵ (1 + |u|)` for
-    # `v` and `Φ` with the default `ϵ = eps()^(11/16)`, while the masses and the spins do
-    # not change and must be exact.  Between two steps `v` lies between their values,
-    # because it only grows, and at a time outside the steps the trajectory raises an
-    # `ArgumentError`.  A failure means that a step would be paired with the wrong time, or
-    # that the trajectory would extrapolate past its steps.
+    # local error that the solver accepts, `abstol + reltol |u|`, which is `ϵ (1 + |u|)`
+    # with the default `ϵ = eps()^(11/16)` for every stored number of this binary, whose
+    # total mass is 1.  Between two steps `v` lies between their values, because it only
+    # grows, and at a time outside the steps the trajectory raises an `ArgumentError`.  A
+    # failure means that a step would be paired with the wrong time, or that the trajectory
+    # would extrapolate past its steps.
     using PostNewtonian: times, states, M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ
 
     trajectory = short_evolution()
@@ -24,10 +24,7 @@
         @test binary.state == states(trajectory)[i]
         at_time = trajectory(times(trajectory)[i])
         @test at_time isa BBH
-        for q ∈ (M₁, M₂, χ₁ˡ, χ₂ˡ)
-            @test q(at_time) == q(binary)
-        end
-        for q ∈ (v, Φ)
+        for q ∈ (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)
             @test abs(q(at_time) - q(binary)) ≤ ϵ * (1 + abs(q(binary)))
         end
     end
