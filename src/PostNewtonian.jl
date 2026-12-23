@@ -139,9 +139,9 @@ include("binaries/construction.jl")
 include("binaries/examples.jl")
 public superkick, hangup_kick, LVKPrior
 
-# One file for each source.  A page cannot load until the vocabulary that it imports is
-# written, so each one stays in the block below until then.  The pages are included in
-# order of publication, both above the block and inside it.
+# One file for each source, included in order of publication (by year, and within a year
+# by arXiv identifier), so that a page may import from earlier ones, as a paper builds on
+# earlier papers.
 include("references/Kidder1995.jl")
 include("references/Alvi2001.jl")
 include("references/SasakiTagoshi2003.jl")
@@ -169,9 +169,6 @@ include("references/MitmanEtAl2022.jl")
 include("references/BlanchetEtAl2023c.jl")
 include("references/Blanchet2024.jl")
 include("references/PortoRiva2026.jl")
-
-if false
-end
 
 # The package's choice of formula for each quantity.  These should just come from the
 # references above; there shouldn't be any new formulas or variables defined here.
