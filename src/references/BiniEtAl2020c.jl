@@ -72,3 +72,29 @@ iscompatible(binary, approximation) = isbound(binary) && isharmonic(approximatio
 
 #-
 end # module BiniEtAl2020c
+
+@testitem "Bini et al. (2020c) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits bound orbits in harmonic coordinates, so precessing binaries are
+    # inside, and an unbound binary and ADM coordinates are outside.  The eccentric binary
+    # of the samples is bound, but it doesn't store the masses, so it isn't a sample.
+    using PostNewtonian: check_reference, BiniEtAl2020c
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, unbound
+    using .ReferenceSamples: harmonic, adm
+
+    @test isempty(
+        check_reference(
+            BiniEtAl2020c,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic;
+            outside=(unbound => harmonic, aligned_spins => adm),
+        ),
+    )
+end

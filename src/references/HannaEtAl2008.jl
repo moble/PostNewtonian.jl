@@ -78,3 +78,32 @@ iscompatible(binary, approximation) =
 
 #-
 end # module HannaEtAl2008
+
+@testitem "Hanna et al. (2008) upholds the contract of a reference module" setup = [
+    ReferenceSamples, NonspinningStates
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits only binaries without spins on orbits without eccentricity, and
+    # every state of the package allows spins, so the samples inside are made by
+    # `nonspinning`, from a state without spins that the tests of the package's
+    # expressions use.  The domain doesn't name a convention, so a sample in ADM
+    # coordinates is inside too.  A binary with aligned spins and an eccentric binary
+    # without spins are outside.
+    using PostNewtonian: check_reference, HannaEtAl2008
+    using .ReferenceSamples: aligned_spins, eccentric_nonspinning, harmonic, adm
+    using .NonspinningStates: nonspinning
+
+    @test isempty(
+        check_reference(
+            HannaEtAl2008,
+            nonspinning() => harmonic,
+            nonspinning(; M₁=1//2, M₂=1//2) => harmonic,
+            nonspinning() => adm;
+            outside=(aligned_spins => harmonic, eccentric_nonspinning => harmonic),
+        ),
+    )
+end
