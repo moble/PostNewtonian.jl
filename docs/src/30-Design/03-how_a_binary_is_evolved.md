@@ -630,7 +630,7 @@ true
 julia> round.(abs.(waveform[2, 2][[1, end]]); digits=3)
 2-element Vector{Float64}:
  0.058
- 0.24
+ 0.238
 ```
 
 The modes are stored in the field `modes` of the waveform, a `Matrix`
