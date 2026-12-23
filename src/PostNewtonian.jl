@@ -3,7 +3,7 @@ module PostNewtonian
 using ForwardDiff: ForwardDiff
 using LinearAlgebra: LinearAlgebra
 using Quaternionic: AbstractQuaternion, Quaternion, QuatVec, Rotor
-using Random: Random, AbstractRNG
+using Random: Random, AbstractRNG, Xoshiro
 using StaticArrays: StaticArrays, FieldVector, SArray, Size
 # A test item may be given in the source, as one does beside each state.
 using TestItems: @testitem
@@ -130,7 +130,7 @@ include("binaries/validity.jl")
 public validity
 
 include("binaries/check_state.jl")
-public required_variables, check_state, sample_value
+public required_variables, check_state
 
 include("binaries/construction.jl")
 include("binaries/examples.jl")

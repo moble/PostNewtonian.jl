@@ -22,29 +22,12 @@ required_variables(::Type{<:AnyOrbit}) = (M₁, M₂, R)
 required_variables(::Type{<:NoneccentricOrbit}) = (required_variables(AnyOrbit)..., v, Φ)
 
 """
-    sample_value(q)
-
-The value of the quantity `q` in the sample state on which [`check_state`](@ref) makes its
-checks.
-
-The values describe one binary, of unequal masses whose spins along `ℓ̂` have opposite
-signs, late in its inspiral: `M₁ = 0.6`, `M₂ = 0.4`, `χ₁ˡ = 0.3`, `χ₂ˡ = -0.2`, `v = 0.25`,
-and `Φ = 1.0`.  A quantity that a new state stores needs a method, as in
-`PostNewtonian.sample_value(::typeof(q)) = 0.5`.
-"""
-function sample_value end
-sample_value(::typeof(M₁)) = 0.6
-sample_value(::typeof(M₂)) = 0.4
-sample_value(::typeof(χ₁ˡ)) = 0.3
-sample_value(::typeof(χ₂ˡ)) = -0.2
-sample_value(::typeof(v)) = 0.25
-sample_value(::typeof(Φ)) = 1.0
-
-"""
     check_state(S)
+    check_state(state)
 
-A list of strings describing the ways in which the state type `S` fails the contract of a
-[`BinaryState`](@ref) — or an empty list for a type that satisfies it.
+A list of strings describing the ways in which the state type `S`, or the type of `state`,
+fails the contract of a [`BinaryState`](@ref) — or an empty list for a type that satisfies
+it.
 
 Five things are checked: the traits and the predicates are constants when the code is
 compiled; every variable that the traits require evaluates and is type-stable; every field
@@ -53,42 +36,48 @@ change of number type, to `Float32` and to `BigFloat`, and the variables keep th
 type; and a state of `Float64` is `isbits`, and its variables do not allocate.  The test
 item beside the definition of a state type is `@test isempty(check_state(S))`.
 
-The checks are made on a sample state of `Float64`, whose fields have the values that
-[`sample_value`](@ref) gives for their quantities.  A field without a sample value is
-reported, and a method of `sample_value` must then be written for its quantity.
+The checks are made on a sample state of `Float64`.  `check_state(S)` makes it from a
+random binary, `S(rand(Xoshiro(1), BBH))`, with a fixed seed, and reports the quantity that
+cannot be evaluated on that binary, if there is one.  A state whose quantities a random
+binary does not determine, such as an eccentric one, is checked on a sample that the caller
+makes, as `check_state(state)`, with a state of `Float64`.
 """
 function check_state(S::Type{<:BinaryState})
-    problems = String[]
+    problems = misnamed_fields(S)
+    isempty(problems) || return problems
 
-    # Every field is a quantity of the vocabulary, under its first name.
-    quantities = stored_quantities(S)
-    for (name, q) ∈ zip(fieldnames(S), quantities)
-        q === nothing && push!(
-            problems,
-            "The field `$name` of `$S` is not a quantity of `$(vocabulary(S))`, " *
-            "so formulas cannot read it.",
-        )
+    # The sample state, made from a random binary, without which the other checks cannot
+    # be made.
+    draw = rand(Xoshiro(1), BBH)
+    for (name, quantity) ∈ zip(fieldnames(S), stored_quantities(S))
+        try
+            quantity(draw)
+        catch error
+            push!(
+                problems,
+                "The quantity `$quantity` of the field `$name` raised " *
+                "`$(nameof(typeof(error)))` on a random binary, so a sample state " *
+                "of `$S` cannot be made from it; see the docstring of `check_state`.",
+            )
+        end
     end
-
-    # The sample state, without which the other checks cannot be made.
-    unsampled = [
-        name for (name, q) ∈ zip(fieldnames(S), quantities) if !applicable(sample_value, q)
-    ]
-    if !isempty(unsampled)
-        fields = join(("`$name`" for name ∈ unsampled), ", ")
-        push!(problems, "Sample values are not known for the fields $fields of `$S`.")
-        return problems
-    end
+    isempty(problems) || return problems
     state = try
-        S(map(sample_value, quantities)...)
+        S(draw)
     catch error
         push!(
             problems,
-            "A state of `$S` cannot be made from the sample values, " *
+            "A state of `$S` cannot be made from a random binary, " *
             "because the constructor raised `$(nameof(typeof(error)))`.",
         )
         return problems
     end
+    return check_state(state)
+end
+
+function check_state(state::BinaryState)
+    S = typeof(state)
+    problems = misnamed_fields(S)
     binary = Binary(state)
     B = typeof(binary)
 
@@ -158,6 +147,15 @@ function check_state(S::Type{<:BinaryState})
     end
 
     return problems
+end
+
+# A sentence for each field of `S` that is not a quantity of its vocabulary.
+function misnamed_fields(S)
+    return [
+        "The field `$name` of `$S` is not a quantity of `$(vocabulary(S))`, " *
+        "so formulas cannot read it." for
+        (name, q) ∈ zip(fieldnames(S), stored_quantities(S)) if q === nothing
+    ]
 end
 
 # Whether the value of `f(x)` is known from the type `T` of `x` when the code is compiled.
