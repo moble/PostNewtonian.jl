@@ -78,3 +78,39 @@ end
     @test all(binary -> max(χ₁(binary), χ₂(binary)) ≤ 0.2, draws)
     @test all(binary -> v(binary) == 0.3, draws)
 end
+
+@testitem "The named examples have the spins of their papers" begin
+    # `superkick` has equal masses and opposite spins of magnitude `χ` in the orbital
+    # plane, and `hangup_kick` has equal masses and spins of magnitude `χ` at the polar
+    # angle `θ` from the orbital axis `ℓ̂ = 𝐤`, whose projections on the orbital plane are
+    # opposite, at the angle `ϕ` from the separation `n̂ = 𝐢`.  This item checks the masses
+    # and the symmetries of the spins exactly, and the magnitudes and the angles to within
+    # `ϵ = 8eps()`, since they pass through a square root and trigonometric functions,
+    # with the defaults of each and with keywords in either spelling.  A failure means
+    # that an example would not be the configuration of its paper.
+    using PostNewtonian: superkick, hangup_kick, M₁, M₂, v, χ⃗₁, χ⃗₂, ℓ̂, n̂
+    using Quaternionic: 𝐢, 𝐤
+    ϵ = 8eps()
+
+    kick = superkick()
+    @test (M₁(kick), M₂(kick), v(kick)) === (0.5, 0.5, 0.2)
+    @test (ℓ̂(kick), n̂(kick)) == (𝐤, 𝐢)
+    @test χ⃗₂(kick) == -χ⃗₁(kick)
+    @test χ⃗₁(kick).z == 0
+    @test abs(χ⃗₁(kick)) ≈ 0.99 rtol = ϵ
+    @test superkick(; chi=0.5, v=0.3) === superkick(; χ=0.5, v=0.3)
+    @test abs(χ⃗₁(superkick(; χ=0.5))) ≈ 0.5 rtol = ϵ
+
+    for (hangup, χ, θ, ϕ) ∈ (
+        (hangup_kick(), 0.97, deg2rad(50.98), deg2rad(30)),
+        (hangup_kick(; chi=0.5, theta=1.0, phi=2.0), 0.5, 1.0, 2.0),
+    )
+        @test (M₁(hangup), M₂(hangup)) === (0.5, 0.5)
+        spin₁, spin₂ = χ⃗₁(hangup), χ⃗₂(hangup)
+        @test (spin₂.x, spin₂.y, spin₂.z) == (-spin₁.x, -spin₁.y, spin₁.z)
+        @test abs(spin₁) ≈ χ rtol = ϵ
+        @test spin₁.z / abs(spin₁) ≈ cos(θ) rtol = ϵ
+        @test atan(spin₁.y, spin₁.x) ≈ ϕ rtol = ϵ
+    end
+    @test hangup_kick(; chi=0.5, theta=1.0, phi=2.0) === hangup_kick(; χ=0.5, θ=1.0, ϕ=2.0)
+end
