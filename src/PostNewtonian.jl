@@ -71,7 +71,7 @@ public Dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless, exponents, mass_dimensi
 include("formulas/quantity_types.jl")
 public Quantity, Variable, PNExpansionVariable, PNExpression
 public expansion, terms, c⁻¹exponent, complete_order, vocabulary, dimension
-public stored_quantities
+public stored_quantities, stored_rates
 
 include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals

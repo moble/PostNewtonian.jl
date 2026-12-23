@@ -175,6 +175,27 @@ end
 isstored(q, S) = parentmodule(q) === vocabulary(S) && hasfield(S, nameof(q))
 
 """
+    stored_rates(binary, q => rate)
+    stored_rates(binary, pairs...)
+
+The rates of change of the numbers that the state of `binary` stores, as a tuple of pairs
+such as `v => v̇`, from the rate of change of the quantity `q`.
+
+For a quantity that the state stores, this is the pair itself.  A state may instead assemble
+a quantity from several of its numbers, as
+[`Quasispherical`](@ref PostNewtonian.Quasispherical) assembles [`χ⃗₁`](@ref) from three
+components.  Such a state adds a method in its own file that turns the rate of the quantity
+into the rates of those numbers, so that the [`tangent`](@ref) of a scheme can be written
+without reference to them.  With several pairs, the tuples are joined.
+"""
+function stored_rates end
+stored_rates(binary) = ()
+stored_rates(binary, pair::Pair) = (pair,)
+function stored_rates(binary, pair::Pair, more::Pair...)
+    return (stored_rates(binary, pair)..., stored_rates(binary, more...)...)
+end
+
+"""
     stored_quantities(S)
 
 The quantities that the fields of the state type `S` store, as a tuple in the order of the
