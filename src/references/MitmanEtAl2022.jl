@@ -463,10 +463,16 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 #   e^{-i m ψ} - M δ_{\ell,0} δ_{m,0} .
 # ```
 # Unlike the pages of the strain, which give only the amplitudes, this page types Eq. (46)
-# whole, with its factor and its phase, so that the code shows both of its corrections.  As
-# printed, the first term has a factor ``1/R^2``, where ``R`` is the distance from the
-# source.  The supermomentum has the dimension of a mass, as the last term shows, and
-# Eq. (B7) follows from Eqs. (B6) and (46) only without that factor, so the code omits it.
+# whole, with its phase.  The package needs the modes in the co-orbital frame, which do not
+# have the phase, so the page first names the amplitude
+# ```math
+# \mathcal{A}^{(\ell,m)} = 2 M ν x \sqrt{\frac{π}{4}} \mathcal{P}^{(\ell,m)}
+#   - \sqrt{4π} M δ_{\ell,0} δ_{m,0} ,
+# ```
+# with the two corrections that the code marks.  As printed, the first term of Eq. (46) has
+# a factor ``1/R^2``, where ``R`` is the distance from the source.  The supermomentum has
+# the dimension of a mass, as the last term shows, and Eq. (B7) follows from Eqs. (B6) and
+# (46) only without that factor, so the code omits it.
 #
 # The last term is the (0,0) mode of the constant ``-M_\text{ADM}`` of Eq. (34), as the text
 # below Eq. (46) says.  On the orthonormal harmonics of Eq. (40), that mode is
@@ -474,10 +480,17 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 # then ``-\sqrt{4π}`` times the Bondi mass ``M + E``, since its first term is
 # ``-\sqrt{4π}`` times the binding energy ``E``.  The Kronecker deltas are written as
 # comparisons, because the symbol ``δ`` is taken by ``(M_1 - M_2)/M``.
-@pn_expression Ψ_M[ℓ, m] =
+@pn_expression 𝒜[ℓ, m] =
     2M * ν * x * √(π/4) *  # corrected: no factor 1/R²
-    @pn_expansion(𝒫[ℓ, m] + 𝒫ₛₚᵢₙ[ℓ, m]) * exp(-im * m * ψ) -
+    @pn_expansion(𝒫[ℓ, m] + 𝒫ₛₚᵢₙ[ℓ, m]) -
     √(4π) * M * (ℓ == 0) * (m == 0)  # corrected: √(4π) M, not M
+
+# Eq. (46) is then the amplitude times the phase.  The constant has ``m = 0``, so its phase
+# is 1, and the product is Eq. (46) with its corrections:
+# ```math
+# Ψ_\text{M}^{(\ell,m)} = \mathcal{A}^{(\ell,m)} e^{-i m ψ} .
+# ```
+@pn_expression Ψ_M[ℓ, m] = 𝒜[ℓ, m] * exp(-im * m * ψ)
 
 #-
 end # module MitmanEtAl2022
