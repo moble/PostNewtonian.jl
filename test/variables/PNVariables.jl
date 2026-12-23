@@ -1,8 +1,9 @@
 @testsnippet VocabularySamples begin
     # Binaries for the tests of the vocabulary in `src/variables`, each with a state of a
     # quasicircular orbit with aligned spins, `Quasicircular`, made from exact numbers in
-    # the number type `T`.  The defaults are the sample values of `check_state`: unequal
-    # masses, spins of opposite signs along the orbital angular velocity, and `v = 1/4`.
+    # the number type `T`.  The defaults describe one binary late in its inspiral, with
+    # unequal masses, spins of opposite signs along the orbital angular velocity, and
+    # `v = 1/4`.
     using DoubleFloats: Double64
 
     number_types = (Float32, Float64, Double64, BigFloat)
