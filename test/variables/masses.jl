@@ -78,18 +78,16 @@ end
 @testitem "Only `δ` changes when the bodies are exchanged" setup = [VocabularySamples] begin
     # The labels of the bodies are not ordered, so a combination of the masses is either
     # unchanged when they are exchanged, as `M`, `μ`, `ν`, and the chirp mass `ℳ` are, or
-    # changes sign, as the mass difference ratio `δ` does.  The package does not yet have
-    # `swapped` for a state, so this item makes the exchanged binary by hand, with the spins
-    # exchanged and `π` added to the phase.
+    # changes sign, as the mass difference ratio `δ` does, when `swapped` exchanges them.
     # Addition and multiplication of floating-point numbers commute, and `a - b` is exactly
     # `-(b - a)`, so the comparisons are exact.  A failure means that the two bodies are not
     # treated alike by a combination of the masses, although their labels are arbitrary.
-    using PostNewtonian: M, μ, ν, δ, ℳ
+    using PostNewtonian: M, μ, ν, δ, ℳ, swapped
 
     masses = ((6//10, 4//10), (30, 10), (1//2, 1//2), (7//3, 2//3), (1//3, 1//5))
     for T ∈ number_types, (m₁, m₂) ∈ masses
         binary = sample(T; M₁=m₁, M₂=m₂, χ₁ˡ=3//10, χ₂ˡ=-1//5, Φ=1)
-        exchanged = sample(T; M₁=m₂, M₂=m₁, χ₁ˡ=-1//5, χ₂ˡ=3//10, Φ=1 + T(π))
+        exchanged = swapped(binary)
         @test M(exchanged) == M(binary)
         @test μ(exchanged) == μ(binary)
         @test ν(exchanged) == ν(binary)
