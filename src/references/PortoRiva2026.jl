@@ -96,6 +96,15 @@ iscompatible(binary, approximation) = isharmonic(approximation)
 # ```
 @variable a₆ˡᵒᶜᶜ¹ = (-1718599/1575 + 25911/256 * π^2) + 4ν
 
+# The module imports the nonlocal part, ``a_6^{\mathrm{nl},c1}``, from the page of
+# [BiniEtAl2020b](@citet).  The sum of the two parts is the value, in Feynman's
+# prescription, of the undetermined function ``a_6^{c1}`` of [BiniDamour2013b](@citet):
+# ```math
+# a_6^{c1} = a_6^{\mathrm{loc},c1} + a_6^{\mathrm{nl},c1} .
+# ```
+import ..BiniEtAl2020b: a₆ⁿˡᶜ¹
+@variable a₆ᶜ¹ = a₆ˡᵒᶜᶜ¹ + a₆ⁿˡᶜ¹
+
 # Eq. (6.8) gives only the coefficient of ``ν^2`` in the γ-3 prescription.  The other terms
 # of Eq. (6.6) are those of Table VII of [BiniEtAl2020b](@citet), which do not depend on
 # that coefficient, so in the γ-3 prescription the local part of ``a_6^{c1}`` differs only
