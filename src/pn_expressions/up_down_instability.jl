@@ -19,6 +19,10 @@ It is the frequency `Ω = π f` at the larger separation of Eq. (2) of
 evaluated on [`aligned`](@ref)`(binary)`, so that the magnitudes of the spins are those of
 their components along `ℓ̂`.  Whether a binary is up–down is a condition on the values of
 its spins, which a formula doesn't check, so the frequencies are given for every binary.
+[`isupdown`](@ref) checks it, and an evolution of an up–down binary that starts inside the
+range logs a warning, as described in the docstring of
+[`orbital_evolution`](@ref PostNewtonian.orbital_evolution).
+
 For equal masses both frequencies are zero, so the range is empty, except that `Ω_ud₋` is
 not a number if the magnitudes of the spins are also equal.  Without spins both are
 infinite, or not a number if the masses are equal.  `Ω_ud₋` is also infinite when the
