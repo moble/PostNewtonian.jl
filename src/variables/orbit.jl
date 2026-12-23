@@ -152,12 +152,13 @@ dimension(::typeof(ℓ̂)) = Dimensionless
 
 The PN parameter ``γ_\\mathrm{PN} = G M / (r c^2)``, which papers write as ``γ``.
 
-Its value on a quasicircular orbit comes from a series in `x`, and that formula is not
-written yet, so a call raises [`MissingVariable`](@ref PostNewtonian.MissingVariable) unless
-the binary stores `γₚₙ` or the approximation replaces it.  It is declared here so that a
-reference module can name it.  It stands for a quantity with the power 2 of `1/c` in it, so
-inside [`@pn_expansion`](@ref) it is counted as `γₚₙ/c²`, as declared with
-[`c⁻¹exponent`](@ref).
+On a quasicircular orbit, Eq. (4.3) of [BoheEtAl2012](@citet) gives it as a series in
+`x`, whose 3PN term holds ``\\ln(r / r'_0)``, so the equation defines `γₚₙ` implicitly.  The
+package's expressions solve it in `src/pn_expressions/separation.jl`, by iterating from
+`γₚₙ = x` to a fixed point, with the gauge constant [`r₀′`](@ref) of the approximation.  It
+is declared here so that a reference module can name it.  It stands for a quantity with the
+power 2 of `1/c` in it, so inside [`@pn_expansion`](@ref) it is counted as `γₚₙ/c²`, as
+declared with [`c⁻¹exponent`](@ref).
 """
 @pn_expression γₚₙ, inverse_separation
 c⁻¹exponent(::typeof(γₚₙ)) = 2
@@ -170,12 +171,11 @@ dimension(::typeof(γₚₙ)) = Dimensionless
 The separation of the bodies, in the coordinates of the approximation, with
 ``r = G M / (γ_\\mathrm{PN} c^2)``.
 
-Its value on a quasicircular orbit comes from the series of [`γₚₙ`](@ref), and that formula
-is not written yet, so a call raises [`MissingVariable`](@ref PostNewtonian.MissingVariable)
-unless the binary stores `r` or the approximation replaces it.  It is declared here so that
-a reference module can name it.  It stands for a quantity with the power −2 of `1/c` in it,
-so inside [`@pn_expansion`](@ref) it is counted as `r c²`, as declared with
-[`c⁻¹exponent`](@ref).
+Its value on a quasicircular orbit comes from the series of [`γₚₙ`](@ref), which the
+package's expressions solve in `src/pn_expressions/separation.jl`, unless the binary
+stores `r` or the approximation replaces it.  It is declared here so that a reference
+module can name it.  It stands for a quantity with the power −2 of `1/c` in it, so inside
+[`@pn_expansion`](@ref) it is counted as `r c²`, as declared with [`c⁻¹exponent`](@ref).
 """
 @pn_expression r, separation
 c⁻¹exponent(::typeof(r)) = -2
@@ -209,11 +209,9 @@ Eq. (2.10).  The two forms agree where the separation turns about `ℓ̂` at the
 [`Ω`](@ref).  It is an angular momentum, while the package's spins are `c` times one, so the
 total angular momentum is ``\\vec{L} + \\vec{S}/c``, where ``\\vec{L}`` is the orbital
 angular momentum whose leading term is `L⃗_N`, as in the appendix on the orbital angular
-momentum of [BoheEtAl2012](@cite).  It is computed from [`r`](@ref), so a call raises
-[`MissingVariable`](@ref PostNewtonian.MissingVariable) until `r` has a formula, unless the
-approximation replaces `r` or `L⃗_N`.  With `G = c = 1`, its leading value is `μ M / v`,
-and `v` stands for `v/c`, so inside [`@pn_expansion`](@ref) it is counted as `c L⃗_N`, as
-declared with [`c⁻¹exponent`](@ref).
+momentum of [BoheEtAl2012](@cite).  It is computed from [`r`](@ref).  With `G = c = 1`,
+its leading value is `μ M / v`, and `v` stands for `v/c`, so inside [`@pn_expansion`](@ref)
+it is counted as `c L⃗_N`, as declared with [`c⁻¹exponent`](@ref).
 """
 @pn_expression L⃗_N, L_N = μ * r^2 * Ω * ℓ̂
 c⁻¹exponent(::typeof(L⃗_N)) = -1

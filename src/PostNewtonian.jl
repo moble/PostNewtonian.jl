@@ -175,6 +175,8 @@ include("references/PortoRiva2026.jl")
 include("pn_expressions/PNExpressions.jl")
 using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
 public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
+using .PNExpressions: γₚₙ′, inverse_separation_deriv, r′, separation_deriv
+public γₚₙ′, inverse_separation_deriv, r′, separation_deriv
 using .PNExpressions: h
 public h
 
