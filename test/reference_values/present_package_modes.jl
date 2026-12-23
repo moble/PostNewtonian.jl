@@ -46,3 +46,36 @@ end
         end
     end
 end
+
+@testitem "Ψ_M matches the present package" setup = [PresentDynamics, PresentModes] begin
+    # Every mode of the supermomentum through `ℓ = 8` is the formula of Appendix A of
+    # Mitman et al. (2022) in both packages, at every order through 3PN, the last at
+    # which the old code has a term.  The one difference is the constant of the (0,0)
+    # mode: the old code adds `-M` and the rewrite `-√(4π) M`, as a mode of a mass must
+    # be, so each constant is removed before the two are compared.  The tolerance is that
+    # of the modes of the strain, relative to the sum of the sizes of the terms, the
+    # constant of the rewrite included, so an error in a term larger than about `4e-15` of
+    # that sum fails.  In the (0,0) mode the constant is most of the sum.  A failure means a
+    # mistake of transcription or of placing in one of the two packages, or a change of
+    # convention.
+    using PostNewtonian: Ψ_M, M
+    ϵ = 16eps()
+    orders = modes["metadata"]["Ψ_M_pn_orders"]
+    for evaluation ∈ modes["evaluations"]
+        new = binary(Float64, evaluation["binary"], evaluation["v"])
+        for ℓ ∈ 0:8, m ∈ (-ℓ):ℓ
+            previous, scale = zero(Complex{Float64}), 0.0
+            for (k, order) ∈ enumerate(orders)
+                value = Ψ_M[ℓ, m](new, PNApproximation(order))
+                scale += abs(value - previous)
+                previous = value
+                expected = old_mode(evaluation, "Ψ_M[$ℓ, $m]", k)
+                if ℓ == 0
+                    value -= -√(4π) * M(new)
+                    expected -= -M(new)
+                end
+                @test value ≈ expected atol = ϵ * scale
+            end
+        end
+    end
+end
