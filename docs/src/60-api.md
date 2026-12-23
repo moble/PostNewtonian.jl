@@ -199,6 +199,13 @@ Modules = [PostNewtonian, PostNewtonian.QuasicircularVariables]
 Pages = ["binaries/Quasicircular.jl"]
 ```
 
+### Noneccentric orbits with precessing spins
+
+```@autodocs
+Modules = [PostNewtonian, PostNewtonian.QuasisphericalVariables]
+Pages = ["binaries/Quasispherical.jl"]
+```
+
 ### The bodies
 
 ```@autodocs
