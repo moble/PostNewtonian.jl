@@ -120,6 +120,93 @@ end
     end
 end
 
+@testitem "The magnitude of each spin is the length of its vector" setup = [
+    VocabularySamples, TippedSpins
+] begin
+    # The magnitudes `χ₁ = √(χ⃗₁ ⋅ χ⃗₁)` and `χ₂` of the dimensionless spins are the LVK's
+    # `χ₁` and `χ₂`.  On the state `Tipped`, whose spins have fixed components in the frame,
+    # they are `√14/10` and `√29/10` for every phase, and on a `Quasicircular` binary they
+    # are the absolute values of the components along `ℓ̂`, `3/10` and `1/5`, the second of
+    # which checks that a negative component gives a positive magnitude.  Each value is
+    # within a few roundings of the exact one, so `ϵ = 8eps(T)` detects a magnitude that
+    # misses a component or is not a square root.
+    using PostNewtonian: χ₁, χ₂
+    using .TippedSpins: Tipped
+
+    for T ∈ number_types
+        ϵ = 8eps(T)
+        for phase ∈ (0, 1, 2, 4, 6, -3)
+            binary = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(phase)))
+            @test χ₁(binary) ≈ √T(14) / 10 rtol = ϵ
+            @test χ₂(binary) ≈ √T(29) / 10 rtol = ϵ
+        end
+        binary = sample(T)
+        @test χ₁(binary) ≈ 3//10 rtol = ϵ
+        @test χ₂(binary) ≈ 1//5 rtol = ϵ
+        @test (@inferred χ₁(binary)) isa T
+    end
+end
+
+@testitem "The effective spin weights the aligned components by mass" setup = [
+    VocabularySamples, TippedSpins
+] begin
+    # The effective spin `χₑ = (M₁ χ₁ˡ + M₂ χ₂ˡ) / M` weights the components of the spins
+    # along `ℓ̂` by the masses.  With the masses `3/5` and `2/5` and the components `3/10`
+    # and `-1/5` of both the sample and the state `Tipped`, whose spins have components out
+    # of the orbital plane as well, it is `(3/5 ⋅ 3/10 - 2/5 ⋅ 1/5) / 1 = 1/10`, and a mean
+    # weighted by mass lies between `-max(χ₁, χ₂)` and `max(χ₁, χ₂)`.  The value is also the
+    # same when the bodies are exchanged by hand, with the masses and the spins exchanged
+    # and `π` added to the phase.  Each value is within a few roundings of the exact one,
+    # so `ϵ = 8eps(T)` detects a wrong weight or a component taken along the wrong vector.
+    using PostNewtonian: χ₁, χ₂, χₑ
+    using .TippedSpins: Tipped
+
+    for T ∈ number_types
+        ϵ = 8eps(T)
+        tipped = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(1)))
+        for binary ∈ (sample(T), tipped)
+            @test χₑ(binary) ≈ 1//10 rtol = ϵ
+            @test abs(χₑ(binary)) ≤ max(χ₁(binary), χ₂(binary))
+        end
+        exchanged = sample(T; M₁=2//5, M₂=3//5, χ₁ˡ=-1//5, χ₂ˡ=3//10, Φ=1 + T(π))
+        @test χₑ(exchanged) ≈ χₑ(sample(T)) rtol = ϵ
+    end
+end
+
+@testitem "The precession spin is the LVK's and is zero for aligned spins" setup = [
+    VocabularySamples, TippedSpins
+] begin
+    # The LVK writes the precession spin for a heavier body 1, with the mass ratio
+    # `q = M₂/M₁ ≤ 1`, as `χₚ = max(χ₁⊥, q (4q + 3) / (4 + 3q) χ₂⊥)`, where `χ₁⊥` is the
+    # magnitude of the component of `χ⃗₁` in the orbital plane.  On the state `Tipped`,
+    # `χ₁⊥ = √5/10` and `χ₂⊥ = 1/2`.  With the masses `3/5` and `2/5`, `q = 2/3` and the
+    # lighter body wins, `χₚ = 17/54`; with the masses exchanged, body 2 is the heavier, and
+    # its spin wins, `χₚ = 1/2`.  With the masses `9/10` and `1/10`, the heavier body 1
+    # wins, `χₚ = √5/10`, and with them exchanged, body 2 wins again.  So the item checks
+    # both the weights, whichever term is the larger, and that the heavier body is found
+    # without regard to its label.  On a `Quasicircular` binary the spins lie along `ℓ̂`,
+    # and `χₚ` is exactly 0, because the maximum in the numerator is of zeros.  Each value
+    # is within a few roundings of the exact one, so `ϵ = 8eps(T)` detects a wrong weight.
+    using PostNewtonian: χₚ
+    using .TippedSpins: Tipped
+
+    for T ∈ number_types
+        ϵ = 8eps(T)
+        for phase ∈ (0, 1, 2, 4, 6, -3)
+            heavier_first = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(phase)))
+            heavier_second = Binary(Tipped(T(2//5), T(3//5), T(1//4), T(phase)))
+            @test χₚ(heavier_first) ≈ 17//54 rtol = ϵ
+            @test χₚ(heavier_second) ≈ 1//2 rtol = ϵ
+            much_heavier_first = Binary(Tipped(T(9//10), T(1//10), T(1//4), T(phase)))
+            much_heavier_second = Binary(Tipped(T(1//10), T(9//10), T(1//4), T(phase)))
+            @test χₚ(much_heavier_first) ≈ √T(5) / 10 rtol = ϵ
+            @test χₚ(much_heavier_second) ≈ 1//2 rtol = ϵ
+        end
+        @test χₚ(sample(T)) == 0
+        @test (@inferred χₚ(sample(T))) isa T
+    end
+end
+
 @testitem "Each spin variable has a public ASCII name" begin
     # A caller who cannot type `χ⃗₁` writes `chi1`.  Both spellings of every name of the
     # vocabulary are public, and neither is exported.  This item checks each pair of
@@ -134,6 +221,10 @@ end
         :χ⃗₂ => :chi2,
         :χ₁ˡ => :chi1_ell,
         :χ₂ˡ => :chi2_ell,
+        :χ₁ => :chi1_magnitude,
+        :χ₂ => :chi2_magnitude,
+        :χₑ => :chi_eff,
+        :χₚ => :chi_p,
         :S⃗₁ => :S1,
         :S⃗₂ => :S2,
         :S⃗ => :total_spin,
