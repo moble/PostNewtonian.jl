@@ -59,6 +59,8 @@ struct Bodies{B₁,B₂} <: BinaryParameters
     body₂::B₂
 end
 
+swapped(bodies::Bodies) = Bodies(bodies.body₂, bodies.body₁)
+
 # A black hole doesn't store numbers, so the default method returns it unchanged.
 function map_numbers(f, bodies::Bodies)
     return Bodies(map_numbers(f, bodies.body₁), map_numbers(f, bodies.body₂))

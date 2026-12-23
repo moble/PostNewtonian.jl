@@ -41,8 +41,16 @@ Return the same binary with the labels of the two bodies exchanged.
 For example, the vector `n̂` points from one body to the other, so it is reversed.  This is
 useful for defining a quantity on body 2 from the same formula on body 1, wherever we don't
 want to re-implement it explicitly.
+
+The masses, the spins, and the bodies are exchanged, and the frame is turned by π about
+`ℓ̂`, so `n̂` and `λ̂` are reversed and `ℓ̂` is kept: the rotor `R` becomes `R 𝐤`, and the
+phase `Φ` becomes `Φ + π`.  Each state type gives its own method, since only a state's file
+refers to its fields.  Swapping twice gives the same binary physically, but with the phase
+`Φ + 2π` and the rotor `-R`, so the result is not `==` to the original.
 """
 function swapped end
+swapped(binary::Binary) = Binary(swapped(binary.state), swapped(binary.parameters))
+swapped(parameters::NoParameters) = parameters
 
 """
     with(binary; values...)
