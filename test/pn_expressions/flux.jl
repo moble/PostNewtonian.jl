@@ -15,7 +15,9 @@
     newtonian = PNApproximation(0)
     for T ∈ number_types
         ϵ = 8eps(T)
-        binaries = (sample(T), sample(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2), nonspinning(T))
+        binaries = (
+            black_holes(T), black_holes(T; M₁=3, M₂=1, χ₁ˡ=-9//10, χ₂ˡ=1//2), nonspinning(T)
+        )
         for binary ∈ binaries
             @test ℱ(binary, newtonian) ≈ 32ν(binary)^2 * v(binary)^10 / 5 rtol = ϵ
             @test ℱ(binary, newtonian) isa T
@@ -45,7 +47,7 @@ end
     logarithmic = (6, 8, 9)
     for T ∈ number_types, speed ∈ (1//10, 3//20, 1//5)
         ϵ = 8eps(T)
-        for make ∈ (sample, nonspinning)
+        for make ∈ (black_holes, nonspinning)
             terms = (
                 expansion(ℱ, make(T; v=speed), pn).coefficients,
                 expansion(ℱ, make(T; v=2speed), pn).coefficients,
@@ -98,7 +100,7 @@ end
         @test ℱ(binary, truncated(1)) == ℱ(binary, PNApproximation(1))
         @test ℱ(binary, PNApproximation(5)) == ℱ(binary, PNApproximation())
 
-        binary = sample(T)
+        binary = black_holes(T)
         @test ℱ(binary, truncated(5)) == ℱ(binary, PNApproximation(3//2))
         @test ℱ(binary, truncated(5)) != ℱ(binary, PNApproximation(2))
         @test ℱ(binary, truncated(1)) == ℱ(binary, PNApproximation(1))
@@ -119,7 +121,7 @@ end
     using PostNewtonian: IncompatibleBinary, ADM, CanonicalNewtonWigner, ℱ
     using .NonspinningStates: nonspinning
 
-    for T ∈ (Float64, BigFloat), binary ∈ (sample(T), nonspinning(T))
+    for T ∈ (Float64, BigFloat), binary ∈ (black_holes(T), nonspinning(T))
         for approximation ∈ (
             PNApproximation(; coordinates=ADM()),
             PNApproximation(3; spin_variables=CanonicalNewtonWigner()),

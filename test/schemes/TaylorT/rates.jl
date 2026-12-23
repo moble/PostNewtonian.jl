@@ -22,7 +22,7 @@
     )
     for T ∈ number_types, approximation ∈ approximations
         ϵ = 8eps(T)
-        for binary ∈ (sample(T), nonspinning(T))
+        for binary ∈ (black_holes(T), nonspinning(T))
             ratio = -ℱ(binary, approximation) / ℰ′(binary, approximation)
             @test v̇ₜ₁(binary, approximation) ≈ ratio rtol = ϵ
             @test v̇ₜ₁(binary, approximation) isa T
