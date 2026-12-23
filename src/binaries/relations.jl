@@ -1,6 +1,26 @@
 # Functions that make one binary from another, even if it involves projection and may be
 # lossy.
 
+# A state of any type, made from the values of its stored quantities on any binary, as in
+# `Quasispherical(binary)` for a quasicircular `binary`.
+function (::Type{S})(binary::Binary) where {S<:BinaryState}
+    quantities = stored_quantities(S)
+    if any(isnothing, quantities)
+        field = fieldname(S, findfirst(isnothing, quantities))
+        throw(
+            ArgumentError(
+                "\nA state is made from a binary by evaluating the quantity\n" *
+                "that each field stores, but this field does not store a\n" *
+                "quantity of the state's vocabulary.\n" *
+                "Field: `$field`\n" *
+                "State: `$S`\n" *
+                "See the docstring of `BinaryState`.",
+            ),
+        )
+    end
+    return S(map(q -> q(binary), quantities)...)
+end
+
 """
     aligned(binary)
 

@@ -21,6 +21,12 @@ number type, as in `map(big, state)` or in the dual numbers of a derivative, the
 state of the same type with the new number type, where StaticArrays alone would give a plain
 `SVector`.
 
+A state of any type can be made from a binary, as in `Quasispherical(binary)`, by
+evaluating on the binary the quantity that each field stores, as
+[`stored_quantities`](@ref) gives them.  A binary with aligned spins can be described in
+this way by a state whose spins may precess, and a state of `Float64` becomes one of
+`BigFloat` with `Quasicircular{BigFloat}(binary)`.
+
 A new state type supplies four things.
 
   - Fields, preferably named after quantities of the shared vocabulary from the module
