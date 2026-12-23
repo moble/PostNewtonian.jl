@@ -174,6 +174,28 @@ end
 # Whether a field of the state type `S` stores the quantity `q`.
 isstored(q, S) = parentmodule(q) === vocabulary(S) && hasfield(S, nameof(q))
 
+"""
+    stored_quantities(S)
+
+The quantities that the fields of the state type `S` store, as a tuple in the order of the
+fields, with `nothing` for a field whose name is not the first name of a quantity of the
+state's [`vocabulary`](@ref).
+
+A field named by the ASCII spelling of a quantity, such as `Phi`, does not store `Φ`,
+because formulas read a field by the first name of its quantity.
+"""
+function stored_quantities(S::Type{<:BinaryState})
+    return map(name -> stored_quantity(vocabulary(S), name), fieldnames(S))
+end
+
+# The quantity of the module `vocabulary` whose first name is `name`, or `nothing`.
+Base.@constprop :aggressive function stored_quantity(vocabulary::Module, name::Symbol)
+    isdefined(vocabulary, name) || return nothing
+    q = getglobal(vocabulary, name)
+    q isa Quantity && nameof(q) === name && parentmodule(q) === vocabulary || return nothing
+    return q
+end
+
 # What an approximation gives in place of the formula of a quantity, or `nothing`.
 @inline function replacement(approximation::Approximation, q::Quantity)
     return replacement(q, replacements(approximation)...)
