@@ -24,3 +24,22 @@ make, even one whose spins are zero.  The frequency of the waves is `Ω_ISCO / �
 """
 @variable Ω_ISCO, Omega_ISCO = HannaEtAl2008.Ω_ISCO
 dimension(::typeof(Ω_ISCO)) = 𝐀 / 𝐓
+
+"""
+    τ(binary, approximation)
+    estimated_time_to_merger(binary, approximation)
+
+The package's estimate of the time to merger, at the lowest post-Newtonian order.
+
+At that order the binding energy and the flux are powers of `v`, `ℰ₀ = A v²` and
+`ℱ₀ = B v¹⁰`, and the time to merger is the integral of `-dℰ / ℱ` from `v` to infinity:
+```math
+τ = \\int_v^\\infty \\frac{-2 A v'}{B v'^{10}} \\, dv' = -\\frac{A v^2}{4 B v^{10}}
+  = -\\frac{ℰ_0}{4 ℱ_0} = \\frac{5 G M}{256 ν v^8 c^3} ,
+```
+which is the result of [Peters1964](@citet).  The formula is written from the first terms
+of [`ℰ`](@ref) and [`ℱ`](@ref), so it doesn't hold any coefficient of a paper.
+"""
+@pn_expression τ, estimated_time_to_merger =
+    -@pn_expansion(terms(ℰ, 0, 0)) / (4 * @pn_expansion(terms(ℱ, 0, 0)))
+dimension(::typeof(τ)) = 𝐓

@@ -26,7 +26,7 @@
     using PostNewtonian: Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO, τ
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
     using Quaternionic: 𝐤
 
@@ -52,7 +52,7 @@
         (Ṡ₁, Ṡ₂),
     )
     even = (G, c, M, μ, ν, ℳ, v, x, Ω, ℓ̂, γₚₙ, r, r₀′, L⃗_N, χₑ, χₚ, S⃗, Sˡ, Σⁿ, Σλ, Λ̃)
-    even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁, Γ, γₚₙ′, r′, Ω⃗ₚ, ϖ⃗ₛₛ, Ω_ISCO)
+    even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁, Γ, γₚₙ′, r′, Ω⃗ₚ, ϖ⃗ₛₛ, Ω_ISCO, τ)
     odd = (δ, n̂, λ̂, Σ⃗, Sⁿ, Sλ, Σˡ)
     table = Dict{Any,Any}()
     for (a, b) ∈ partners
