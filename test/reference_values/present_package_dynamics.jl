@@ -74,3 +74,35 @@ end
         end
     end
 end
+
+@testitem "γₚₙ and r match the present package" setup = [PresentDynamics] begin
+    # The 3PN term of the series for `γₚₙ` contains `ln(r/r₀′)`.  The old code dropped
+    # it by default, and kept it when `r₀′ = M`, which is the rewrite's default.  So on
+    # every stored binary, `γₚₙ` and `r` must equal the old values that kept the logarithm
+    # at every order through 6PN, and the old default values below 3PN, where the two do
+    # not differ.  The tolerance is that of the energy and the flux, and so is its
+    # exception for spins in `BigFloat`, since the 3PN spin–spin terms of the old series
+    # were rounded in the same way.  So an error larger than about `2e-15` of the value
+    # fails in `Float64`, and one larger than about `3e-76` in `BigFloat`, or `2e-16` in
+    # the exception.  A failure means a mistake in a term of the series or in the solution
+    # for `γₚₙ`, whose iteration must converge to a few roundings.
+    using PostNewtonian: γₚₙ, r
+    quantities = (
+        (γₚₙ, "inverse_separation_with_logarithm", "inverse_separation"),
+        (r, "separation_with_logarithm", "separation"),
+    )
+    setprecision(BigFloat, bits) do
+        for T ∈ (Float64, BigFloat), evaluation ∈ stored["evaluations"]
+            name = evaluation["binary"]
+            new = binary(T, name, evaluation["v"])
+            for (q, logarithmic, default) ∈ quantities, (k, order) ∈ enumerate(pn_orders)
+                rounded = T === BigFloat && spinning(name) && order ≥ 3
+                ϵ = rounded ? eps(Float64) : 8eps(T) + 8eps(BigFloat)
+                value = q(new, PNApproximation(order))
+                @test value ≈ old(evaluation, T, logarithmic, k) rtol = ϵ
+                order < 3 || continue
+                @test value ≈ old(evaluation, T, default, k) rtol = ϵ
+            end
+        end
+    end
+end
