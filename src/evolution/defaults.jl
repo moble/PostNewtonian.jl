@@ -49,6 +49,19 @@ default_Ωₗ(binary) = Ω(with(binary; v=1))
 # earlier versions of this package, ends an evolution in which `v̇` falls toward zero
 # without changing sign.
 function default_tspan(binary)
-    merger = 5 * M(binary) / (256 * ν(binary) * v(binary)^8)
+    merger = newtonian_merger(binary)
     return (zero(merger), 4merger)
 end
+
+# The span of time of an evolution backward to the earliest frequency `Ωₑ`: minus four times
+# the Newtonian estimate at `Ωₑ`, where `v` is found from `Ω ∝ v³`, in the number type of
+# the binary.  The estimate at the binary is not subtracted, because the difference is too
+# small for a short leg that starts late, where `v̇` may be far below its Newtonian value.
+function default_tspan(binary, Ωₑ)
+    ratio = convert(numbertype(binary), cbrt(Ωₑ / Ω(binary)))
+    merger = newtonian_merger(with(binary; v=v(binary) * ratio))
+    return (zero(merger), -4merger)
+end
+
+# The Newtonian estimate of the time to merger, as in earlier versions of this package.
+newtonian_merger(binary) = 5 * M(binary) / (256 * ν(binary) * v(binary)^8)

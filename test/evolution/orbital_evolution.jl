@@ -129,10 +129,11 @@ end
     # none, with an `ArgumentError` in whose message each one that was given is named.  It
     # refuses `dense = true` beside `saveat` or `save_everystep = false`, with which the
     # solver's dense output is wrong between the saved times.  The earliest frequency `Ωₑ`
-    # is the end of an evolution backward in time, which is not written yet, so giving it
-    # raises an `ArgumentError` about the backward evolution.  A failure means that a
-    # trajectory could be returned with partial states, or with a dense output that is
-    # wrong, or that a request for a backward evolution would be ignored.
+    # is the end of an evolution backward in time, so one at or above the frequency of the
+    # binary, or one that is not positive, raises an `ArgumentError`.  A failure means that
+    # a trajectory could be returned with partial states, or with a dense output that is
+    # wrong, or that a backward evolution would be started toward a frequency that it
+    # cannot reach.
     using PostNewtonian: Ω
     scheme = TaylorT1(PNApproximation(0))
     for keyword ∈ (:save_idxs, :save_on)
@@ -151,8 +152,10 @@ end
             at(1//5), scheme; keywords..., dense=true
         )
     end
-    @test_throws ArgumentError orbital_evolution(at(1//5), scheme; Ωₑ=Ω(at(1//10)))
-    @test_throws "backward in time" orbital_evolution(at(1//5), scheme; Ωₑ=Ω(at(1//10)))
+    for Ωₑ ∈ (Ω(at(1//5)), Ω(at(3//10)), 0.0)
+        @test_throws ArgumentError orbital_evolution(at(1//5), scheme; Ωₑ)
+        @test_throws "is not positive and below" orbital_evolution(at(1//5), scheme; Ωₑ)
+    end
 end
 
 @testitem "The inputs of an evolution are checked before it starts" setup = [

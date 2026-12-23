@@ -1,19 +1,20 @@
 # Conditions that end an evolution, implemented as callbacks for the solver.
 
 # The callbacks that end the evolution of `binary` under `scheme`, and the record in which
-# they record the first condition that ends it.  They do not save anything, because the
-# solver saves the last step.
-function evolution_callbacks(binary, scheme, Ωₗ, dtmin)
+# they record the first condition that ends it.  The frequency at which the evolution ends
+# is given with its name, as `:Ωₗ => Ωₗ`.  They do not save anything, because the solver
+# saves the last step.
+function evolution_callbacks(binary, scheme, (name, target), dtmin)
     f = RightHandSide(binary, scheme)
     record = Ref{Union{Nothing,Symbol}}(nothing)
     function ended!(name)
         record[] === nothing && (record[] = name)
         return name !== nothing
     end
-    gap(u, _, _) = Ωₗ - Ω(relabeled(f, u), approximation(scheme))
+    gap(u, _, _) = target - Ω(relabeled(f, u), approximation(scheme))
     reached = ContinuousCallback(
         gap,
-        integrator -> (ended!(:Ωₗ); terminate!(integrator));
+        integrator -> (ended!(name); terminate!(integrator));
         save_positions=(false, false),
     )
     failed = DiscreteCallback(
