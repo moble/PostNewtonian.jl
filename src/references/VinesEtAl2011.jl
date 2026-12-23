@@ -129,3 +129,34 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 #-
 end # module VinesEtAl2011
+
+@testitem "Vines et al. (2011) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits any orbit without eccentricity, with any spins and any bodies, and
+    # doesn't name a convention, so precessing binaries and a sample in ADM coordinates are
+    # inside, and an eccentric binary is outside.  A black hole has `Λ = 0`, so the tidal
+    # terms vanish except on the binaries with a neutron star: body 2 of `with_star`, and
+    # both bodies of `two_stars`.
+    using PostNewtonian: check_reference, VinesEtAl2011
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, with_star, two_stars
+    using .ReferenceSamples: eccentric, harmonic, adm
+
+    @test isempty(
+        check_reference(
+            VinesEtAl2011,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            with_star => harmonic,
+            two_stars => harmonic,
+            two_stars => adm;
+            outside=(eccentric => harmonic,),
+        ),
+    )
+end

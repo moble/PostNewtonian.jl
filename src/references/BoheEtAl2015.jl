@@ -188,3 +188,38 @@ iscompatible(binary, approximation) =
 
 #-
 end # module BoheEtAl2015
+
+@testitem "Bohé et al. (2015) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The paper treats aligned spins of any bodies on orbits without eccentricity, in
+    # harmonic coordinates and with the covariant spins of conserved norm, so a precessing
+    # binary, an eccentric binary with aligned spins, ADM coordinates, and the canonical
+    # spins are outside.  The
+    # constant `κ` of a black hole is 1, so `κ₋` vanishes except on the binaries with a
+    # neutron star, `with_star` and `two_stars`.
+    using PostNewtonian: check_reference, BoheEtAl2015
+    using .ReferenceSamples: aligned_spins, equal_masses, with_star, two_stars
+    using .ReferenceSamples: precessing, eccentric_aligned, harmonic, adm, canonical
+
+    @test isempty(
+        check_reference(
+            BoheEtAl2015,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            two_stars => harmonic,
+            with_star => harmonic;
+            outside=(
+                precessing => harmonic,
+                eccentric_aligned => harmonic,
+                aligned_spins => adm,
+                aligned_spins => canonical,
+            ),
+        ),
+    )
+end
