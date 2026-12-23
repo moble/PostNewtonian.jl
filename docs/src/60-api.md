@@ -227,6 +227,13 @@ Modules = [PostNewtonian]
 Pages = ["binaries/check_state.jl"]
 ```
 
+### A binary from keywords
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/construction.jl"]
+```
+
 ## The package's expressions
 
 ```@autodocs
