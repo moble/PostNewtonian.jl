@@ -208,3 +208,55 @@ end
         end
     end
 end
+
+@testitem "The estimates of merger match the present package" setup = [
+    PresentDynamics, NonspinningStates
+] begin
+    # The frequency of the ISCO is the fit of Hanna et al. (2008) in both packages, but
+    # the old `ΩISCO` is twice the rewrite's `Ω_ISCO`, and the old code rounded `6^(3/2)`
+    # to `Float64`, so `BigFloat` values are compared to `eps(Float64)`.  The fit is for
+    # bodies without spins, which the rewrite decides by the type of the state, so it is
+    # evaluated on a state without spins that has the stored masses.  The time to merger
+    # is Peters's formula in both.
+    # The old code clamped the range of the up–down instability to `[0, 1/M]`, and gave
+    # `1/M` for a binary that is not up–down.  The lower frequency `Ω_ud₊` must equal the
+    # old one where that lies inside the range, which is so for three of the binaries, at
+    # two speeds in two number types.  The old upper frequency is the clamp `1/M` on every
+    # binary, so on the same three, `Ω_ud₋` must obey Kepler's law, `Ω² r³ = M`, at the
+    # smaller separation `r_ud₋` of Gerosa et al. (2015b).  The number of these evaluations
+    # is checked exactly, so that a comparison that stops being made is found.
+    # The tolerance is that of the energy and the flux, so an error larger than about
+    # `2e-15` of a value fails in `Float64`, and one larger than about `3e-76` in
+    # `BigFloat`, or `2e-16` for the ISCO.  For `Ω_ud₊` and `Ω_ud₋` it is doubled, because
+    # a sixth power multiplies the rounding of its base by six.  A failure means a mistake
+    # in the module of Hanna et al. or Gerosa et al., or in the factor that converts a
+    # frequency.
+    using PostNewtonian: Ω_ISCO, τ, Ω_ud₊, Ω_ud₋, M, aligned, GerosaEtAl2015b
+    using .NonspinningStates: Nonspinning
+    compared = Ref(0)
+    setprecision(BigFloat, bits) do
+        for T ∈ (Float64, BigFloat), evaluation ∈ stored["evaluations"]
+            new = binary(T, evaluation["binary"], evaluation["v"])
+            values = evaluation[string(T)]
+            ϵ = 8eps(T) + 8eps(BigFloat)
+
+            p = stored["binaries"][evaluation["binary"]]
+            state = Nonspinning(T(p["M₁"]), T(p["M₂"]), T(evaluation["v"]), zero(T))
+            ϵ_ISCO = T === BigFloat ? eps(Float64) : ϵ
+            Ω = Ω_ISCO(BBH(state))
+            @test 2Ω ≈ parse(T, values["isco_angular_frequency"]) rtol = ϵ_ISCO
+            @test Ω / π ≈ parse(T, values["isco_gw_frequency"]) rtol = ϵ_ISCO
+
+            expected = parse(T, values["estimated_time_to_merger"])
+            @test τ(new, PNApproximation()) ≈ expected rtol = ϵ
+
+            expected = parse(T, values["up_down_instability"]["lower"])
+            0 < expected < 1 / M(new) || continue
+            @test Ω_ud₊(new) ≈ expected rtol = 2ϵ
+            separation = GerosaEtAl2015b.r_ud₋(aligned(new))
+            @test Ω_ud₋(new)^2 * separation^3 ≈ M(new) rtol = 2ϵ
+            compared[] += 1
+        end
+    end
+    @test compared[] == 12
+end
