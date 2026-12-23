@@ -94,6 +94,39 @@ end
     @test all(name -> Base.ispublic(PostNewtonian, name), (:NeutronStar, :BHNS, :NSNS))
 end
 
+@testitem "`map` applies `f` to the numbers that the bodies store" begin
+    # `map(f, binary)` applies `f` to the numbers of the state and to those of each body:
+    # a neutron star stores `Λ`, `κ`, and `λ`, and a black hole doesn't store any number.
+    # This item checks, for a `BBH`, a `BHNS`, and an `NSNS`, that `map(big, binary)` is a
+    # binary of the same kind whose state and stars are in `BigFloat`, with the same values
+    # exactly, and that a black hole is unchanged.  The values are exact in both number
+    # types, so the comparisons are exact.  A failure means that a star would keep the
+    # number type of the binary from before the change, so that a formula would mix the
+    # two.
+    using PostNewtonian: NeutronStar, BHNS, NSNS, BlackHole, numbertype
+
+    state = Quasicircular(0.6, 0.4, 0.3, -0.2, 0.25, 1.0)
+    star₁ = NeutronStar(300.0, 5.5, 10.5)
+    star₂ = NeutronStar(400.0, 6.25, 12.5)
+    binaries = (
+        BBH(state) => BBH{Quasicircular{BigFloat}},
+        BHNS(state, star₂) => BHNS{Quasicircular{BigFloat}},
+        NSNS(state, star₁, star₂) => NSNS{Quasicircular{BigFloat}},
+    )
+    for (binary, B) ∈ binaries
+        @test map(big, binary) isa B
+        @test numbertype(map(big, binary)) === BigFloat
+        @test map(big, binary).state == map(big, state)
+    end
+
+    @test map(big, BBH(state)).parameters === BBH(state).parameters
+    @test map(big, BHNS(state, star₂)).parameters.body₁ === BlackHole()
+    stars = map(big, NSNS(state, star₁, star₂)).parameters
+    @test stars.body₁ isa NeutronStar{BigFloat} && stars.body₂ isa NeutronStar{BigFloat}
+    @test (stars.body₁.Λ, stars.body₁.κ, stars.body₁.λ) == (300, 5.5, 10.5)
+    @test (stars.body₂.Λ, stars.body₂.κ, stars.body₂.λ) == (400, 6.25, 12.5)
+end
+
 @testitem "The parameters of the bodies are read from the kind of each body" begin
     # The tidal deformabilities `Λ₁` and `Λ₂` and the constants `κ₁`, `κ₂`, `λ₁`, and `λ₂`
     # are read from the bodies: a black hole has `Λ = 0` and `κ = λ = 1`, and a neutron
