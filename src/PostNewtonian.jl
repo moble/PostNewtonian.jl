@@ -183,8 +183,8 @@ using .PNExpressions: Ω⃗ₚ, Omega_p
 public Ω⃗ₚ, Omega_p
 using .PNExpressions: Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
 public Ṁ₁, M1_dot, Ṁ₂, M2_dot, Ṡ₁, S1_dot, Ṡ₂, S2_dot
-using .PNExpressions: h
-public h
+using .PNExpressions: h, Ψ_M
+public h, Ψ_M
 
 # Schemes for evolving a binary.  From here on, formulas are written only from the
 # expressions included above, as the rates of a scheme are in its formula module.

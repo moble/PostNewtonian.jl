@@ -6,7 +6,7 @@
     spin_weight(waveform)
 
 The spin weight of the members of a family of modes, or of the family of the modes of a
-[`Waveform`](@ref): −2 for the strain `h`.
+[`Waveform`](@ref): −2 for the strain `h`, and 0 for the supermomentum `Ψ_M`.
 
 A mode `(ℓ, m)` of spin weight `s` exists only where `ℓ ≥ |s|`, so
 [`mode_weights!`](@ref) sets every mode with a smaller `ℓ` to zero.  The spin weight of a
@@ -14,6 +14,7 @@ family is declared with a method of this function, as in `spin_weight(::typeof(h
 """
 function spin_weight end
 spin_weight(::typeof(h)) = -2
+spin_weight(::typeof(Ψ_M)) = 0
 
 # The position of the mode `(ℓ, m)` in a vector of modes that starts at `ℓₘᵢₙ`, and the
 # number of modes from `ℓₘᵢₙ` through `ℓₘₐₓ`, in the order of SphericalFunctions.
@@ -101,4 +102,6 @@ end
 Fill `w` with the modes of the Moreschi supermomentum: [`mode_weights!`](@ref) for the
 family `Ψ_M`.
 """
-function Ψ_M! end
+function Ψ_M!(w::AbstractVector, binary::Binary, approximation::Approximation; ℓₘᵢₙ, ℓₘₐₓ)
+    return mode_weights!(w, Ψ_M, binary, approximation; ℓₘᵢₙ, ℓₘₐₓ)
+end
