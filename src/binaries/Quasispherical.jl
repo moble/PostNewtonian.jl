@@ -92,6 +92,14 @@ function frame_quaternion(R)
     return quaternion
 end
 
+# The rotor `R` becomes `R 𝐤`, whose components are `(-Rᶻ, Rʸ, -Rˣ, Rʷ)`.
+function swapped(s::Quasispherical)
+    masses = (s.M₂, s.M₁)
+    spins = (s.χ₂ˣ, s.χ₂ʸ, s.χ₂ᶻ, s.χ₁ˣ, s.χ₁ʸ, s.χ₁ᶻ)
+    rotor = (-s.Rᶻ, s.Rʸ, -s.Rˣ, s.Rʷ)
+    return Quasispherical(masses..., spins..., rotor..., s.v, s.Φ + π)
+end
+
 spin_trait(::Type{<:Quasispherical}) = GenericSpins
 orbit_trait(::Type{<:Quasispherical}) = NoneccentricOrbit
 
