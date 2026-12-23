@@ -27,22 +27,25 @@ The rate of change of each number that the state of `binary` stores, under `sche
 It is returned in the layout of the state, because the solver adds it to one, so its field
 `v` is the rate of change of `v`, and so on.  With the second form, the tangent of a scheme
 can be written without reference to the fields of a state: each pair gives the rate of
-change of a quantity that the state stores, as in `v => v̇`, and every stored number that is
-not named is constant.  At least one pair is needed.
+change of a quantity that the state stores, as in `v => v̇`, or of one that it assembles
+from the numbers that it stores, as [`Quasispherical`](@ref PostNewtonian.Quasispherical)
+assembles [`χ⃗₁`](@ref) and [`R`](@ref), and every stored number that is not named is
+constant.  [`stored_rates`](@ref) turns the pairs into rates of the stored numbers.  At
+least one pair is needed.
 """
 function tangent end
 
 function tangent(
     binary::Binary{S}, first_pair::Pair{<:Quantity}, more::Pair{<:Quantity}...
 ) where {S}
-    pairs = (first_pair, more...)
+    pairs = stored_rates(binary, first_pair, more...)
     if !all(map(pair -> isstored(pair.first, S), pairs))
         q = first(pair.first for pair ∈ pairs if !isstored(pair.first, S))
         throw(
             ArgumentError(
                 "\nA tangent gives the rates of change of quantities that the\n" *
-                "state of the binary stores, and this state does not store\n" *
-                "one or more of the quantities that are named.\n" *
+                "state of the binary stores or assembles, and this state\n" *
+                "does neither for a quantity that is named.\n" *
                 "Quantity: `$q`\n" *
                 "State: `$S`\n" *
                 "See the docstring of `tangent`.",
