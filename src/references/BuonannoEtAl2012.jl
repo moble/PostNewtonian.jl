@@ -58,8 +58,8 @@ import PostNewtonian: κ₁, κ₂
 # the covariant supplementary condition (Section II A), and gives its results in spins of
 # constant magnitude (Section III), so the domain names both conventions.
 iscompatible(binary, approximation) =
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 #-
 end # module BuonannoEtAl2012

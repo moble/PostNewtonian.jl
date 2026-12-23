@@ -120,8 +120,8 @@ import PostNewtonian: v
 # domain names both.
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The modes with ℓ = 2
 #
