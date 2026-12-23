@@ -117,13 +117,13 @@ submodules included, doesn't have a call.
 
 A new reference module doesn't need an item of its own for the
 homogeneity of its series.  The item "The series of the reference
-modules are homogeneous" evaluates each series at two speeds, on the
-samples `aligned_spins`, `precessing`, `with_star`, and `two_stars`
-that the domain of its module admits, with modes for `2 ≤ ℓ ≤ 8`.  In
-a correct series, the coefficient of the power `k` of `1/c` scales
-with the speed as `v^(p + k)`, where `p` is one number for the whole
-series, so a power counted twice, not counted, or placed wrongly is
-found.
+modules and the package's expressions are homogeneous" evaluates each
+series at two speeds, on the samples `aligned_spins`, `precessing`,
+`with_star`, and `two_stars` that the domain of its module admits,
+with modes for `2 ≤ ℓ ≤ 8`.  In a correct series, the coefficient of
+the power `k` of `1/c` scales with the speed as `v^(p + k)`, where `p`
+is one number for the whole series, so a power counted twice, not
+counted, or placed wrongly is found.
 
 Nor does it need an item for the conventions that its domain doesn't
 name.  The item "The reference modules don't read a convention that
