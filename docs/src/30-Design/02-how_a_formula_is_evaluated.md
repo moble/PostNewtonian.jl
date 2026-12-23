@@ -626,6 +626,19 @@ at a higher order than the sum that it joins is therefore placed there
 with a power of `c`, as in `Paper.ℱ / c^10` for a tidal term of the
 flux, which begins at 5PN.
 
+A PN expression whose formula doesn't have an expansion, such as a
+leading term that a paper prints without a series, stands for a
+series of one term, of power 0, and it is placed in the same way.  The
+precession of a spin, [`Ω⃗ᵪ₁`](@ref PostNewtonian.Ω⃗ᵪ₁), adds the
+spin–spin term of Kidder (1995) as `Kidder1995.Ω⃗₁ₛₛ / c`, because that
+term begins one power of `v` after the first term of the series of
+Bohé et al. (2012).  The package's own expressions place a paper's
+terms by hand like this in only two cases: a contribution to another
+quantity, such as the rates of absorption at the horizons, which join
+the flux 2.5PN after its first term, and a formula that its paper
+doesn't print as a series, such as Kidder's.  The reason for each
+such placing is given beside it.
+
 ## [Exact numbers](@id formula-exact)
 
 In standard Julia, `-1247/336` is a `Float64`, which is rounded as

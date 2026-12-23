@@ -5,8 +5,8 @@ spins give large recoils, and random binaries drawn from the prior
 with which the LIGO, Virgo, and KAGRA collaborations (the LVK) analyze
 each event.  None of these can be evolved yet, because their state,
 [`Quasispherical`](@ref PostNewtonian.Quasispherical), allows the
-spins to precess, and the precession is not written yet.  Their
-quantities can be read as those of any binary.
+spins to precess, and the scheme doesn't have a tangent for it yet.
+Their quantities can be read as those of any binary.
 
 ## Named configurations
 
