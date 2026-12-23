@@ -61,7 +61,7 @@ end
     using PostNewtonian: χ₁, χ₂, χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, Ψ_M, Ω_ISCO
     using PostNewtonian.PNExpressions: Γ, ϖ⃗ₛₛ
 
     written = [
@@ -73,7 +73,7 @@ end
         (χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂, Rʷ, Rˣ, Rʸ, Rᶻ) => Dimensionless,
         (Φ,) => 𝐀,
-        (Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ) => 𝐀 / 𝐓,
+        (Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ, Ω_ISCO) => 𝐀 / 𝐓,
         (r, r₀′, r′) => 𝐋,
         (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
         (L⃗_N,) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
@@ -93,7 +93,7 @@ end
 end
 
 @testitem "dimension gives how every quantity scales with the total mass" setup = [
-    PackageQuantities, VocabularySamples
+    PackageQuantities, VocabularySamples, NonspinningStates
 ] begin
     # With `G = c = 1`, the value of a quantity of the dimension `d` is in the unit of mass
     # to the power `w = mass_dimension(d)`.  So a binary whose two masses are doubled, with
@@ -103,34 +103,49 @@ end
     # doesn't detect an error in the powers of `G` and `c`, or in the exponent of angle,
     # because those do not change `w`; the item above compares them.  Each quantity is
     # evaluated under the approximation that keeps every known term, on a binary of two
-    # black holes, for which every one of them has a formula.  A quantity that is zero on
-    # this binary would pass whatever its declaration, so it is not compared; with the
-    # spins along `ℓ̂`, those are the components `Sⁿ`, `Sλ`, `Σⁿ`, and `Σλ` along `n̂` and
-    # `λ̂`, the precession spin `χₚ`, the components of the spins and of the rotor along
-    # `𝐢` and `𝐣`, and the precession `Ω⃗ₚ` of the orbit with its spin–spin part `ϖ⃗ₛₛ`,
-    # until a state with precessing spins exists, the tidal deformabilities of the black
-    # holes, and the modes of the supermomentum `Ψ_M` through `ℓ = 4` other than (2,0),
-    # (3,±3), (3,±1), (4,±4), and (4,0).  The item requires exactly this list, so it fails
-    # when a quantity stops being zero.
-    using PostNewtonian: dimension, mass_dimension, χₚ, Ω⃗ₚ, Ψ_M
+    # black holes, for which every one of them has a formula, except that the frequency
+    # `Ω_ISCO` refuses a binary whose state has spins, so it is evaluated on the state
+    # without spins of the tests of `src/pn_expressions`.  A quantity that is zero on this
+    # binary would pass whatever its declaration, so it is not compared.  Those are the
+    # tidal deformabilities of the black holes, the modes of the supermomentum `Ψ_M`
+    # through `ℓ = 4` other than (2,0), (3,±3), (3,±1), (4,±4), and (4,0), and, with the
+    # spins along `ℓ̂` until a state with precessing spins exists, the components `Sⁿ`,
+    # `Sλ`, `Σⁿ`, and `Σλ` along `n̂` and `λ̂`, the precession spin `χₚ`, the components of
+    # the spins and of the rotor along `𝐢` and `𝐣`, and the precession `Ω⃗ₚ` of the orbit
+    # with its spin–spin part `ϖ⃗ₛₛ`.  The item requires exactly these lists, so it fails
+    # when a quantity stops being zero or refusing.
+    using PostNewtonian: dimension, mass_dimension, χₚ, Ω⃗ₚ, Ψ_M, Ω_ISCO, IncompatibleBinary
     using PostNewtonian: Λ₁, Λ₂, Λ̃
     using PostNewtonian.PNExpressions: ϖ⃗ₛₛ
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Σⁿ, Σλ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
+    using .NonspinningStates: nonspinning
 
     ϵ = 8eps()
     approximation = PNApproximation()
     binary = black_holes(Float64)
     doubled = black_holes(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
+    spinless = nonspinning(Float64)
+    spinless_doubled = nonspinning(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
     vanishing = Any[]
+    refused = Any[]
     for q ∈ quantities
         w = mass_dimension(dimension(q))
-        value = q(binary, approximation)
+        pair = (binary, doubled)
+        value = try
+            q(binary, approximation)
+        catch error
+            error isa IncompatibleBinary || rethrow()
+            push!(refused, q)
+            pair = (spinless, spinless_doubled)
+            q(spinless, approximation)
+        end
         if iszero(value)
             push!(vanishing, q)
         else
-            @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
+            @test q(pair[2], approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
+    @test refused == [Ω_ISCO]
     nonzero = [(2, 0), (3, 3), (3, 1), (3, -1), (3, -3), (4, 4), (4, 0), (4, -4)]
     modes = [Ψ_M[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ if (ℓ, m) ∉ nonzero]
     @test Set(vanishing) == Set([

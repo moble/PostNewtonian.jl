@@ -311,6 +311,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/supermomentum.jl"]
 ```
 
+### Estimates of the merger
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/merger_estimates.jl"]
+```
+
 ## Schemes
 
 ```@autodocs
