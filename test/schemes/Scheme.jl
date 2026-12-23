@@ -57,7 +57,7 @@ end
     using PostNewtonian: check_scheme
     using .BrokenSchemes: Bare, Broken
 
-    samples = (sample(), BBH(sample(Float32; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0).state))
+    samples = (black_holes(), black_holes(Float32; M₁=1//2, M₂=1//2, χ₁ˡ=0, χ₂ˡ=0))
     @test isempty(check_scheme(Broken{:none}(), samples...))
 
     in_each_sample = (

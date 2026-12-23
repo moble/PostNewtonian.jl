@@ -20,7 +20,7 @@
     ]
     approximations = (PNApproximation(), PNApproximation((default=7//2, waveform=1)))
     for T ∈ number_types, a ∈ approximations
-        binary = sample(T)
+        binary = black_holes(T)
         ranges = T ∈ (Float64, BigFloat) ? ((0, 3), (2, 8), (3, 5)) : ((0, 3), (2, 4))
         for (ℓₘᵢₙ, ℓₘₐₓ) ∈ ranges
             w = zeros(Complex{T}, (ℓₘₐₓ + 1)^2 - ℓₘᵢₙ^2)
@@ -54,7 +54,7 @@ end
         @test_throws "Got `ℓₘᵢₙ = $ℓₘᵢₙ` and `ℓₘₐₓ = $ℓₘₐₓ`." mode_count(ℓₘᵢₙ, ℓₘₐₓ)
     end
 
-    binary = sample()
+    binary = black_holes()
     a = PNApproximation()
     for n ∈ (4, 6, 21)
         w = zeros(ComplexF64, n)

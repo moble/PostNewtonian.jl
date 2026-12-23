@@ -31,7 +31,7 @@
     # numbers are dyadic, so they are the same in every number type.
     function binary(T, name, v)
         p = stored["binaries"][name]
-        return Binary(
+        return BBH(
             Quasicircular(T(p["M₁"]), T(p["M₂"]), T(p["χ₁ˡ"]), T(p["χ₂ˡ"]), T(v), zero(T))
         )
     end

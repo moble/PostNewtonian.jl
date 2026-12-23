@@ -97,22 +97,23 @@ end
     # and a declaration that is wrong by one in `w` fails by a factor of 2.  This item
     # doesn't detect an error in the powers of `G` and `c`, or in the exponent of angle,
     # because those do not change `w`; the item above compares them.  Each quantity is
-    # evaluated under the approximation that keeps every known term.  A quantity without a
-    # formula for this binary, such as the gauge constant `r₀′`, is skipped.  A quantity
-    # that is zero on this binary would pass whatever its declaration, so it is not
-    # compared; with the spins along `ℓ̂`, those are the components `Sⁿ`, `Sλ`, `Σⁿ`, and
-    # `Σλ` along `n̂` and `λ̂`, the precession spin `χₚ`, and the components of the spins and
-    # of the rotor along `𝐢` and `𝐣`, until a state with precessing spins exists.
+    # evaluated under the approximation that keeps every known term, on a binary of two
+    # black holes.  A quantity without a formula for this binary, such as the gauge constant
+    # `r₀′`, is skipped.  A quantity that is zero on this binary would pass whatever its
+    # declaration, so it is not compared; with the spins along `ℓ̂`, those are the
+    # components `Sⁿ`, `Sλ`, `Σⁿ`, and `Σλ` along `n̂` and `λ̂`, the precession spin `χₚ`,
+    # and the components of the spins and of the rotor along `𝐢` and `𝐣`, until a state
+    # with precessing spins exists, and the tidal deformabilities of the black holes.
     # The item requires exactly these lists, so it fails when a quantity gains a formula or
     # stops being zero.
     using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ, L⃗_N
-    using PostNewtonian: Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂
+    using PostNewtonian: Λ₁, Λ₂, Λ̃
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Σⁿ, Σλ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
 
     ϵ = 8eps()
     approximation = PNApproximation()
-    binary = sample(Float64)
-    doubled = sample(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
+    binary = black_holes(Float64)
+    doubled = black_holes(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
     skipped = Any[]
     vanishing = Any[]
     for q ∈ quantities
@@ -130,6 +131,6 @@ end
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N, Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂])
-    @test Set(vanishing) == Set([Sⁿ, Sλ, Σⁿ, Σλ, χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ])
+    @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N])
+    @test Set(vanishing) == Set([Sⁿ, Sλ, Σⁿ, Σλ, χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ, Λ₁, Λ₂, Λ̃])
 end
