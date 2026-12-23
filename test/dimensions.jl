@@ -60,7 +60,7 @@ end
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian: γₚₙ′, r′
+    using PostNewtonian: γₚₙ′, r′, Ω⃗ᵪ₁, Ω⃗ᵪ₂
     using PostNewtonian.PNExpressions: Γ
 
     written = [
@@ -72,7 +72,7 @@ end
         (χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ) => Dimensionless,
         (R, n̂, λ̂, ℓ̂, Rʷ, Rˣ, Rʸ, Rᶻ) => Dimensionless,
         (Φ,) => 𝐀,
-        (Ω,) => 𝐀 / 𝐓,
+        (Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂) => 𝐀 / 𝐓,
         (r, r₀′, r′) => 𝐋,
         (L⃗_N, S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂) => Dimensionless,
