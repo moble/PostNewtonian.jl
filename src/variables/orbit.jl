@@ -149,3 +149,28 @@ have a default for it, so a formula that names it needs the approximation to rep
 """
 @variable r₀′, r0prime
 dimension(::typeof(r₀′)) = 𝐋
+
+"""
+    L⃗_N(binary, approximation)
+    L_N(binary, approximation)
+
+The Newtonian orbital angular momentum,
+``\\vec{L}_N = μ \\vec{x} \\times \\vec{v}``, written here as `L⃗_N = μ r² Ω ℓ̂`, as a
+`QuatVec` of Quaternionic.
+
+[Kidder1995](@citet) defines it below Eq. (2.4), and [Racine2008](@citet) uses it in
+Eq. (2.10).  The two forms agree where the separation turns about `ℓ̂` at the rate
+[`Ω`](@ref).  It is an angular momentum, while the package's spins are `c` times one, so the
+total angular momentum is ``\\vec{L} + \\vec{S}/c``, where ``\\vec{L}`` is the orbital
+angular momentum whose leading term is `L⃗_N`, as in the appendix on the orbital angular
+momentum of [BoheEtAl2012](@cite).  It is computed from [`r`](@ref), so a call raises
+[`MissingVariable`](@ref PostNewtonian.MissingVariable) until `r` has a formula, unless the
+approximation replaces `r` or `L⃗_N`.  With `G = c = 1`, its leading value is `μ M / v`,
+and `v` stands for `v/c`, so inside [`@pn_expansion`](@ref) it is counted as `c L⃗_N`, as
+declared with [`c⁻¹exponent`](@ref).
+"""
+@pn_expression L⃗_N, L_N = μ * r^2 * Ω * ℓ̂
+c⁻¹exponent(::typeof(L⃗_N)) = -1
+# An angular momentum, which is an action per angle, as the spins are.  The formula sets
+# 1 rad = 1, since `μ r² Ω` would have the dimension `𝐌 𝐋² 𝐀 / 𝐓`.
+dimension(::typeof(L⃗_N)) = 𝐌 * 𝐋^2 / (𝐓 * 𝐀)
