@@ -68,7 +68,9 @@ import PostNewtonian: x
 # the review of [Blanchet2013](@citet) for the rest.  The remainder ``\mathcal{O}(2)`` of
 # each coefficient below therefore stands for corrections of relative order 1PN that the
 # paper does not give.  The terms cubic in the spins are new; the others are the leading
-# terms of earlier work.
+# terms of earlier work.  The package takes only the terms cubic in the spins from this
+# paper, since other papers give the rest to higher orders, and selects them by their order,
+# 3.5PN, as in `terms(Marsat2014.E, 7 / 2, 7 / 2)`.
 
 # ## Domain
 #
@@ -149,14 +151,6 @@ iscompatible(binary, approximation) =
         x^(7/2) * gₛₛₛ / (G^3 * m^6)
     )
 
-# The package takes only the terms cubic in the spins from this paper, since other papers
-# give the rest to higher orders.  Without the other terms, Eq. (6.14) reads
-# ```math
-# γ_\mathrm{SSS} = x \left[x^{7/2} \frac{g_\mathrm{SSS}}{G^3 m^6}\right] .
-# ```
-@pn_expression eq="6_14_SSS" γₛₛₛ =
-    x * @pn_expansion(x^(7/2) * gₛₛₛ / (G^3 * m^6))
-
 # ## The binding energy
 #
 # [Eq. (6.17)](@id Marsat2014.Eq_6_17) gives the leading spin corrections to the energy,
@@ -209,14 +203,6 @@ iscompatible(binary, approximation) =
         x^2 * eₛₛ / (G^2 * m^4) +
         x^(7/2) * eₛₛₛ / (G^3 * m^6)
     )
-
-# As for ``γ``, the package takes only the terms cubic in the spins:
-# ```math
-# E_\mathrm{SSS} = -\frac{1}{2} m ν c^2 x
-#   \left[x^{7/2} \frac{e_\mathrm{SSS}}{G^3 m^6}\right] .
-# ```
-@pn_expression eq="6_16_SSS" Eₛₛₛ =
-    -1/2 * m * ν * c^2 * x * @pn_expansion(x^(7/2) * eₛₛₛ / (G^3 * m^6))
 
 # ## The energy flux
 #
@@ -282,14 +268,6 @@ iscompatible(binary, approximation) =
         x^2 * fₛₛ / (G^2 * m^4) +
         x^(7/2) * fₛₛₛ / (G^3 * m^6)
     )
-
-# Again, the package takes only the terms cubic in the spins:
-# ```math
-# \mathcal{F}_\mathrm{SSS} = \frac{32 ν^2}{5G} c^5 x^5
-#   \left[x^{7/2} \frac{f_\mathrm{SSS}}{G^3 m^6}\right] .
-# ```
-@pn_expression eq="6_18_SSS" ℱₛₛₛ =
-    32ν^2 / 5G * c^5 * x^5 * @pn_expansion(x^(7/2) * fₛₛₛ / (G^3 * m^6))
 
 #-
 end # module Marsat2014
