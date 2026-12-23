@@ -86,9 +86,9 @@ include("variables/PNVariables.jl")
 # want the same names for their own variables.
 using .PNVariables: c, G
 using .PNVariables: M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
-using .PNVariables: δ, mass_difference_ratio
+using .PNVariables: δ, mass_difference_ratio, ℳ, chirp_mass
 public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_mass_ratio
-public δ, mass_difference_ratio
+public δ, mass_difference_ratio, ℳ, chirp_mass
 using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
 using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
 public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
