@@ -49,9 +49,11 @@ import PostNewtonian: χ⃗₁, χ₁
 # Section II writes ``A_B`` for the area of each hole's horizon, and defines its radius
 # ``r_{HB} = M_B[1 + (1 - χ_B^2)^{1/2}]``, its angular velocity
 # ``Ω_{HB} = χ_B (2r_{HB})^{-1}``, and its surface gravity
-# ``κ_B = (1 - χ_B^2)^{1/2} (2r_{HB})^{-1}``.  The radius and the angular velocity are the
-# package's `rₕ₁` and `Ωₕ₁`.
-import PostNewtonian: rₕ₁, Ωₕ₁
+# ``κ_B = (1 - χ_B^2)^{1/2} (2r_{HB})^{-1}``.  The module defines all three for BH1.
+@variable rₕ₁ = M₁ * (1 + (1 - χ₁^2)^(1/2))
+
+# The angular velocity of the horizon is ``Ω_{H1}``.
+@variable Ωₕ₁ = χ₁ * (2rₕ₁)^(-1)
 
 # The vocabulary's `κ₁` is the constant of the spin-induced quadrupole, so the module
 # defines the surface gravity.
