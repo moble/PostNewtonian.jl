@@ -58,6 +58,7 @@ end
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
+    using PostNewtonian: χ₁, χ₂
     using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
 
     written = [
@@ -65,7 +66,7 @@ end
         (c,) => 𝐋 / 𝐓,
         (M₁, M₂, M, μ, ℳ) => 𝐌,
         (ν, δ, v, x, γₚₙ) => Dimensionless,
-        (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ) => Dimensionless,
+        (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂) => Dimensionless,
         (R, n̂, λ̂, ℓ̂) => Dimensionless,
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,

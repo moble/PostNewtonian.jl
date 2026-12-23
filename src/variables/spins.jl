@@ -49,6 +49,31 @@ A state whose spins stay along [`ℓ̂`](@ref) may store it in place of [`χ⃗�
 dimension(::typeof(χ₂ˡ)) = Dimensionless
 
 """
+    χ₁(binary)
+    chi1_magnitude(binary)
+
+The magnitude of the dimensionless spin of body 1, `χ₁ = √(χ⃗₁ ⋅ χ⃗₁)`, which is
+``c |\\vec{J}_1| / (G M_1^2)`` and lies between 0 and 1 for a black hole.  It is the LVK's
+``χ_1`` (Table 3 of [AbacEtAl2025](@cite)).
+
+Its derivative with respect to the components of [`χ⃗₁`](@ref) is undefined at zero spin,
+where automatic differentiation gives `NaN`, so where only the square is needed it is
+better written as `χ⃗₁ ⋅ χ⃗₁`.
+"""
+@variable χ₁, chi1_magnitude = √(χ⃗₁ ⋅ χ⃗₁)
+dimension(::typeof(χ₁)) = Dimensionless
+
+"""
+    χ₂(binary)
+    chi2_magnitude(binary)
+
+The magnitude of the dimensionless spin of body 2, `χ₂ = √(χ⃗₂ ⋅ χ⃗₂)`.  It is defined as
+[`χ₁`](@ref) is.
+"""
+@variable χ₂, chi2_magnitude = √(χ⃗₂ ⋅ χ⃗₂)
+dimension(::typeof(χ₂)) = Dimensionless
+
+"""
     S⃗₁(binary)
     S1(binary)
 
