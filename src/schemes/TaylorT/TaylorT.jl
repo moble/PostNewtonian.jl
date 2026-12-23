@@ -32,6 +32,28 @@ struct TaylorT1{A<:Approximation} <: TaylorT
     approximation::A
 end
 
+"""
+    TaylorT4(approximation)
+
+The scheme in which the rate of change of [`v`](@ref) is [`v̇ₜ₄`](@ref), the ratio
+`-(ℱ + Ṁ₁ + Ṁ₂) / ℰ′` expanded as one series and truncated under `approximation`, and
+otherwise as [`TaylorT1`](@ref).
+"""
+struct TaylorT4{A<:Approximation} <: TaylorT
+    approximation::A
+end
+
+"""
+    TaylorT5(approximation)
+
+The scheme in which the rate of change of [`v`](@ref) is [`v̇ₜ₅`](@ref), the reciprocal of
+the series of `-ℰ′ / (ℱ + Ṁ₁ + Ṁ₂)` truncated under `approximation`, and otherwise as
+[`TaylorT1`](@ref).
+"""
+struct TaylorT5{A<:Approximation} <: TaylorT
+    approximation::A
+end
+
 approximation(scheme::TaylorT) = scheme.approximation
 
 """
@@ -42,6 +64,8 @@ quantity, such as [`v̇ₜ₁`](@ref) for [`TaylorT1`](@ref).
 """
 function v̇ₜ end
 v̇ₜ(::TaylorT1) = v̇ₜ₁
+v̇ₜ(::TaylorT4) = v̇ₜ₄
+v̇ₜ(::TaylorT5) = v̇ₜ₅
 
 # The rates of absorption refuse any binary but one of two black holes by themselves, but
 # only in an error of the scheme can the reason be given that it can't be evolved.
