@@ -202,3 +202,176 @@ end
     @test Λ₂(aligned(star)) == 400
     @test_throws MethodError aligned(Binary(Eccentric(0.6, 0.4)))
 end
+
+@testitem "`solved` inverts a formula with its derivatives" setup = [RelationSamples] begin
+    # `solved(binary, q => value, approximation; varying)` finds by Newton's method the
+    # binary in which the PN expression `q` has the given value, by varying the stored
+    # variable `varying`.  This item takes the binding energy `E` of the quasicircular
+    # sample at `v = 3/10` and checks that solving `ℰ => E` from `v = 1/4` gives back
+    # `v = 3/10` to within `ϵ = 8eps(T)`, in `Float64` and `BigFloat`, and that the other
+    # stored values are unchanged, exactly.  It also differentiates the solution with
+    # respect to `E` with dual numbers of ForwardDiff: by the implicit-function theorem,
+    # the derivative must be `1 / Derivative(ℰ, v)` at the root, to within `ϵ = 8eps()`,
+    # so a derivative that stopped short of the root, or that was lost, fails by far more.
+    # This doesn't detect a missing final step, because the step that is found to be
+    # small already starts from a root that is accurate to rounding.  A variable that the
+    # state doesn't store raises an `ArgumentError`, and a toy expression without a root,
+    # `v² + 1`, raises one after 50 steps.  Under `PNApproximation(7//2)`, `ℰ` has a minimum
+    # near `v = 0.53`, and a start at `v = 1/20` for the energy at `v = 0.22` crosses it to
+    # a root with `v < 0`, which must raise an `ArgumentError` that gives this `v`.
+    # Finally, `ℰ` depends weakly on `χ₁ˡ`, so rounding moves `χ₁ˡ` by more than the test
+    # of the step allows; on the aligned projection of a binary drawn from the prior,
+    # solving for `χ₁ˡ` under `PNApproximation()` must stop on the residual and give back
+    # the energy to within `ϵ = 8eps()`.  A failure means that a binary built to have a
+    # given energy would not have it, or would not be a binary, or that a derivative
+    # through the solution would be wrong.
+    using PostNewtonian: solved, with, ℰ, v, x, χ₁ˡ, Derivative, @formulas
+    using ForwardDiff: ForwardDiff
+
+    @formulas module Rootless
+    import PostNewtonian: v
+    iscompatible(binary, approximation) = true
+    @pn_expression f = v^2 + 1
+    end
+
+    approximation = PNApproximation()
+    for T ∈ (Float64, BigFloat)
+        ϵ = 8eps(T)
+        binary = circular(T)
+        E = ℰ(with(binary; v=T(3) / 10), approximation)
+        root = solved(binary, ℰ => E, approximation; varying=v)
+        @test v(root) ≈ T(3) / 10 rtol = ϵ
+        @test root.state == with(binary; v=v(root)).state
+        @test root.parameters === binary.parameters
+    end
+
+    ϵ = 8eps()
+    binary = circular()
+    E = ℰ(with(binary; v=0.3), approximation)
+    slope = ForwardDiff.derivative(
+        e -> v(solved(binary, ℰ => e, approximation; varying=v)), E
+    )
+    @test slope ≈ 1 / Derivative(ℰ, v)(with(binary; v=0.3), approximation) rtol = ϵ
+
+    @test_throws "Variable: `x`" solved(binary, ℰ => E, approximation; varying=x)
+    @test_throws "within 50 steps" solved(binary, Rootless.f => 0, approximation; varying=v)
+
+    early = PNApproximation(7//2)
+    E = ℰ(with(binary; v=0.22), early)
+    @test_throws "Got `v = -0.69" solved(with(binary; v=0.05), ℰ => E, early; varying=v)
+
+    drawn = BBH(
+        Quasicircular(
+            0.5490300330591996,
+            0.45096996694080044,
+            -0.1534147979467883,
+            -0.19042231070775456,
+            0.2,
+            0.0,
+        ),
+    )
+    E = ℰ(with(drawn; χ₁ˡ=0.2), approximation)
+    @test ℰ(solved(drawn, ℰ => E, approximation; varying=χ₁ˡ), approximation) ≈ E rtol = ϵ
+end
+
+@testitem "`solved` reaches the precision of the binary, not of the value" setup = [
+    RelationSamples
+] begin
+    # The value that `solved` is given may be a `Float64`, as in `ℰ => -0.01`, on a binary
+    # of `BigFloat`.  The iteration stops when the PN expression equals the value to within
+    # a few roundings, which have to be those of `BigFloat`.  This item solves `ℰ` for a
+    # value given as a `Float64` and converted to `BigFloat`, and checks that `ℰ` of the
+    # result equals it to within `ϵ = 8eps(BigFloat)`.  From the same start, an iteration
+    # that stopped at the roundings of `Float64` gave an energy wrong by about `4e13` times
+    # `eps(BigFloat)`.  A failure means that a binary of `BigFloat` would be built with
+    # fewer correct digits than its number type has.
+    using PostNewtonian: solved, with, ℰ, v
+
+    ϵ = 8eps(BigFloat)
+    approximation = PNApproximation()
+    start = with(circular(BigFloat); v=0.20823561827678175)
+    E = -0.00478138779620191
+    for value ∈ (E, big(E))
+        root = solved(start, ℰ => value, approximation; varying=v)
+        @test ℰ(root, approximation) ≈ value rtol = ϵ
+    end
+end
+
+@testitem "`solved` accepts a spin of 1 and names a number outside its domain" setup = [
+    RelationSamples
+] begin
+    # The result of `solved` has to be a binary: the masses are positive, the magnitudes of
+    # the spins are at most 1, and `v` is between 0 and 1.  This item solves the toy
+    # expression `M₁ + χ₁ˡ + v` for each of its variables, so that the root is known, and
+    # checks, to within `ϵ = 8eps()`, that a spin of 1 in either direction is found; and
+    # that a mass of 0 or below, a spin of 1.01, and a `v` below 0 or above 1 each raise an
+    # `ArgumentError` that gives the name and the value of what is outside, which for a
+    # spin is the entry `χ₁deficit = 1 - |χ⃗₁|²` of `validity`.  Then it solves for `v` on
+    # binaries that already have a spin of magnitude 1, one of them along a direction in
+    # which rounding makes `χ₁deficit` negative.  The parameters of a type that a user
+    # defines must be kept, and a state that declares a vocabulary of its own, without
+    # masses or spins, must not be tested by the domain of the package's `v`.  A failure
+    # means that `solved` would refuse a binary that the package accepts, or return
+    # numbers that do not describe one.
+    using PostNewtonian: solved, with, validity, M₁, χ₁ˡ, v, @formulas
+    using PostNewtonian: BinaryState, BinaryParameters
+
+    @formulas module Toy
+    import PostNewtonian: M₁, χ₁ˡ, v
+    iscompatible(binary, approximation) = true
+    @pn_expression total = M₁ + χ₁ˡ + v
+    @pn_expression square = v^2
+    end
+
+    struct Radii{T} <: BinaryParameters
+        radius₁::T
+        radius₂::T
+    end
+    struct Moving{T} <: BinaryState{2,T}
+        u::T
+        w::T
+    end
+    @formulas module MovingVariables
+    iscompatible(binary, approximation) = true
+    @variable u
+    @variable w
+    @pn_expression square = u^2
+    end
+    using .MovingVariables: u
+    PostNewtonian.vocabulary(::Type{<:Moving}) = MovingVariables
+
+    ϵ = 8eps()
+    approximation = PNApproximation()
+    binary = circular()
+    function root(varying, value)
+        goal = Toy.total(binary, approximation) + value - varying(binary)
+        return solved(binary, Toy.total => goal, approximation; varying)
+    end
+    @test χ₁ˡ(root(χ₁ˡ, 1)) ≈ 1 rtol = ϵ
+    @test χ₁ˡ(root(χ₁ˡ, -1)) ≈ -1 rtol = ϵ
+    @test_throws "Got `χ₁deficit = -0.0201" root(χ₁ˡ, 1.01)
+    @test_throws "Got `χ₁deficit = -0.0201" root(χ₁ˡ, -1.01)
+    @test_throws "Got `M₁ = -0.1" root(M₁, -0.1)
+    @test_throws "Got `M₁ = 0.0`" solved(
+        with(binary; χ₁ˡ=0, v=0.25), Toy.total => 0.25, approximation; varying=M₁
+    )
+    @test_throws "Got `v = -0.1" root(v, -0.1)
+    @test_throws "Got `v = 1.1" root(v, 1.1)
+
+    tilted = with(spherical(); χ₁ˣ=1 / √3, χ₁ʸ=1 / √3, χ₁ᶻ=1 / √3)
+    @test validity(tilted).χ₁deficit < 0
+    for extremal ∈ (circular(; χ₁ˡ=1), circular(; χ₂ˡ=-1), tilted)
+        found = solved(extremal, Toy.square => 0.09, approximation; varying=v)
+        @test v(found) ≈ 0.3 rtol = ϵ
+    end
+
+    radii = Radii(12.5, 0.8)
+    found = solved(
+        Binary(binary.state, radii), Toy.square => 0.09, approximation; varying=v
+    )
+    @test found.parameters === radii
+
+    moving = Binary(Moving(1.0, 0.0))
+    found = solved(moving, MovingVariables.square => 4, approximation; varying=u)
+    @test u(found) ≈ 2 rtol = ϵ
+end
