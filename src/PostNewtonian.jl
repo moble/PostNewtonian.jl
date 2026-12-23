@@ -177,6 +177,8 @@ using .PNExpressions: ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw
 public ℰ, binding_energy, ℰ′, binding_energy_deriv, ℱ, gw_energy_flux
 using .PNExpressions: γₚₙ′, inverse_separation_deriv, r′, separation_deriv
 public γₚₙ′, inverse_separation_deriv, r′, separation_deriv
+using .PNExpressions: Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
+public Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
 using .PNExpressions: h
 public h
 
