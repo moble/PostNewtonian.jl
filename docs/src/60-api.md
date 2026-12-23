@@ -234,6 +234,13 @@ Modules = [PostNewtonian]
 Pages = ["binaries/construction.jl"]
 ```
 
+### Random binaries
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["binaries/examples.jl"]
+```
+
 ## The package's expressions
 
 ```@autodocs
