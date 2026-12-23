@@ -540,8 +540,9 @@ end
     # the test evaluates a series on a number whose logarithm does not change with the
     # speed, and this item checks that number, two correct series with a logarithm, and one
     # mistaken one.
-    # The item "The series of the reference modules are homogeneous", in
-    # `test/references`, applies the test to every series in `src/references`.
+    # The item "The series of the reference modules and the package's expressions are
+    # homogeneous", in `test/references`, applies the test to every series in
+    # `src/references` and `src/pn_expressions`.
     using .ToyFormulas: Orbit, Paper, at
     using .Homogeneity: Rescaled, scaling
     using PostNewtonian: PostNewtonian, @formulas, expansion
