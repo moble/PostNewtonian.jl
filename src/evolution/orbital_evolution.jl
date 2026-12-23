@@ -132,7 +132,11 @@ function orbital_evolution(
     problem = ODEProblem(binary, scheme, default_tspan(binary))
     solution = solve(problem; merge(keywords, (; callback, dense=!sampled))...)
     ended = condition_that_ended(solution, record)
-    storage = sampled ? Sampled(solution.t, solution.u, ended) : Solved(solution, ended)
+    storage = if sampled
+        Sampled(solution.t, solution.u, (; forward=ended))
+    else
+        Solved(solution, nothing, (; forward=ended))
+    end
     trajectory = Trajectory(scheme, binary.parameters, storage)
 
     if !quiet && ended !== :Ωₗ
