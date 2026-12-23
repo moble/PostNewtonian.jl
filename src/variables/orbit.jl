@@ -14,7 +14,7 @@ are expressed in the frequency of that mode [Trestini2025](@cite); the orbital f
 differs from `Ω` at 4PN.  The name is its own ASCII spelling.
 """
 @variable v::PNExpansionVariable{1}
-mass_dimension(::typeof(v)) = 0
+dimension(::typeof(v)) = Dimensionless
 
 """
     x(binary)
@@ -41,7 +41,7 @@ and the orbital frequency do; see [`v`](@ref).  A reference module that writes `
 imports `Φ` under that name.
 """
 @variable Φ, Phi
-mass_dimension(::typeof(Φ)) = 0
+dimension(::typeof(Φ)) = 𝐀
 
 """
     Ω(binary)

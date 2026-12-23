@@ -13,7 +13,7 @@ by different amounts.  The orbital phase is measured to body 1, so the modes wit
 change sign when the labels are exchanged.
 """
 @variable M₁, M1
-mass_dimension(::typeof(M₁)) = 1
+dimension(::typeof(M₁)) = 𝐌
 
 """
     M₂(binary)
@@ -22,7 +22,7 @@ mass_dimension(::typeof(M₁)) = 1
 The mass of body 2.  The labels of the bodies are discussed under [`M₁`](@ref).
 """
 @variable M₂, M2
-mass_dimension(::typeof(M₂)) = 1
+dimension(::typeof(M₂)) = 𝐌
 
 """
     M(binary)

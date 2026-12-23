@@ -84,3 +84,17 @@ function Base.show(io::IO, d::Dimension)
     print(io, " / ", length(below) == 1 ? only(below) : "(" * join(below, " * ") * ")")
     return nothing
 end
+
+"""
+    mass_dimension(d)
+
+The power of the unit of mass in the unit of a quantity of the dimension `d`, with
+`G = c = 1`, which is the sum of the exponents of mass, length, and time in `d`.
+
+With `G = c = 1`, a length and a time are each measured in the unit of mass.  An angle does
+not change when the unit of mass does, so its exponent is not counted.  For example,
+`mass_dimension(𝐀 / 𝐓) == -1`, and the dimensions of `G` and `c` have the power 0.  The
+absolute tolerance of an evolution is made from it for each number that a state stores, so
+that the evolution does not depend on the unit of mass.
+"""
+mass_dimension(d::Dimension) = d.mass + d.length + d.time

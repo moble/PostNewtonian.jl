@@ -1,23 +1,23 @@
 # The defaults of an evolution: the solver, `Vern9(lazy=false)`, the tolerances, and the
 # thresholds at which an evolution stops, such as the smallest step that it accepts.
 
-# The power of the total mass in the unit of the field `i` of the state type `S`, which is
-# that of the quantity of the vocabulary that the field stores.
-function mass_dimension(S::Type{<:BinaryState}, i::Integer)
+# The dimension of the field `i` of the state type `S`, which is that of the quantity of the
+# vocabulary that the field stores.
+function dimension(S::Type{<:BinaryState}, i::Integer)
     name = fieldname(S, i)
     q = isdefined(vocabulary(S), name) ? getglobal(vocabulary(S), name) : nothing
-    applicable(mass_dimension, q) || throw(
+    applicable(dimension, q) || throw(
         ArgumentError(
             "\nThe absolute tolerance of a stored number is made from the\n" *
-            "power of the total mass in its unit, which is not declared\n" *
-            "for the quantity of this field.  A quantity that a state\n" *
-            "stores needs a method of `mass_dimension`.\n" *
+            "dimension of its quantity, but the quantity of this field\n" *
+            "does not declare one.  A quantity that a state stores\n" *
+            "needs a method of `dimension`.\n" *
             "Field: `$name`\n" *
             "State: `$S`\n" *
-            "See the docstring of `mass_dimension`.",
+            "See the docstring of `dimension`.",
         ),
     )
-    return mass_dimension(q)
+    return dimension(q)
 end
 
 # The keywords of the solver, unless the caller gives others.  With `force_dtmin`, the
@@ -29,7 +29,7 @@ function solver_defaults(binary::Binary{S}) where {S}
     ϵ = eps(T)^(11 // 16)
     mass = M(binary)
     abstol = StaticArrays.similar_type(S, T)(
-        ntuple(i -> ϵ * mass^mass_dimension(S, i), Val(fieldcount(S)))
+        ntuple(i -> ϵ * mass^mass_dimension(dimension(S, i)), Val(fieldcount(S)))
     )
     return (
         alg=Vern9(; lazy=false),

@@ -64,12 +64,12 @@ include("core/ascii_names.jl")
 public ascii_name, unicode_name
 
 include("core/dimensions.jl")
-public Dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless, exponents
+public Dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless, exponents, mass_dimension
 
 # The language in which a formula is written; formulas are not actually written here.
 include("formulas/quantity_types.jl")
 public Quantity, Variable, PNExpansionVariable, PNExpression
-public expansion, terms, c⁻¹exponent, complete_order, vocabulary, mass_dimension
+public expansion, terms, c⁻¹exponent, complete_order, vocabulary, dimension
 
 include("formulas/definitions.jl")
 public @variable, @pn_expression, @pn_expansion, @decimals

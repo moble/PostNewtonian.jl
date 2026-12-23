@@ -25,6 +25,9 @@ which a paper imports from this module, as in `import PostNewtonian.PNVariables:
 
 iscompatible(binary, approximation) = true
 
+# The dimensions that the quantities declare.
+import PostNewtonian: 𝐌, 𝐀, Dimensionless
+
 # A formula stands below the quantities that it names, so the spins come after the orbit,
 # whose frame is needed to define the components.
 include("physical_constants.jl")

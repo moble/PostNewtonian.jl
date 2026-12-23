@@ -33,7 +33,7 @@ The component of the spin of body 1 along the orbital angular velocity, `χ₁ˡ
 A state whose spins stay along [`ℓ̂`](@ref) may store it in place of [`χ⃗₁`](@ref).
 """
 @variable χ₁ˡ, chi1_ell = χ⃗₁ ⋅ ℓ̂
-mass_dimension(::typeof(χ₁ˡ)) = 0
+dimension(::typeof(χ₁ˡ)) = Dimensionless
 
 """
     χ₂ˡ(binary)
@@ -44,7 +44,7 @@ The component of the spin of body 2 along the orbital angular velocity, `χ₂ˡ
 A state whose spins stay along [`ℓ̂`](@ref) may store it in place of [`χ⃗₂`](@ref).
 """
 @variable χ₂ˡ, chi2_ell = χ⃗₂ ⋅ ℓ̂
-mass_dimension(::typeof(χ₂ˡ)) = 0
+dimension(::typeof(χ₂ˡ)) = Dimensionless
 
 """
     S⃗₁(binary)
