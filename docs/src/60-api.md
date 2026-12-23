@@ -276,6 +276,13 @@ Modules = [PostNewtonian.PNExpressions]
 Pages = ["pn_expressions/flux.jl"]
 ```
 
+### The absorption at the horizons
+
+```@autodocs
+Modules = [PostNewtonian.PNExpressions]
+Pages = ["pn_expressions/absorption.jl"]
+```
+
 ### The precession
 
 ```@autodocs
