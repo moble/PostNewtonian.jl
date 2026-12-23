@@ -58,7 +58,7 @@ import PostNewtonian: r, n̂, L⃗_N
 # order.
 #
 # The paper names neither coordinates nor spin variables, so the domain names neither.
-iscompatible(binary, approximation) = binary isa BBH
+iscompatible(binary, approximation) = isbinaryblackhole(binary)
 
 # ## The precession of the spins
 #
