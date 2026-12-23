@@ -84,8 +84,8 @@ import PostNewtonian: x
 iscompatible(binary, approximation) =
     isnoneccentric(binary) &&
     isspinaligned(binary) &&
-    coordinates(approximation) isa Harmonic &&
-    spin_variables(approximation) isa ConservedNormCovariant
+    isharmonic(approximation) &&
+    isconservednormcovariant(approximation)
 
 # ## The separation
 #
