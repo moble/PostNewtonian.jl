@@ -33,9 +33,9 @@ import PostNewtonian: S⃗₁, S⃗₂, S⃗
 # \boldsymbol{S}_0 = \left(1 + \frac{M_2}{M_1}\right) \boldsymbol{S}_1
 #   + \left(1 + \frac{M_1}{M_2}\right) \boldsymbol{S}_2 .
 # ```
-# It is the vocabulary's `S⃗₀⁺` for black holes, for which the constants ``κ_1`` and
-# ``κ_2`` of the spin-induced quadrupoles are 1.  The paper's definition has no such
-# constants, so the module keeps it.
+# It is the ``\boldsymbol{S}_0^+`` of Eq. (3.4) of [BuonannoEtAl2012](@citet) for black
+# holes, for which the constants ``κ_1`` and ``κ_2`` of the spin-induced quadrupoles are 1.
+# The paper's definition doesn't have such constants, so the module keeps it.
 @variable eq="2_9" S⃗₀ = (1 + M₂/M₁)S⃗₁ + (1 + M₁/M₂)S⃗₂
 
 # The text below Eq. (2.5) defines ``\hat{\boldsymbol{n}}`` as the unit vector from body 1
