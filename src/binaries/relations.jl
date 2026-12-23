@@ -189,10 +189,9 @@ function solved(
     end
     for _ ∈ 1:50
         stepped, residual = newton(binary)
-        step = primal(varying(stepped) - varying(binary))
+        done = converged(varying(stepped), varying(binary))
         binary = stepped
-        if abs(step) ≤ 4eps(abs(primal(varying(binary)))) ||
-            abs(primal(residual)) ≤ 4eps(oftype(primal(residual), abs(primal(goal))))
+        if done || abs(primal(residual)) ≤ 4eps(oftype(primal(residual), abs(primal(goal))))
             root = first(newton(binary))
             outside = outside_domain(root)
             outside === nothing || throw(
@@ -231,4 +230,38 @@ function outside_domain(binary)
     end
     frequency_parameter = primal(v(binary))
     return 0 < frequency_parameter < 1 ? nothing : :v => frequency_parameter
+end
+
+"""
+    fixed_point(f, start)
+
+The fixed point of the function `f`, the number `y` for which `f(y) == y`, found by applying
+`f` repeatedly from `start`.
+
+This is for a map that contracts strongly, such as a PN parameter that appears in its own
+series only at a high order.  As in [`solved`](@ref), after a step smaller than a few times
+the precision of the value, one more step is taken, so that the derivatives that dual
+numbers hold are those of the fixed point.  It raises an error if the iteration does not
+converge within 100 steps.
+"""
+function fixed_point(f::F, start) where {F}
+    value = start
+    for _ ∈ 1:100
+        next = f(value)
+        done = converged(next, value)
+        value = next
+        done && return f(value)
+    end
+    message =
+        "\nThe iteration did not reach a fixed point within 100 steps,\n" *
+        "and this is the value after the last step.\n" *
+        "Got `$value`.\n" *
+        "See the docstring of `fixed_point`."
+    return throw(ErrorException(message))
+end
+
+# Whether an iteration that stepped from `previous` to `next` has converged: whether the
+# step is smaller than a few times the precision of `next`.
+function converged(next, previous)
+    return abs(primal(next - previous)) ≤ 4eps(abs(primal(next)))
 end
