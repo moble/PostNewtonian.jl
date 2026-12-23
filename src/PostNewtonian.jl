@@ -110,6 +110,10 @@ public Λ̃, Lambda_tilde
 
 # The kinds of binary.  Only a state's own file refers to its fields; enough `Variable`
 # methods should be defined here that everything necessary will be available through them.
+# The relations come first, so that each state's file adds its own methods of them.
+include("binaries/relations.jl")
+public aligned, swapped, with, solved
+
 include("binaries/Quasicircular.jl")
 export Quasicircular
 
@@ -124,9 +128,6 @@ public validity
 
 include("binaries/check_state.jl")
 public required_variables, check_state, sample_value
-
-include("binaries/relations.jl")
-public aligned, swapped, with, solved
 
 include("binaries/construction.jl")
 include("binaries/examples.jl")

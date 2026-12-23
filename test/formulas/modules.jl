@@ -557,10 +557,10 @@ end
     # the module neither defines nor imports it.  This item makes a module after the
     # package has loaded, which has all of them as the package's own; a module that
     # defines `c` and `G`, and one that imports another quantity as `c`, which keep their
-    # own; and it reads the vocabulary, made before `c` and `G` exist, and the formula
-    # module of `Quasicircular`, made before `swapped` and `aligned` exist.  Every
-    # comparison is of identity.  A failure means that a paper's formula would read a
-    # `c` that is not the one it names, or that a module could not be made.
+    # own; and it reads the vocabulary, made before any of the four exist, and the
+    # formula module of `Quasicircular`, made after all of them.  Every comparison is of
+    # identity.  A failure means that a paper's formula would read a `c` that is not the
+    # one it names, or that a module could not be made.
     using PostNewtonian: PostNewtonian, @formulas, PNVariables, QuasicircularVariables
 
     @formulas module Plain
@@ -594,8 +594,8 @@ end
     @test parentmodule(PNVariables.c) === PNVariables
     @test !isdefined(PNVariables, :swapped) && !isdefined(PNVariables, :aligned)
     @test QuasicircularVariables.c === PostNewtonian.c
-    @test !isdefined(QuasicircularVariables, :swapped)
-    @test !isdefined(QuasicircularVariables, :aligned)
+    @test QuasicircularVariables.swapped === PostNewtonian.swapped
+    @test QuasicircularVariables.aligned === PostNewtonian.aligned
 
     # Only the statements of the module's own body are read, so a `c` defined in a file
     # that the module includes is refused, as stated in the docstring of `@formulas`.
