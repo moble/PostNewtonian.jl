@@ -101,14 +101,18 @@ like ODE solvers and optimizers, so that they can operate directly on
 The call to [`BBH`](@ref) above makes a binary of two black holes with
 this state.  Its parameters are [`Bodies`](@ref), and each body is a
 [`BlackHole`](@ref), which doesn't have any fields, because the mass
-and the spin of a black hole are in the state.  The bodies are not
-read by any of the formulas that the package has so far, so the binary
-of the state alone, `Binary(state)`, whose parameters are
+and the spin of a black hole are in the state.  The bodies are read
+by the formulas of the parameters by which a body differs from a point
+mass, such as the tidal deformability `Λ₁`, which is 0 for a black
+hole and is stored in a
+[`NeutronStar`](@ref PostNewtonian.NeutronStar).  The formulas of
+the package so far don't depend on those parameters, so the binary of
+the state alone, `Binary(state)`, whose parameters are
 [`NoParameters`](@ref), evolves in the same way.  The bodies will
-matter once the package has formulas that hold only for black holes,
-such as the energy that their horizons absorb, and formulas for
-neutron stars, whose tidal deformabilities will be stored in their
-bodies.
+matter once the package has formulas with tidal terms, and formulas
+that hold only for black holes, such as the energy that their
+horizons absorb, which a domain restricts with
+[`isbinaryblackhole`](@ref PostNewtonian.isbinaryblackhole).
 
 Two traits are declared for each state type: the kind of spins and the
 kind of orbit that it can describe.  For `Quasicircular`, they are
@@ -681,17 +685,19 @@ modes with an `ℓ` below 2 are included as zeros.
 
 ## What is not written yet
 
-So far, the package has one kind of state, one scheme, and the modes
-in the co-orbital frame.  Most of what is listed below has a place in
+So far, the package has two kinds of state, of which only
+[`Quasicircular`](@ref) can be evolved; one scheme; and the modes in
+the co-orbital frame.  Most of what is listed below has a place in
 the source already, as a file with only a comment in it or as a
 function without methods.
 
-* **Other states and bodies.**  A state with spins that precess,
-  `Quasispherical`, is not written.  Neither are the bodies other than
-  black holes, with the variables that describe their finite size, the
-  construction of a binary from keywords, the example binaries, and
-  the relations between binaries: [`aligned`](@ref),
-  [`swapped`](@ref), [`with`](@ref), and [`solved`](@ref).
+* **The evolution of precessing binaries.**  A binary whose state is
+  [`Quasispherical`](@ref PostNewtonian.Quasispherical), with spins
+  that precess, can't be evolved yet, because TaylorT1 doesn't have a
+  tangent for it until the precession is written.  Random binaries
+  with neutron stars, `rand(BHNS)` and `rand(NSNS)`, aren't written
+  either, because a relation between the constants `κ` and `λ` of a
+  neutron star and its tidal deformability `Λ` hasn't been chosen.
 * **The rest of the vocabulary and the papers.**  The formulas of
   `γₚₙ` and `r` are not written, so a call of either raises
   [`MissingVariable`](@ref), and so does a call of an expression that
