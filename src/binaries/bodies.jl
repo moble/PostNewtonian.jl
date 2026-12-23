@@ -59,6 +59,12 @@ struct Bodies{B₁,B₂} <: BinaryParameters
     body₂::B₂
 end
 
+# A black hole doesn't store numbers, so the default method returns it unchanged.
+function map_numbers(f, bodies::Bodies)
+    return Bodies(map_numbers(f, bodies.body₁), map_numbers(f, bodies.body₂))
+end
+map_numbers(f, star::NeutronStar) = NeutronStar(f(star.Λ), f(star.κ), f(star.λ))
+
 body_trait(::Type{Bodies{B₁,B₂}}) where {B₁,B₂} = Tuple{B₁,B₂}
 isbinaryblackhole(binary) = body_trait(binary) <: Tuple{BlackHole,BlackHole}
 
@@ -120,9 +126,10 @@ The formula module of the bodies, which gives each parameter of the bodies, from
 The formulas read the parameters of each body from its kind: the fixed values of a
 [`BlackHole`](@ref), and the stored values of a [`NeutronStar`](@ref).  A new kind of body
 adds a method of each of the three functions `Λ`, `κ`, and `λ` of this module, for one
-body, rather than six formulas.  On a binary whose parameters don't store bodies, such as
-one made from a state alone, each of the six still raises [`MissingVariable`](@ref) when it
-is called with an approximation, and [`MissingApproximation`](@ref) without one.
+body, rather than six formulas, and a method of [`map_numbers`](@ref) if it stores numbers.
+On a binary whose parameters don't store bodies, such as one made from a state alone, each
+of the six still raises [`MissingVariable`](@ref) when it is called with an approximation,
+and [`MissingApproximation`](@ref) without one.
 """
 @formulas module BodyVariables
 import PostNewtonian: Bodies, BlackHole, NeutronStar, BinaryState
