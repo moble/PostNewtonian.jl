@@ -134,7 +134,7 @@ public required_variables, check_state
 
 include("binaries/construction.jl")
 include("binaries/examples.jl")
-public LVKPrior
+public superkick, hangup_kick, LVKPrior
 
 # One file for each source.  A page cannot load until the vocabulary that it imports is
 # written, so each one stays in the block below until then.  The pages are included in
