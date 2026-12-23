@@ -231,3 +231,54 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 #-
 end # module BiniDamour2013b
+
+@testitem "Bini and Damour (2013b) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits any orbit without eccentricity and doesn't name a convention.  The
+    # four functions that the paper leaves undetermined don't have formulas, so they are
+    # given the exact values of `undetermined` in the first call.  In the second, three of
+    # them are replaced by the quantities of the reference modules that supply them, and
+    # `a₇ᶜ¹`, which isn't supplied by any of them, by zero.  The domains of those modules
+    # name harmonic coordinates, so the second call doesn't have a sample in ADM
+    # coordinates.
+    using PostNewtonian: check_reference, PNApproximation, ADM
+    using PostNewtonian: BiniDamour2013b, BiniEtAl2020b, BiniEtAl2020c, PortoRiva2026
+    using PostNewtonian.BiniDamour2013b: a₆ᶜ¹, a₆₅ᶜ¹, a₇ᶜ¹, a₇ˡⁿ¹
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, eccentric
+    using .ReferenceSamples: undetermined
+
+    harmonic = PNApproximation(undetermined...)
+    adm = PNApproximation(undetermined...; coordinates=ADM())
+    @test isempty(
+        check_reference(
+            BiniDamour2013b,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            aligned_spins => adm;
+            outside=(eccentric => harmonic,),
+        ),
+    )
+
+    supplied = PNApproximation(
+        a₆ᶜ¹ => PortoRiva2026.a₆ᶜ¹,
+        a₆₅ᶜ¹ => BiniEtAl2020b.a₆₅ᶜ¹,
+        a₇ᶜ¹ => 0,
+        a₇ˡⁿ¹ => BiniEtAl2020c.a₇ˡⁿ¹,
+    )
+    @test isempty(
+        check_reference(
+            BiniDamour2013b,
+            aligned_spins => supplied,
+            equal_masses => supplied,
+            precessing => supplied;
+            outside=(eccentric => supplied,),
+        ),
+    )
+end

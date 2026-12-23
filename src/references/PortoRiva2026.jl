@@ -116,3 +116,31 @@ import ..BiniEtAl2020b: a₆ⁿˡᶜ¹
 
 #-
 end # module PortoRiva2026
+
+@testitem "Porto and Riva (2026) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits any orbit in harmonic coordinates, so precessing binaries are
+    # inside, and ADM coordinates are outside.  The eccentric and unbound binaries of the
+    # samples don't store the masses, so neither is a sample.  `a₆ᶜ¹` is a sum with the
+    # nonlocal part from Bini et al. (2020b), whose domain admits only bound orbits, so it
+    # will refuse an unbound binary that this domain admits, once a state of unbound orbits
+    # stores the masses.
+    using PostNewtonian: check_reference, PortoRiva2026
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, harmonic, adm
+
+    @test isempty(
+        check_reference(
+            PortoRiva2026,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic;
+            outside=(aligned_spins => adm,),
+        ),
+    )
+end

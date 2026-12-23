@@ -9,11 +9,13 @@
     # trait of its spins; it stores only `v` and `Φ`, so its binaries are used only outside
     # a domain.  An eccentric binary with aligned spins, one without spins, and one of two
     # black holes are refused only for their orbit by a domain that admits the rest, so
-    # each shows that `isnoneccentric` is in that domain.
+    # each shows that `isnoneccentric` is in that domain.  The four functions that Bini and
+    # Damour (2013b) leave undetermined are given exact values in `undetermined`.
     using PostNewtonian:
         PostNewtonian, Binary, BinaryState, BBH, BHNS, NSNS, PNApproximation
     using PostNewtonian: ADM, CanonicalNewtonWigner, r, r₀′
     using PostNewtonian: GenericSpins, AlignedSpins, NoSpins, Bound, AnyOrbit
+    using PostNewtonian.BiniDamour2013b: a₆ᶜ¹, a₆₅ᶜ¹, a₇ᶜ¹, a₇ˡⁿ¹
     using Quaternionic: Rotor
 
     const aligned_spins = BBH(; M₁=0.6, M₂=0.4, χ₁ˡ=0.3, χ₂ˡ=-0.2, v=0.25, Φ=1)
@@ -77,4 +79,5 @@
     const canonical = PNApproximation(
         r => 16, r₀′ => 3//2; spin_variables=CanonicalNewtonWigner()
     )
+    const undetermined = (a₆ᶜ¹ => 1//2, a₆₅ᶜ¹ => 1//3, a₇ᶜ¹ => 1//5, a₇ˡⁿ¹ => 1//7)
 end

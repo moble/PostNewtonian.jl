@@ -106,3 +106,30 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 #-
 end # module JaranowskiSchafer2013
+
+@testitem "Jaranowski and Schäfer (2013) upholds the contract of a reference module" setup =
+    [ReferenceSamples] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits any orbit without eccentricity and doesn't name a convention, so
+    # precessing binaries and a sample in ADM coordinates are inside, and an eccentric
+    # binary is outside.  The coefficient that the paper prints as a decimal is made an
+    # exact fraction by `@decimals`, so it passes the check in the strict type.
+    using PostNewtonian: check_reference, JaranowskiSchafer2013
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, eccentric
+    using .ReferenceSamples: harmonic, adm
+
+    @test isempty(
+        check_reference(
+            JaranowskiSchafer2013,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            aligned_spins => adm;
+            outside=(eccentric => harmonic,),
+        ),
+    )
+end
