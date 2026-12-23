@@ -153,6 +153,36 @@ spins: `iseccentric(binary) && isspinaligned(binary)`.
 """
 iseccentricnonprecessing(binary) = iseccentric(binary) && isspinaligned(binary)
 
+"""
+    body_trait(binary)
+    body_trait(P)
+
+The kinds of the two bodies of a binary, as the type `Tuple{B₁,B₂}` of the types of body 1
+and body 2, such as `Tuple{BlackHole,BlackHole}`.
+
+It is a trait of the parameters, of type `P`, because a state by itself doesn't store
+information about the bodies.  Parameters that don't store bodies, such as
+[`NoParameters`](@ref), give `Tuple{Any,Any}`.  Parameters that store bodies declare their
+kinds with a method, as in
+`body_trait(::Type{MyBodies{B₁,B₂}}) where {B₁,B₂} = Tuple{B₁,B₂}`.  The argument may
+also be a [`Binary`](@ref) instance or its type.
+"""
+body_trait(::Type{<:BinaryParameters}) = Tuple{Any,Any}
+body_trait(::Type{<:Binary{S,P}}) where {S,P} = body_trait(P)
+body_trait(binary::Binary) = body_trait(typeof(binary))
+
+"""
+    isbinaryblackhole(binary)
+
+Whether both bodies of `binary` are black holes, which is true when
+[`body_trait`](@ref)`(binary)` is a subtype of `Tuple{BlackHole,BlackHole}`.
+
+Its value is known from the type of the binary when the code is compiled, so it may be part
+of the domain of a formula module.  A binary that doesn't store its bodies, such as one
+made from a state alone, is not a binary black hole, because its bodies are not known.
+"""
+function isbinaryblackhole end
+
 # The predicates of the traits, which `check_state` checks.  The last two are not imported
 # by formula modules, because they are for choosing defaults rather than domains.
 const PREDICATES = (

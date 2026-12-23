@@ -106,7 +106,7 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian: GenericSpins, AlignedSpins, NoSpins
     using PostNewtonian: AnyOrbit, Bound, NoneccentricOrbit
     using PostNewtonian: isnonspinning, isspinaligned, isnoneccentric, isbound
-    using PostNewtonian: isquasicircular, isquasispherical
+    using PostNewtonian: isquasicircular, isquasispherical, isbinaryblackhole
     using PostNewtonian: coordinates, Harmonic, ADM, isharmonic, isadm
     using PostNewtonian: spin_variables, ConservedNormCovariant, CanonicalNewtonWigner
     using PostNewtonian: isconservednormcovariant, iscanonicalnewtonwigner
