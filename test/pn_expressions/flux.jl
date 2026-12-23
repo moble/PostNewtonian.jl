@@ -35,34 +35,32 @@ end
     # `1/c` is `v^(10 + n)` times a coefficient that does not depend on `v`, and doubling
     # `v` with everything else fixed multiplies it by `2^(10 + n)`.  Where the term has a
     # logarithm, the coefficient is instead affine in `ln v`, so with `f(v)` the term
-    # divided by `v^(10 + n)`, `f(4v) + f(v) = 2f(2v)`.  This item checks both at three
-    # speeds, on binaries with and without spins, in four number types, and leaves out the
-    # term at 6PN.  Doubling is exact in floating point, and each side is within a few
-    # roundings, so `ϵ = 8eps(T)` is the tolerance, while a term with the wrong power of
-    # `v` would be wrong by a factor of 2 at least.  The series has 13 terms, through 6PN,
-    # and none at 0.5PN.
+    # divided by `v^(10 + n)`, `f(4v) + f(v) = 2f(2v)`, and where it has the square of the
+    # logarithm, it is quadratic, so `f(8v) + 3f(2v) = 3f(4v) + f(v)`.  This item checks
+    # each at three speeds, on binaries with and without spins, in four number types.
+    # Doubling is exact in floating point, and each side is within a few roundings, so
+    # `ϵ = 8eps(T)` is the tolerance, while a term with the wrong power of `v` would be
+    # wrong by a factor of 2 at least.  The series runs through 6PN, and it does not have a
+    # term at 0.5PN.
     using PostNewtonian: expansion, NoTerm, ℱ
     using .NonspinningStates: nonspinning
 
     pn = PNApproximation()
     logarithmic = (6, 8, 9, 10, 11)
+    squared = (12,)
     for T ∈ number_types, speed ∈ (1//10, 3//20, 1//5)
         ϵ = 8eps(T)
         for make ∈ (black_holes, nonspinning)
-            terms = (
-                expansion(ℱ, make(T; v=speed), pn).coefficients,
-                expansion(ℱ, make(T; v=2speed), pn).coefficients,
-                expansion(ℱ, make(T; v=4speed), pn).coefficients,
-            )
+            terms = [
+                expansion(ℱ, make(T; v=k * speed), pn).coefficients for k ∈ (1, 2, 4, 8)
+            ]
             @test all(length.(terms) .== 13)
             @test all(t -> t[2] isa NoTerm, terms)
-            for n ∈ (0, 2:11...)
-                f = (
-                    terms[1][n + 1],
-                    terms[2][n + 1] / 2^(10 + n),
-                    terms[3][n + 1] / 4^(10 + n),
-                )
-                if n ∈ logarithmic
+            for n ∈ (0, 2:12...)
+                f = [terms[k][n + 1] / T(2)^((k - 1) * (10 + n)) for k ∈ 1:4]
+                if n ∈ squared
+                    @test f[4] + 3f[2] ≈ 3f[3] + f[1] rtol = ϵ
+                elseif n ∈ logarithmic
                     @test f[3] + f[1] ≈ 2f[2] rtol = ϵ
                 else
                     @test f[2] ≈ f[1] rtol = ϵ
@@ -78,25 +76,28 @@ end
     # The energy flux `ℱ` has every term without spins through 4.5PN, from Blanchet (2024),
     # and beyond that only the terms of a test mass, so for a binary without spins it is
     # complete through 4.5PN.  With spins along `ℓ̂`, the spin–spin terms of the tail at
-    # 3.5PN are missing, so it is complete through 3PN.  These orders are declared by
-    # `complete_order` for the traits of the state, and the series is stopped there under
-    # `TruncateIncomplete`.  The state `Nonspinning` has the trait `NoSpins`, and
-    # `Quasicircular` has `AlignedSpins`.  The series at 6PN under `TruncateIncomplete` must
-    # be exactly the series at the complete order, which with spins differs from the series
-    # at 3.5PN, and an order below the complete one must not change.  A failure means that
-    # a binary would be evolved with a partial term when the caller asked for complete
-    # terms only.
-    using PostNewtonian: complete_order, NoSpins, AlignedSpins, NoneccentricOrbit
-    using PostNewtonian: TruncateIncomplete, ℱ
+    # 3.5PN are missing, so it is complete through 3PN, and with spins in other
+    # directions, the terms quadratic in the components of the spins across `ℓ̂` at 2PN
+    # are missing, so through 1.5PN.  These orders are declared by `complete_order` for the
+    # traits of the state, and the series is stopped there under `TruncateIncomplete`.  The
+    # state `Nonspinning` has the trait `NoSpins`, and `Quasicircular` has `AlignedSpins`.
+    # The series at 6PN under `TruncateIncomplete` must be exactly the series at the
+    # complete order, which differs from the series one half order higher, and an order
+    # below the complete one must not change.  A failure means that a binary would be
+    # evolved with a partial term when the caller asked for complete terms only.
+    using PostNewtonian: complete_order, NoSpins, AlignedSpins, GenericSpins
+    using PostNewtonian: NoneccentricOrbit, TruncateIncomplete, ℱ
     using .NonspinningStates: nonspinning
 
     @test complete_order(ℱ, NoSpins, NoneccentricOrbit) == 9//2
     @test complete_order(ℱ, AlignedSpins, NoneccentricOrbit) == 3
+    @test complete_order(ℱ, GenericSpins, NoneccentricOrbit) == 3//2
 
     truncated(order) = PNApproximation(order; incomplete=TruncateIncomplete())
     for T ∈ number_types
         binary = nonspinning(T)
         @test ℱ(binary, truncated(6)) == ℱ(binary, PNApproximation(9//2))
+        @test ℱ(binary, truncated(6)) != ℱ(binary, PNApproximation(5))
         @test ℱ(binary, truncated(1)) == ℱ(binary, PNApproximation(1))
 
         binary = black_holes(T)
