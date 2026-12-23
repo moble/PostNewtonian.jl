@@ -88,3 +88,30 @@ is.
 """
 @variable λ₂, lambda2
 dimension(::typeof(λ₂)) = Dimensionless
+
+"""
+    Λ̃(binary)
+    Lambda_tilde(binary)
+
+The combined tidal deformability of the binary,
+
+```math
+\\tilde{Λ} = \\frac{16}{13} \\frac{(M_1 + 12 M_2)M_1^4 Λ_1 + (M_2 + 12 M_1)M_2^4 Λ_2}{M^5},
+```
+
+the combination of [`Λ₁`](@ref) and [`Λ₂`](@ref) on which the leading tidal term of the
+phase of the binary depends.  It equals `Λ₁` when the masses are equal and `Λ₁ = Λ₂`.
+
+This is Eq. (19) of [AbacEtAl2025](@cite), which cites [Favata2013](@citet), and Eq. (5) of
+[AbbottEtAl2018a](@cite), which cites [WadeEtAl2014](@citet).
+[FlanaganHinderer2007](@citet) showed that the tides first enter the phase at relative 5PN
+order, and [RaithelEtAl2018](@citet) relate `Λ̃` to the radius of a neutron star.  This form
+doesn't depend on the labels of the bodies.  Equations (5) and (6) of Wade et al. write it
+in `ν` and `√(1 - 4ν)` for ``M_1 > M_2``.  With the signed [`δ`](@ref) in place of `√(1 -
+4ν)`, that form equals the one above for either labeling.  Equation (5) of Favata has the
+opposite sign before the term in `√(1 - 4ν)`, and agrees with the form above only when body
+1 is the lighter.
+"""
+@variable Λ̃, Lambda_tilde =
+    16 / 13 * ((M₁ + 12M₂) * M₁^4 * Λ₁ + (M₂ + 12M₁) * M₂^4 * Λ₂) / M^5
+dimension(::typeof(Λ̃)) = Dimensionless
