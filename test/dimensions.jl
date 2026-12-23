@@ -58,7 +58,7 @@ end
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
-    using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ
+    using PostNewtonian: χ₁, χ₂, χ⃗₁², χ⃗₂², χₑ, χₚ, L⃗_N
 
     written = [
         (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
@@ -70,7 +70,7 @@ end
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
         (r, r₀′) => 𝐋,
-        (S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
+        (L⃗_N, S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
         (ℱ,) => 𝐌 * 𝐋^2 / 𝐓^3,
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
@@ -98,7 +98,7 @@ end
     # compared; with the spins along `ℓ̂`, that is the precession spin `χₚ`, until a state
     # with precessing spins exists.  The item requires exactly these lists, so it fails when
     # a quantity gains a formula or stops being zero.
-    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ
+    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ, L⃗_N
 
     ϵ = 8eps()
     approximation = PNApproximation()
@@ -121,6 +121,6 @@ end
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(skipped) == Set([γₚₙ, r, r₀′])
+    @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N])
     @test Set(vanishing) == Set([χₚ])
 end
