@@ -19,13 +19,40 @@
 #   - The separation.  The 3PN term of Eq. (4.3) of Bohé et al. (2012) contains
 #     `ln(r/r₀′)`.  The old default, `r₀′ = 0`, drops that logarithm, and the rewrite keeps
 #     it.  So the old values with `r₀′ = M`, for which the old code solves for `γₚₙ` with
-#     the logarithm kept, are stored as well, under `..._with_logarithm`.
-#   - The spin–spin precession of the orbit.  The old code writes `r = M/v²` in the term of
-#     Racine (2008), and the rewrite uses the vocabulary's `r`, so the two differ from 1PN
-#     beyond that term, which the old code places 0.5PN beyond the first term of `Ω⃗ₚ`.
+#     the logarithm kept, are stored as well, under `..._with_logarithm`.  The factor `γₚₙ`
+#     of `ϖ⃗` in the precession of the orbit has the logarithm in the rewrite too, so
+#     `Ω⃗ₚ` differs from 3PN on for that reason alone.
+#   - The spin–spin precession.  The old code writes `r = M/v²` in the term of Racine
+#     (2008) in `Ω⃗ₚ`, which it places 0.5PN beyond the first term, and in the terms of
+#     Kidder (1995) and Racine in `Ω⃗ᵪ₁` and `Ω⃗ᵪ₂`, and the rewrite uses the vocabulary's
+#     `r`, so the two differ from 1PN on.  Replacing `r` by `M/v²` removes the difference.
+#     The differences are large, because Kidder's and Racine's terms in `Ω⃗ᵪ₁` hold `1/r³`,
+#     and the term of Racine in `Ω⃗ₚ` holds `1/r⁵`, three powers from `1/r³` and two from
+#     `L⃗_N = μ r² Ω ℓ̂`.  On `precessing_unequal`, the components of `Ω⃗ᵪ₁` across `ℓ̂`
+#     differ by 19% at `v = 0.25` and by 45% at `v = 0.375`.  On `precessing` at
+#     `v = 0.375`, the `x` component of `Ω⃗ₚ` is `-5.92e-6` at 6PN against the old
+#     `-5.34e-5`, and at 1PN and 1.5PN it has the opposite sign; at `v = 0.25` the
+#     difference is 10%.
 #   - The (0, 0) mode of `Ψ_M`.  The old code adds `-M` to it, while a mode of `Ψ_M = M_B`
 #     needs `√(4π)` times a mass, so a comparison subtracts the old constant, `-M`, before
 #     it compares.
+#   - The modes (8, odd `m`) of `h`.  The old code doesn't have the term of Eq. (330) of
+#     Blanchet (2013) at 3.5PN, which is the first term of those modes, and the rewrite
+#     does, so the two differ from 3.5PN on.
+#   - The range of the up–down instability.  The old code clamps both frequencies to
+#     `[0, 1/M]` and gives `1/M` for a binary that is not up–down, and the rewrite's
+#     `Ω_ud₊` and `Ω_ud₋` are the frequencies of Gerosa et al. (2015b) for any binary.
+#   - Neutron stars.  The old code gives a neutron star the terms of a black hole in the
+#     precession and the absorption at the horizons, and the rewrite refuses a binary
+#     with a neutron star there, because the terms of Racine (2008) and of Alvi (2001)
+#     hold only for black holes.  So those values are stored only for black holes.
+#   - The rounding of `κ₊`.  The old code sets `κ` to the integer 1, so `κ₊` is the
+#     integer 2, and quotients such as `25 * κ₊ / 6` and `5κ₊ / 6` in the 3PN spin–spin
+#     terms of `𝓔`, `𝓕`, and `γₚₙ` are divided in `Float64` before they meet a
+#     `BigFloat`.  So from 3PN on, its `BigFloat` values for a binary with spins differ
+#     from the exact ones by 1e-23 to 6e-19 of the whole.  The check of the values against
+#     a computation in 512 bits doesn't detect it, because the quotient is rounded in the
+#     same way at every precision.
 
 using PostNewtonian:
     PostNewtonian,
