@@ -130,7 +130,7 @@ include("binaries/Quasispherical.jl")
 
 include("binaries/bodies.jl")
 export BBH
-public BlackHole, Bodies
+public BlackHole, NeutronStar, Bodies, BHNS, NSNS
 
 include("binaries/validity.jl")
 public validity
