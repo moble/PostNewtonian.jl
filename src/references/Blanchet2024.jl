@@ -107,3 +107,33 @@ iscompatible(binary, approximation) = isnoneccentric(binary)
 
 #-
 end # module Blanchet2024
+
+@testitem "Blanchet (2024) upholds the contract of a reference module" setup = [
+    ReferenceSamples
+] begin
+    # `check_reference` evaluates every formula of the module on binaries inside its
+    # domain, in `Float64`, in `BigFloat`, and in a number type that refuses floating-point
+    # numbers, so a number rounded anywhere in the code evaluated on these samples is
+    # detected, though a wrong exact coefficient or sign is not.  It also requires every
+    # formula to refuse the binaries outside the domain.
+    # The domain admits any bodies on an orbit without eccentricity, with spins in any
+    # direction, and doesn't name a convention, so precessing binaries, binaries with
+    # neutron stars, and a sample in ADM coordinates are inside, and an eccentric binary is
+    # outside.
+    using PostNewtonian: check_reference, Blanchet2024
+    using .ReferenceSamples: aligned_spins, equal_masses, precessing, with_star, two_stars
+    using .ReferenceSamples: eccentric, harmonic, adm
+
+    @test isempty(
+        check_reference(
+            Blanchet2024,
+            aligned_spins => harmonic,
+            equal_masses => harmonic,
+            precessing => harmonic,
+            with_star => harmonic,
+            two_stars => harmonic,
+            aligned_spins => adm;
+            outside=(eccentric => harmonic,),
+        ),
+    )
+end
