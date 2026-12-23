@@ -48,25 +48,18 @@ end
     @test c⁻¹exponent(L⃗_N) === -1
 end
 
-@testitem "`γₚₙ`, `r`, and `L⃗_N` are errors unless they are replaced" setup = [
+@testitem "`γₚₙ`, `r`, and `r₀′` take the values that replace them" setup = [
     VocabularySamples
 ] begin
-    # The PN parameter `γₚₙ` and the separation `r` come from a series that is not
-    # written yet, and the Newtonian angular momentum `L⃗_N` is computed from `r`.  A
-    # quantity that is not written has to raise an error, never return a made-up value, and
-    # the approximation can give it a value in its place.  This item calls each one without
-    # a replacement and reads the error, and then with one.  The gauge constant `r₀′` does
-    # not have a formula, and it takes the package's default, the total mass `M`, unless it
-    # is replaced.  The values are compared exactly.
-    using PostNewtonian: γₚₙ, r, r₀′, L⃗_N, M, MissingVariable
+    # The PN parameter `γₚₙ` and the separation `r` have formulas among the package's
+    # expressions, which `test/pn_expressions/separation.jl` checks, and the gauge constant
+    # `r₀′` does not have a formula, so it takes the package's default, the total mass `M`.
+    # An approximation can replace each of the three, and its value is then used as given.
+    # The values are compared exactly.
+    using PostNewtonian: γₚₙ, r, r₀′, M
 
-    binary = sample()
-    approximation = PNApproximation()
-    @test_throws MissingVariable γₚₙ(binary, approximation)
-    @test_throws MissingVariable r(binary, approximation)
-    @test r₀′(binary, approximation) === M(binary)
-    @test_throws MissingVariable L⃗_N(binary, approximation)
-
+    binary = black_holes()
+    @test r₀′(binary, PNApproximation()) === M(binary)
     @test γₚₙ(binary, PNApproximation((;), γₚₙ => 1//10)) === 0.1
     @test r(binary, PNApproximation((;), r => 10)) === 10.0
     @test r₀′(binary, PNApproximation((;), r₀′ => 2)) === 2.0
