@@ -59,7 +59,7 @@ end
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian: χ₁, χ₂, χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
-    using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
+    using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
 
     written = [
@@ -73,7 +73,7 @@ end
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
         (r, r₀′) => 𝐋,
-        (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sˡ, Σⁿ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
+        (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
         (L⃗_N,) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂) => Dimensionless,
         (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
@@ -100,14 +100,14 @@ end
     # evaluated under the approximation that keeps every known term.  A quantity without a
     # formula for this binary, such as the gauge constant `r₀′`, is skipped.  A quantity
     # that is zero on this binary would pass whatever its declaration, so it is not
-    # compared; with the spins along `ℓ̂`, those are the components `Sⁿ` and `Σⁿ` along the
-    # separation, the precession spin `χₚ`, and the components of the spins and of the
-    # rotor along `𝐢` and `𝐣`, until a state with precessing spins exists.
+    # compared; with the spins along `ℓ̂`, those are the components `Sⁿ`, `Sλ`, `Σⁿ`, and
+    # `Σλ` along `n̂` and `λ̂`, the precession spin `χₚ`, and the components of the spins and
+    # of the rotor along `𝐢` and `𝐣`, until a state with precessing spins exists.
     # The item requires exactly these lists, so it fails when a quantity gains a formula or
     # stops being zero.
     using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ, L⃗_N
     using PostNewtonian: Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂
-    using PostNewtonian.PNVariables: Sⁿ, Σⁿ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
+    using PostNewtonian.PNVariables: Sⁿ, Sλ, Σⁿ, Σλ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ
 
     ϵ = 8eps()
     approximation = PNApproximation()
@@ -131,5 +131,5 @@ end
         end
     end
     @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N, Λ₁, Λ₂, Λ̃, κ₁, κ₂, λ₁, λ₂])
-    @test Set(vanishing) == Set([Sⁿ, Σⁿ, χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ])
+    @test Set(vanishing) == Set([Sⁿ, Sλ, Σⁿ, Σλ, χₚ, χ₁ˣ, χ₁ʸ, χ₂ˣ, χ₂ʸ, Rˣ, Rʸ])
 end

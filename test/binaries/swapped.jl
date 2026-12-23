@@ -23,7 +23,7 @@
     using PostNewtonian: L⃗_N, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ, χ₁, χ₂, χₑ, χₚ, S⃗₁, S⃗₂, S⃗, Σ⃗
     using PostNewtonian: Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃, ℰ, ℰ′, ℱ, h, v̇ₜ₁
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
-    using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
+    using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using Quaternionic: 𝐤
 
     approximation = PNApproximation()
@@ -44,9 +44,9 @@
         (κ₁, κ₂),
         (λ₁, λ₂),
     )
-    even = (G, c, M, μ, ν, ℳ, v, x, Ω, ℓ̂, γₚₙ, r, r₀′, L⃗_N, χₑ, χₚ, S⃗, Sˡ, Σⁿ, Λ̃)
+    even = (G, c, M, μ, ν, ℳ, v, x, Ω, ℓ̂, γₚₙ, r, r₀′, L⃗_N, χₑ, χₚ, S⃗, Sˡ, Σⁿ, Σλ, Λ̃)
     even = (even..., ℰ, ℰ′, ℱ, v̇ₜ₁)
-    odd = (δ, n̂, λ̂, Σ⃗, Sⁿ, Σˡ)
+    odd = (δ, n̂, λ̂, Σ⃗, Sⁿ, Sλ, Σˡ)
     table = Dict{Any,Any}()
     for (a, b) ∈ partners
         table[a] = value(b)
