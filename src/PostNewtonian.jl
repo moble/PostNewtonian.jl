@@ -179,6 +179,8 @@ using .PNExpressions: γₚₙ′, inverse_separation_deriv, r′, separation_de
 public γₚₙ′, inverse_separation_deriv, r′, separation_deriv
 using .PNExpressions: Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
 public Ω⃗ᵪ₁, Omega_chi1, Ω⃗ᵪ₂, Omega_chi2
+using .PNExpressions: Ω⃗ₚ, Omega_p
+public Ω⃗ₚ, Omega_p
 using .PNExpressions: h
 public h
 
