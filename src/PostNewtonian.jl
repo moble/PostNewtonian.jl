@@ -199,12 +199,12 @@ public Scheme, tangent, termination, scheme, check_scheme
 
 # The rates of change of `v` come before the TaylorT schemes, whose tangents use them.
 include("schemes/TaylorT/rates.jl")
-using .TaylorTRates: v̇ₜ₁, TaylorT1_v_dot
-public v̇ₜ₁, TaylorT1_v_dot
+using .TaylorTRates: v̇ₜ₁, TaylorT1_v_dot, v̇ₜ₄, TaylorT4_v_dot, v̇ₜ₅, TaylorT5_v_dot
+public v̇ₜ₁, TaylorT1_v_dot, v̇ₜ₄, TaylorT4_v_dot, v̇ₜ₅, TaylorT5_v_dot
 
 include("schemes/TaylorT/TaylorT.jl")
 export TaylorT1
-public TaylorT, v̇ₜ
+public TaylorT, TaylorT4, TaylorT5, v̇ₜ
 
 include("schemes/TaylorT/termination.jl")
 

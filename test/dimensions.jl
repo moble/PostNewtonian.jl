@@ -23,15 +23,15 @@ end
 @testitem "dimension is declared for every quantity of the package" setup = [
     PackageQuantities, ToyFormulas
 ] begin
-    # Every quantity of the vocabulary, every one of the package's expressions, and the
-    # rate of TaylorT1 has a method of `dimension`, whether or not it has a formula, and
-    # the toy state `Orbit` of the tests of `formulas/` stores quantities of a toy
-    # vocabulary that do not.  The absolute tolerance of an evolution is made from the
+    # Every quantity of the vocabulary, every one of the package's expressions, and every
+    # rate of the TaylorT schemes has a method of `dimension`, whether or not it has a
+    # formula, and the toy state `Orbit` of the tests of `formulas/` stores quantities of a
+    # toy vocabulary that do not.  The absolute tolerance of an evolution is made from the
     # dimension of each field of a state, so this item also checks the six fields of
     # `Quasicircular` exactly, and checks that the method for a field names the field and
-    # the state in its error when the quantity does not declare one.  A failure means that
-    # a quantity was added without a declaration, or that a missing declaration would not
-    # be reported where it is needed.
+    # the state in its error when the quantity does not declare one.  A failure means that a
+    # quantity was added without a declaration, or that a missing declaration would not be
+    # reported where it is needed.
     using PostNewtonian: dimension, Quasicircular, 𝐌, 𝐀, Dimensionless, ℰ′, v̇ₜ₁
     using .ToyFormulas: Orbit
 
@@ -57,7 +57,8 @@ end
     # angle: `Φ` is `𝐀`, `Ω` is `𝐀 / 𝐓`, and a spin is `c` times an action per angle.
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
-    using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
+    using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h
+    using PostNewtonian: v̇ₜ₁, v̇ₜ₄, v̇ₜ₅
     using PostNewtonian: χ₁, χ₂, χₑ, χₚ, L⃗_N, Λ₁, Λ₂, κ₁, κ₂, λ₁, λ₂, Λ̃
     using PostNewtonian.PNVariables: Sⁿ, Sλ, Sˡ, Σⁿ, Σλ, Σˡ
     using PostNewtonian.PNVariables: χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ
@@ -85,7 +86,7 @@ end
         (Ṡ₁, Ṡ₂) => 𝐌 * 𝐋^3 / (𝐓^3 * 𝐀),
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
         Tuple(Ψ_M[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐌,
-        (v̇ₜ₁,) => 𝐓^-1,
+        (v̇ₜ₁, v̇ₜ₄, v̇ₜ₅) => 𝐓^-1,
         (τ,) => 𝐓,
     ]
     for (group, d) ∈ written, q ∈ group
