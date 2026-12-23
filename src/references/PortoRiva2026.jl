@@ -41,8 +41,7 @@ import PostNewtonian: ν
 # from [BiniEtAl2020b](@citet) is defined by a scale built from the separation in harmonic
 # coordinates.  The domain therefore names harmonic coordinates.  The coefficients do not
 # involve the spins.
-iscompatible(binary, approximation) =
-    coordinates(approximation) isa Harmonic
+iscompatible(binary, approximation) = isharmonic(approximation)
 
 # ## Feynman's prescription
 #

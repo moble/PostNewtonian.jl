@@ -37,9 +37,7 @@ import PostNewtonian: ν
 # Section II computes the nonlocal part of the action in harmonic coordinates, as the
 # introduction says, so the domain names them.  The coefficients do not involve the spins,
 # so the domain names no spin variables.
-iscompatible(binary, approximation) =
-    isbound(binary) &&
-    coordinates(approximation) isa Harmonic
+iscompatible(binary, approximation) = isbound(binary) && isharmonic(approximation)
 
 # ## The nonlocal part of the 5PN coefficient
 #
