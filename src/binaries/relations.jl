@@ -65,15 +65,22 @@ swapped(parameters::NoParameters) = parameters
 
 A copy of a binary with some of its stored values changed, as in `with(binary; v=0.3)`, or a
 copy of an approximation with some of its parts changed, as in `with(approximation;
-coordinates=ADM())`.  The second form is not written yet.
+coordinates=ADM())`.
 
-Each name may be given in either spelling, as in `with(binary; Phi=0)`.  Only a value that
-the state stores can be changed, so the spins of a quasispherical state, which stores their
-components, are changed as in `with(binary; χ₁ˣ=0.1)`.  The number type of the result is
-the promotion of the binary's and of the new values', so `with(binary; v=big(3)/10)` is a
-binary of `BigFloat`.  The parameters are kept, and [`map_numbers`](@ref) converts each of
-their numbers to the promotion of that type and its own.  A star of `BigFloat` beside a
-state of `Float64` therefore keeps its digits.
+For a binary, each name may be given in either spelling, as in `with(binary; Phi=0)`.  Only
+a value that the state stores can be changed, so the spins of a quasispherical state, which
+stores their components, are changed as in `with(binary; χ₁ˣ=0.1)`.  The number type of the
+result is the promotion of the binary's and of the new values', so
+`with(binary; v=big(3)/10)` is a binary of `BigFloat`.  The parameters are kept, and
+[`map_numbers`](@ref) converts each of their numbers to the promotion of that type and its
+own.  A star of `BigFloat` beside a state of `Float64` therefore keeps its digits.
+
+For a [`PNApproximation`](@ref), the parts are those of its constructor: `orders`,
+`coordinates`, `spin_variables`, `incomplete`, and `replacements`.  A part that is given
+takes the place of the old one whole, so a replacement is added as in
+`with(approximation; replacements=(replacements(approximation)..., r => 10))`.  A quantity
+that the approximation already replaces can't be replaced again in this way, because an
+approximation refuses a quantity that is replaced twice.
 """
 function with end
 
@@ -108,6 +115,28 @@ function with(binary::Binary; changes...)
     promoted(x) = convert(promote_type(T, typeof(x)), x)
     parameters = map_numbers(promoted, binary.parameters)
     return Binary(StaticArrays.similar_type(S, T)(fields...), parameters)
+end
+
+function with(approximation::PNApproximation; parts...)
+    known = (:orders, :coordinates, :spin_variables, :incomplete, :replacements)
+    for name ∈ keys(parts)
+        name ∈ known || throw(
+            ArgumentError(
+                "\nThe parts of a `PNApproximation` that can be changed are\n" *
+                "`orders`, `coordinates`, `spin_variables`, `incomplete`,\n" *
+                "and `replacements`.\n" *
+                "Got `$name`.\n" *
+                "See the docstring of `with`.",
+            ),
+        )
+    end
+    return PNApproximation(
+        get(parts, :orders, orders(approximation)),
+        get(parts, :coordinates, coordinates(approximation)),
+        get(parts, :spin_variables, spin_variables(approximation)),
+        get(parts, :incomplete, incomplete(approximation)),
+        get(parts, :replacements, replacements(approximation)),
+    )
 end
 
 """
