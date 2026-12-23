@@ -471,6 +471,7 @@ end
     # not see a wrong coefficient.  Where the caller knows the power of `v` in front of the
     # series, `p` has to be that number as well.
     using PostNewtonian: NoTerm
+    using Quaternionic: AbstractQuaternion, components
 
     # A number at the speed `λ v`, beside the same number at the speed `v`.  Arithmetic acts
     # on both, and a logarithm is that of the second, so the logarithms of a formula keep
@@ -486,27 +487,39 @@ end
     Base.zero(::Type{Rescaled{T}}) where {T} = Rescaled{T}(zero(T))
     Base.one(::Type{Rescaled{T}}) where {T} = Rescaled{T}(one(T))
 
-    for f ∈ (:+, :-, :*, :/)
+    for f ∈ (:+, :-, :*, :/, :^)
         @eval function Base.$f(a::Rescaled{T}, b::Rescaled{T}) where {T}
             return Rescaled($f(a.scaled, b.scaled), $f(a.plain, b.plain))
         end
     end
-    for f ∈ (:-, :inv, :sqrt, :cbrt)
+    for f ∈ (:-, :inv, :sqrt, :cbrt, :float, :exp, :sin, :cos)
         @eval Base.$f(a::Rescaled) = Rescaled($f(a.scaled), $f(a.plain))
     end
     Base.:^(a::Rescaled, n::Integer) = Rescaled(a.scaled^n, a.plain^n)
     Base.log(a::Rescaled) = Rescaled(log(a.plain), log(a.plain))
+    Base.isfinite(a::Rescaled) = isfinite(a.scaled) && isfinite(a.plain)
+
+    # A comparison, which chooses a branch such as that of a frame, is of the values at
+    # `v`, as a logarithm is.
+    Base.:<(a::Rescaled{T}, b::Rescaled{T}) where {T} = a.plain < b.plain
+
+    # The sizes of a coefficient at the speeds `λ v` and `v`, for a real, complex, or vector
+    # coefficient.
+    sizes(c::Rescaled) = (abs(c.scaled), abs(c.plain))
+    sizes(c::Complex) = hypot.(sizes(real(c)), sizes(imag(c)))
+    sizes(c::AbstractQuaternion) = hypot.(map(sizes, Tuple(components(c)))...)
 
     # The number `p` of the series that `series_at(v)` gives at the speed `v`, or `nothing`
     # where the coefficients do not scale with one `p`.  The series is evaluated once, at
-    # the speed `λ v` with its logarithms taken at `v`.
+    # the speed `λ v` with its logarithms taken at `v`, and a coefficient that is zero is
+    # left out.
     function scaling(series_at, v; λ=1.1, tolerance=1e-9)
         coefficients = series_at(Rescaled(λ * v, v)).coefficients
-        present = [k for k ∈ eachindex(coefficients) if !(coefficients[k] isa NoTerm)]
-        exponents = map(present) do k
-            c = coefficients[k]
-            return log(abs(c.scaled / c.plain)) / log(λ) - (k - 1)
-        end
+        present = [(k, sizes(c)) for (k, c) ∈ pairs(coefficients) if !(c isa NoTerm)]
+        exponents = [
+            log(scaled / plain) / log(λ) - (k - 1) for
+            (k, (scaled, plain)) ∈ present if !iszero(plain)
+        ]
         p = first(exponents)
         return all(q -> abs(q - p) ≤ tolerance, exponents) ? p : nothing
     end
@@ -527,7 +540,8 @@ end
     # the test evaluates a series on a number whose logarithm does not change with the
     # speed, and this item checks that number, two correct series with a logarithm, and one
     # mistaken one.
-    # The test will be applied to every series in `src/references` when those modules load.
+    # The item "The series of the reference modules are homogeneous", in
+    # `test/references`, applies the test to every series in `src/references`.
     using .ToyFormulas: Orbit, Paper, at
     using .Homogeneity: Rescaled, scaling
     using PostNewtonian: PostNewtonian, @formulas, expansion
