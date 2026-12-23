@@ -195,3 +195,9 @@ const PREDICATES = (
     iseccentric,
     iseccentricnonprecessing,
 )
+
+# Whether the value of `f(x...)` is known from the types of `x...` when the code is
+# compiled, as a trait or a domain must be.
+function isconstant(f, types...)
+    return isconcretetype(Core.Compiler.return_type(Val ∘ f, Tuple{types...}))
+end

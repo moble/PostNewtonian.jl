@@ -158,9 +158,6 @@ function misnamed_fields(S)
     ]
 end
 
-# Whether the value of `f(x)` is known from the type `T` of `x` when the code is compiled.
-isconstant(f, T) = isconcretetype(Core.Compiler.return_type(Val ∘ f, Tuple{T}))
-
 # The bytes that a call of `q` allocates on `binary`, after a first call that compiles it.
 # The value is kept, because the compiler might otherwise remove an unused allocation.
 function allocations(q::Q, binary::B) where {Q,B}
