@@ -91,8 +91,10 @@ public c, G, M₁, M1, M₂, M2, M, total_mass, μ, reduced_mass, ν, reduced_ma
 public δ, mass_difference_ratio, ℳ, chirp_mass
 using .PNVariables: v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
 using .PNVariables: γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+using .PNVariables: L⃗_N, L_N
 public v, x, Φ, Phi, Ω, Omega, R, n̂, n_hat, λ̂, lambda_hat, ℓ̂, ell_hat
 public γₚₙ, inverse_separation, r, separation, r₀′, r0prime
+public L⃗_N, L_N
 using .PNVariables: χ⃗₁, chi1, χ⃗₂, chi2, χ₁ˡ, chi1_ell, χ₂ˡ, chi2_ell
 using .PNVariables: χ₁, chi1_magnitude, χ₂, chi2_magnitude
 using .PNVariables: χₑ, chi_eff, χₚ, chi_p

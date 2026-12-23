@@ -58,7 +58,7 @@ end
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
-    using PostNewtonian: χ₁, χ₂, χₑ, χₚ
+    using PostNewtonian: χ₁, χ₂, χₑ, χₚ, L⃗_N
     using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
 
     written = [
@@ -72,6 +72,7 @@ end
         (Ω,) => 𝐀 / 𝐓,
         (r, r₀′) => 𝐋,
         (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sˡ, Σⁿ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
+        (L⃗_N,) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
         (ℱ,) => 𝐌 * 𝐋^2 / 𝐓^3,
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
@@ -100,7 +101,7 @@ end
     # separation and the precession spin `χₚ`, until a state with precessing spins exists.
     # The item requires exactly these lists, so it fails when a quantity gains a formula or
     # stops being zero.
-    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ
+    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′, χₚ, L⃗_N
     using PostNewtonian.PNVariables: Sⁿ, Σⁿ
 
     ϵ = 8eps()
@@ -124,6 +125,6 @@ end
             @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
         end
     end
-    @test Set(skipped) == Set([γₚₙ, r, r₀′])
+    @test Set(skipped) == Set([γₚₙ, r, r₀′, L⃗_N])
     @test Set(vanishing) == Set([Sⁿ, Σⁿ, χₚ])
 end
