@@ -63,6 +63,9 @@ public Coordinates, SpinVariables, IncompleteOrders
 include("core/ascii_names.jl")
 public ascii_name, unicode_name
 
+include("core/dimensions.jl")
+public Dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless, exponents
+
 # The language in which a formula is written; formulas are not actually written here.
 include("formulas/quantity_types.jl")
 public Quantity, Variable, PNExpansionVariable, PNExpression
