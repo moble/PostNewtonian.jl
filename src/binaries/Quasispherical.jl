@@ -3,6 +3,7 @@
 """
     Quasispherical{T} <: BinaryState{14,T}
     Quasispherical(M₁, M₂, χ₁ˣ, χ₁ʸ, χ₁ᶻ, χ₂ˣ, χ₂ʸ, χ₂ᶻ, Rʷ, Rˣ, Rʸ, Rᶻ, v, Φ)
+    Quasispherical(; M₁, M₂, χ⃗₁=(0, 0, 0), χ⃗₂=(0, 0, 0), R=1, v, Φ=0)
 
 The state of a binary on a noneccentric orbit whose spins may point in any direction, so
 that the spins and the orbital plane precess.
@@ -16,6 +17,15 @@ are not public.  The rotor is normalized when it is read, so the stored componen
 drift from a unit norm in an evolution without harm.  `Φ` is stored apart from the rotor,
 so that the phase is counted without being wrapped.  The formulas of the vectors and of the
 rotor are in [`QuasisphericalVariables`](@ref PostNewtonian.QuasisphericalVariables).
+
+The keywords are accepted in either spelling, as in `Quasispherical(; M1=0.6, M2=0.4,
+chi1=(0.1, 0.2, 0.3), v=0.25)`.  A spin may be a `QuatVec` of Quaternionic, a vector, or a
+tuple of three numbers, and any other number of components raises an `ArgumentError`.  `R`
+may be anything from which `Quaternion` makes a quaternion, with the identity, `R=1`, as
+the default, and it is normalized; a tuple, or a quaternion that is zero or not finite,
+raises an `ArgumentError`.  The numbers are converted to one floating-point type, as for
+[`Quasicircular`](@ref PostNewtonian.Quasicircular), and the default rotor does not change
+that type.
 """
 struct Quasispherical{T} <: BinaryState{14,T}
     M₁::T
@@ -32,6 +42,54 @@ struct Quasispherical{T} <: BinaryState{14,T}
     Rᶻ::T
     v::T
     Φ::T
+end
+
+@ascii_keywords function Quasispherical(; M₁, M₂, χ⃗₁=(0, 0, 0), χ⃗₂=(0, 0, 0), R=1, v, Φ=0)
+    χ⃗₁, χ⃗₂, R = spin_vector(:χ⃗₁, χ⃗₁), spin_vector(:χ⃗₂, χ⃗₂), frame_quaternion(R)
+    T = float(promote_type(map(numbertype, (M₁, M₂, χ⃗₁, χ⃗₂, R, v, Φ))...))
+    # The rotor is normalized in `T`, so that the default `R=1` doesn't widen `Float32`.
+    R = Rotor(Quaternion{T}(R))
+    return Quasispherical{T}(
+        M₁, M₂, χ⃗₁.x, χ⃗₁.y, χ⃗₁.z, χ⃗₂.x, χ⃗₂.y, χ⃗₂.z, R.w, R.x, R.y, R.z, v, Φ
+    )
+end
+
+# A spin given to the keyword constructor: a `QuatVec` as it is, or exactly three numbers.
+spin_vector(::Symbol, χ⃗::QuatVec) = χ⃗
+function spin_vector(keyword::Symbol, χ⃗)
+    length(χ⃗) == 3 || throw(
+        ArgumentError(
+            "\nA spin is given as a vector, by exactly three components in\n" *
+            "the inertial frame.  A component along `ℓ̂` alone is given\n" *
+            "as `χ₁ˡ` or `χ₂ˡ`.\n" *
+            "Keyword: `$keyword`\n" *
+            "Got `$χ⃗`.\n" *
+            "See the docstring of `Quasispherical`.",
+        ),
+    )
+    return QuatVec(χ⃗...)
+end
+
+# The frame given to the keyword constructor, as a quaternion that can be normalized.
+function frame_quaternion(R)
+    applicable(Quaternion, R) || throw(
+        ArgumentError(
+            "\nThe frame rotor `R` is given as a quaternion, or as a number\n" *
+            "or a vector from which `Quaternion` makes one.\n" *
+            "Got `$R`.\n" *
+            "See the docstring of `Quasispherical`.",
+        ),
+    )
+    quaternion = Quaternion(R)
+    isfinite(quaternion) && !iszero(quaternion) || throw(
+        ArgumentError(
+            "\nThe frame rotor `R` is made by normalizing a quaternion,\n" *
+            "which has to be finite and can't be zero.\n" *
+            "Got `$R`.\n" *
+            "See the docstring of `Quasispherical`.",
+        ),
+    )
+    return quaternion
 end
 
 spin_trait(::Type{<:Quasispherical}) = GenericSpins
