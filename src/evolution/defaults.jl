@@ -42,8 +42,8 @@ function solver_defaults(binary::Binary{S}) where {S}
 end
 
 # The latest frequency of an evolution, unless the caller gives another: the frequency at
-# `v = 1`.  `Ω` is proportional to `v³` for given masses.
-default_Ωₗ(binary) = Ω(binary) / v(binary)^3
+# `v = 1`, with the other stored values of the binary.
+default_Ωₗ(binary) = Ω(with(binary; v=1))
 
 # The span of time, to four times the Newtonian estimate of the time to merger as in
 # earlier versions of this package, ends an evolution in which `v̇` falls toward zero
