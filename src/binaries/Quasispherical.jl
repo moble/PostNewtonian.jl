@@ -124,3 +124,16 @@ iscompatible(binary, approximation) = true
 @variable χ⃗₂(binary::Binary{<:Quasispherical}) = QuatVec(χ₂ˣ, χ₂ʸ, χ₂ᶻ)
 
 end
+
+@testitem "Quasispherical supplies what its traits require" begin
+    # `check_state` checks the contract of a state type on a sample made from a random
+    # binary: its traits are constants when the code is compiled, every variable that its
+    # traits require evaluates without allocating and with a type that the compiler
+    # infers, its fields are quantities of the vocabulary, and it survives a change of
+    # number type to `Float32` and to `BigFloat`.  An empty list means that
+    # `Quasispherical` upholds the contract, and otherwise each problem is described in a
+    # sentence of the list.
+    using PostNewtonian: check_state, Quasispherical
+
+    @test isempty(check_state(Quasispherical))
+end
