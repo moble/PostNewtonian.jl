@@ -69,6 +69,50 @@ what the state stores.  The name is its own ASCII spelling.
 @variable R
 dimension(::typeof(R)) = Dimensionless
 
+# The components of the rotor, `R = Rʷ + Rˣ 𝐢 + Rʸ 𝐣 + Rᶻ 𝐤`, which a state whose frame
+# precesses stores.  They are not public, and are not brought into `PostNewtonian`.
+
+"""
+    Rʷ(binary)
+    R_w(binary)
+
+The scalar component of the rotor [`R`](@ref), `Rʷ = R.w`.
+
+A state whose frame precesses stores the four components of `R` in place of the rotor, and
+gives the rotor a formula from them.  On such a state, `Rʷ` is the stored number, which
+equals `R.w` only up to the norm of the stored rotor, because the rotor is normalized when
+it is read.
+"""
+@variable Rʷ, R_w = R.w
+dimension(::typeof(Rʷ)) = Dimensionless
+
+"""
+    Rˣ(binary)
+    R_x(binary)
+
+The component of the rotor [`R`](@ref) along `𝐢`, `Rˣ = R.x`, as for [`Rʷ`](@ref).
+"""
+@variable Rˣ, R_x = R.x
+dimension(::typeof(Rˣ)) = Dimensionless
+
+"""
+    Rʸ(binary)
+    R_y(binary)
+
+The component of the rotor [`R`](@ref) along `𝐣`, `Rʸ = R.y`, as for [`Rʷ`](@ref).
+"""
+@variable Rʸ, R_y = R.y
+dimension(::typeof(Rʸ)) = Dimensionless
+
+"""
+    Rᶻ(binary)
+    R_z(binary)
+
+The component of the rotor [`R`](@ref) along `𝐤`, `Rᶻ = R.z`, as for [`Rʷ`](@ref).
+"""
+@variable Rᶻ, R_z = R.z
+dimension(::typeof(Rᶻ)) = Dimensionless
+
 """
     n̂(binary)
     n_hat(binary)

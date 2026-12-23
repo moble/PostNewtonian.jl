@@ -26,6 +26,71 @@ The dimensionless spin of body 2, as a `QuatVec` of Quaternionic.  It is defined
 @variable χ⃗₂, chi2
 dimension(::typeof(χ⃗₂)) = Dimensionless
 
+# The components of the spins in the inertial frame, which a state whose spins precess
+# stores.  They are not public, and are not brought into `PostNewtonian`.
+
+"""
+    χ₁ˣ(binary)
+    chi1_x(binary)
+
+The component of the spin of body 1 along the inertial x̂, `χ₁ˣ = χ⃗₁ ⋅ 𝐢`.
+
+A state whose spins precess stores the three components of [`χ⃗₁`](@ref) in place of the
+vector, and gives the vector a formula from them.
+"""
+@variable χ₁ˣ, chi1_x = χ⃗₁ ⋅ 𝐢
+dimension(::typeof(χ₁ˣ)) = Dimensionless
+
+"""
+    χ₁ʸ(binary)
+    chi1_y(binary)
+
+The component of the spin of body 1 along the inertial ŷ, `χ₁ʸ = χ⃗₁ ⋅ 𝐣`, as for
+[`χ₁ˣ`](@ref).
+"""
+@variable χ₁ʸ, chi1_y = χ⃗₁ ⋅ 𝐣
+dimension(::typeof(χ₁ʸ)) = Dimensionless
+
+"""
+    χ₁ᶻ(binary)
+    chi1_z(binary)
+
+The component of the spin of body 1 along the inertial ẑ, `χ₁ᶻ = χ⃗₁ ⋅ 𝐤`, as for
+[`χ₁ˣ`](@ref).
+"""
+@variable χ₁ᶻ, chi1_z = χ⃗₁ ⋅ 𝐤
+dimension(::typeof(χ₁ᶻ)) = Dimensionless
+
+"""
+    χ₂ˣ(binary)
+    chi2_x(binary)
+
+The component of the spin of body 2 along the inertial x̂, `χ₂ˣ = χ⃗₂ ⋅ 𝐢`, as for
+[`χ₁ˣ`](@ref).
+"""
+@variable χ₂ˣ, chi2_x = χ⃗₂ ⋅ 𝐢
+dimension(::typeof(χ₂ˣ)) = Dimensionless
+
+"""
+    χ₂ʸ(binary)
+    chi2_y(binary)
+
+The component of the spin of body 2 along the inertial ŷ, `χ₂ʸ = χ⃗₂ ⋅ 𝐣`, as for
+[`χ₁ˣ`](@ref).
+"""
+@variable χ₂ʸ, chi2_y = χ⃗₂ ⋅ 𝐣
+dimension(::typeof(χ₂ʸ)) = Dimensionless
+
+"""
+    χ₂ᶻ(binary)
+    chi2_z(binary)
+
+The component of the spin of body 2 along the inertial ẑ, `χ₂ᶻ = χ⃗₂ ⋅ 𝐤`, as for
+[`χ₁ˣ`](@ref).
+"""
+@variable χ₂ᶻ, chi2_z = χ⃗₂ ⋅ 𝐤
+dimension(::typeof(χ₂ᶻ)) = Dimensionless
+
 """
     χ₁ˡ(binary)
     chi1_ell(binary)
