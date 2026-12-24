@@ -1,4 +1,6 @@
-@testitem "Doubling the masses scales an evolution exactly" setup = [ShortEvolutions] begin
+@testitem "Doubling the masses scales an evolution exactly" setup = [
+    ShortEvolutions, PrecessingBinaries
+] begin
     # The defaults of an evolution are in proportion to the power of the total mass `M`
     # that their units need: the absolute tolerance of each stored number, the first step,
     # the smallest step, the span of time, and the latest frequency `Ωₗ`.  With `G = c = 1`,
@@ -7,21 +9,40 @@
     # doubled.  Doubling is exact in floating point, so the two evolutions must take the
     # same steps exactly, with the times and the masses doubled and every `v` and `Φ` equal.
     # This item checks that for an evolution that reaches `Ωₗ` at 0PN and for one that ends
-    # by the smallest step at 3.5PN.  A failure means that a default does not scale with the
-    # total mass, so that the accuracy of an evolution would depend on the unit of mass.
-    using PostNewtonian: terminated_by, times, M, v, Φ
+    # by the smallest step at 3.5PN, and then, in both directions from `v = 1/4`, for a
+    # binary whose spins precess and for one with aligned spins in each of the two states.
+    # Every number of the state but the masses must be equal, which includes those of the
+    # rotor.  A failure means that a default does not scale with the total mass, so that the
+    # accuracy of an evolution would depend on the unit of mass.
+    using PostNewtonian: terminated_by, times, states, M₁, M₂, Ω, TaylorT4
 
-    for (order, u) ∈ ((0, 1//5), (7//2, 9//20))
-        scheme = TaylorT1(PNApproximation(order))
-        light = at(u)
-        heavy = BBH(Quasicircular(2 * 0.6, 2 * 0.4, 0.3, -0.2, float(u), 0.0))
-        one = orbital_evolution(light, scheme; quiet=true)
-        two = orbital_evolution(heavy, scheme; quiet=true)
+    function doubled(binary)
+        m₁, m₂, others... = Tuple(binary.state)
+        return BBH(typeof(binary.state)(2m₁, 2m₂, others...))
+    end
+    backward_too(binary) = (; Ωₑ=Ω(binary) / 2)
+    forward_only(binary) = (;)
+    whole = BBH(; M₁=0.6, M₂=0.4, χ⃗₁=(0.0, 0.0, 0.3), χ⃗₂=(0.0, 0.0, -0.2), v=0.25)
+    lowest, higher = PNApproximation(0), PNApproximation(7//2)
+
+    for (light, scheme, keywords) ∈ (
+        (at(1//5), TaylorT1(lowest), forward_only),
+        (at(9//20), TaylorT1(higher), forward_only),
+        (at(1//4), TaylorT4(higher), backward_too),
+        (whole, TaylorT1(higher), backward_too),
+        (precessing(), TaylorT1(higher), backward_too),
+        (precessing(), TaylorT4(higher), backward_too),
+    )
+        heavy = doubled(light)
+        one = orbital_evolution(light, scheme; quiet=true, keywords(light)...)
+        two = orbital_evolution(heavy, scheme; quiet=true, keywords(heavy)...)
         @test terminated_by(one) == terminated_by(two)
         @test times(two) == 2times(one)
-        @test M.(two) == 2M.(one)
-        @test v.(two) == v.(one)
-        @test Φ.(two) == Φ.(one)
+        @test M₁.(two) == 2M₁.(one)
+        @test M₂.(two) == 2M₂.(one)
+        for (a, b) ∈ zip(states(one), states(two))
+            @test Tuple(b)[3:end] == Tuple(a)[3:end]
+        end
     end
 end
 
