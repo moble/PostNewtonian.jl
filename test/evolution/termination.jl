@@ -4,7 +4,8 @@
     # termination adds the condition `ceiling - v`, so an evolution stops after the step at
     # which `v` passes `ceiling`.  `Crawling(approximation)` evolves `v` a thousand times
     # more slowly than TaylorT1, so that an evolution reaches the end of its span of time
-    # first.
+    # first.  `Edge(scheme, edge)` evolves as `scheme` does while `v` is below `edge`, above
+    # which its tangent raises a `DomainError`, as a formula does outside its domain.
     using PostNewtonian: PostNewtonian, Binary, Scheme, TaylorT1, approximation
     using PostNewtonian: tangent, termination, v, Φ, Ω, v̇ₜ₁
 
@@ -29,6 +30,19 @@
     end
     function PostNewtonian.termination(binary, rates, scheme::Crawling)
         return termination(binary, rates, TaylorT1(approximation(scheme)))
+    end
+
+    struct Edge{S,T} <: Scheme
+        scheme::S
+        edge::T
+    end
+    PostNewtonian.approximation(scheme::Edge) = approximation(scheme.scheme)
+    function PostNewtonian.tangent(binary::Binary, scheme::Edge)
+        v(binary) < scheme.edge && return tangent(binary, scheme.scheme)
+        throw(DomainError(v(binary), "This toy scheme does not have a tangent here."))
+    end
+    function PostNewtonian.termination(binary, rates, scheme::Edge)
+        return termination(binary, rates, scheme.scheme)
     end
 end
 
@@ -68,4 +82,38 @@ end
     trajectory = orbital_evolution(at(9//20), TaylorT1(PNApproximation(7//2)); quiet=true)
     @test terminated_by(trajectory) == (forward=:dtmin,)
     @test 1//2 < v(trajectory[end]) < 3//5
+end
+
+@testitem "An evolution does not store a state that is not finite" setup = [
+    ShortEvolutions, ToySchemes
+] begin
+    # The solver accepts a step as short as its smallest one, and with `adaptive = false` it
+    # accepts every step, even where the numbers of the step are not finite.  The evolution
+    # then ends by `nonfinite`, and the last state must be the finite one before that step.
+    # The toy scheme `Edge` does not have a tangent where `v ≥ 3/10`, so with steps of a
+    # fixed length one step must end at `NaN`, and the evolution must end below `v = 3/10`.
+    # The second evolution, in `Float32` at 3.5PN, ends near `v = 0.53`, where `v̇` grows
+    # without bound, by such a step at the smallest length.  Every state must be finite for
+    # each way of saving the steps: all of them, those at chosen times, or only the first
+    # and the last.  A failure means that a trajectory could end with numbers that are not
+    # those of any binary.
+    using PostNewtonian: states, terminated_by, v
+    using .ToySchemes: Edge
+
+    edge = Edge(TaylorT1(PNApproximation(0)), 3//10)
+    state = Quasicircular(Float32.((6//10, 4//10, 3//10, -1//5, 1//5, 0))...)
+    for saving ∈ ((;), (; saveat=50), (; save_everystep=false))
+        trajectory = orbital_evolution(
+            at(1//5), edge; adaptive=false, dt=100.0, quiet=true, saving...
+        )
+        @test terminated_by(trajectory) == (forward=:nonfinite,)
+        @test 1//5 < v(trajectory[end]) < 3//10
+        @test all(u -> all(isfinite, u), states(trajectory))
+
+        trajectory = orbital_evolution(
+            BBH(state), TaylorT1(PNApproximation(7//2)); quiet=true, saving...
+        )
+        @test 1//2 < v(trajectory[end]) < 3//5
+        @test all(u -> all(isfinite, u), states(trajectory))
+    end
 end
