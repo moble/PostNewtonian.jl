@@ -379,3 +379,41 @@ end
         end
     end
 end
+
+@testitem "An evolution ends where the separation can't be found" begin
+    # The precession depends on the separation `r`, which is found by an iteration that
+    # converges only up to some `v`: for the binary of this item at 3.5PN, up to a `v` near
+    # 0.75.  Beyond that, as at a state whose numbers are `NaN`, the rates are `NaN`, so
+    # that the solver takes smaller steps, and the evolution must end there by one of its
+    # conditions, and not by an error, which would lose the trajectory.  This item checks
+    # the rates at `NaN`, and evolves the binary under TaylorT4 toward the default `Ωₗ`, at
+    # `v = 1`, in `Float64` and `Float32`.  The last steps are so short that rounding
+    # decides which condition ends the evolution, so either `nonfinite` or `dtmin` is
+    # accepted, but not `v̇`, because `v̇` doesn't depend on `r` and is positive there.
+    # Every state must be finite, and the evolution must come within 0.05 of the greatest
+    # `v`.  A second binary, with every known term, is checked for the name alone: the
+    # solver ends it at a step whose dense output is `NaN`, where `v̇` is easily blamed.  A
+    # failure means that a binary could be evolved to a lower `Ωₗ`, but that asking for more
+    # would raise an error, return a last state that isn't finite, or give a false reason.
+    using PostNewtonian: Quasispherical, TaylorT4, terminated_by, states, v, v̇ₜ₄
+    using SciMLBase: ODEProblem
+
+    scheme = TaylorT4(PNApproximation(7//2))
+    numbers = (1//2, 1//2, 0, 1//5, -9//10, -1//5, 7//10, -2//5, 1, 0, 0, 0, 1//5, 0)
+    for T ∈ (Float64, Float32)
+        binary = BBH(Quasispherical(T.(numbers)...))
+        rates = ODEProblem(binary, scheme, (zero(T), one(T))).f
+        @test all(isfinite, rates(binary.state, nothing, zero(T)))
+        @test all(isnan, rates(T(NaN) * binary.state, nothing, zero(T)))
+
+        trajectory = orbital_evolution(binary, scheme; quiet=true)
+        @test terminated_by(trajectory).forward ∈ (:nonfinite, :dtmin)
+        @test 7//10 < v(trajectory[end]) < 4//5
+        @test all(state -> all(isfinite, state), states(trajectory))
+    end
+
+    binary = BBH(; M₁=0.5, M₂=0.5, χ⃗₁=(0, 0, -0.5), χ⃗₂=(0, 0, -0.3), v=0.3)
+    trajectory = orbital_evolution(binary, TaylorT4(PNApproximation()); quiet=true)
+    @test terminated_by(trajectory).forward ∈ (:nonfinite, :dtmin)
+    @test v̇ₜ₄(trajectory[end], PNApproximation()) > 0
+end

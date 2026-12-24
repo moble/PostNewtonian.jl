@@ -93,12 +93,12 @@ end
     # then ends by `nonfinite`, and the last state must be the finite one before that step.
     # The toy scheme `Edge` does not have a tangent where `v ≥ 3/10`, so with steps of a
     # fixed length one step must end at `NaN`, and the evolution must end below `v = 3/10`.
-    # The second evolution, in `Float32` at 3.5PN, ends near `v = 0.53`, where `v̇` grows
-    # without bound, by such a step at the smallest length.  Every state must be finite for
-    # each way of saving the steps: all of them, those at chosen times, or only the first
-    # and the last.  A failure means that a trajectory could end with numbers that are not
-    # those of any binary.
-    using PostNewtonian: states, terminated_by, v
+    # The other evolutions, in `Float32` at 3PN, end by such a step at the smallest length:
+    # near `v = 0.52` under TaylorT1, 0.97 under TaylorT4, and 0.56 under TaylorT5.  Every
+    # state must be finite for each way of saving the steps: all of them, those at chosen
+    # times, or only the first and the last.  A failure means that a trajectory could end
+    # with numbers that are not those of any binary.
+    using PostNewtonian: states, terminated_by, v, TaylorT4, TaylorT5
     using .ToySchemes: Edge
 
     edge = Edge(TaylorT1(PNApproximation(0)), 3//10)
@@ -111,10 +111,11 @@ end
         @test 1//5 < v(trajectory[end]) < 3//10
         @test all(u -> all(isfinite, u), states(trajectory))
 
-        trajectory = orbital_evolution(
-            BBH(state), TaylorT1(PNApproximation(7//2)); quiet=true, saving...
-        )
-        @test 1//2 < v(trajectory[end]) < 3//5
-        @test all(u -> all(isfinite, u), states(trajectory))
+        for Taylor ∈ (TaylorT1, TaylorT4, TaylorT5)
+            scheme = Taylor(PNApproximation(3))
+            trajectory = orbital_evolution(BBH(state), scheme; quiet=true, saving...)
+            @test 1//2 < v(trajectory[end]) < 1
+            @test all(u -> all(isfinite, u), states(trajectory))
+        end
     end
 end
