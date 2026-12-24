@@ -653,15 +653,34 @@ julia> round(last(times(trajectory)); sigdigits=3)
 
 [`terminated_by`](@ref) returns the name of the condition that ended
 the evolution, as a named tuple with an entry for each direction in
-which the binary was evolved, and only `forward` exists so far.  On
-the way to `Ωₗ`, the binary completes about 61 orbits, in a time of
-about 31,600 M.
+which the binary was evolved.  On the way to `Ωₗ`, the binary
+completes about 61 orbits, in a time of about 31,600 M.
 
-`orbital_evolution` first checks its inputs, once: the tangent at the
-binary is finite, the conditions of the scheme's `termination` are
-positive, and `Ωₗ` is above the frequency of the binary.  It then
-solves an ODE problem, with pieces that are defined in four files of
-`src/evolution/`.
+If the *earliest frequency* `Ωₑ` is given as well, the same binary is
+also evolved backward in time, until its frequency has fallen to `Ωₑ`,
+which is then the frequency at the start of the trajectory.  The
+binary that was given is at the time 0, and the steps before it have
+negative times.
+
+```jldoctest binary
+julia> both = orbital_evolution(binary, scheme; Ωₑ=0.19^3, Ωₗ=0.4^3);
+
+julia> terminated_by(both)
+(backward = :Ωₑ, forward = :Ωₗ)
+
+julia> first(times(both)) < 0 < last(times(both))
+true
+
+julia> both(0.0) == binary
+true
+```
+
+`orbital_evolution` first checks its inputs, once: the binary is
+valid, its `v` is positive, its tangent is finite, the other
+conditions of the scheme's `termination` are positive, `Ωₗ` is above
+the frequency of the binary, and `Ωₑ`, if it is given, is positive and
+below it.  It then solves an ODE problem for each direction, with
+pieces that are defined in four files of `src/evolution/`.
 
 * In `problem.jl`, the problem [`ODEProblem`](@ref)`(binary, scheme,
   tspan)` is made for the solvers of SciMLBase.  Its initial value is
@@ -673,11 +692,14 @@ solves an ODE problem, with pieces that are defined in four files of
   defined, such as one with a `v` so large that the separation can't
   be found, it returns `NaN`, so that the solver takes a smaller step.
 * In `termination.jl`, the callbacks that end an evolution are made.
-  One locates the time at which `Ω` reaches `Ωₗ` exactly.  The other
-  checks after each step that the numbers are finite, that the step is
-  longer than the smallest step, and that the conditions of the
-  scheme's `termination` are positive.  The name of the first
-  condition that fails is recorded for `terminated_by`.
+  One locates the time at which `Ω` reaches `Ωₗ` exactly, or `Ωₑ` in
+  an evolution backward.  The other checks after each step that the
+  numbers are finite, that the step is longer than the smallest step,
+  and that the conditions of the scheme's `termination` are positive.
+  The name of the first condition that fails is recorded for
+  `terminated_by`, or `:nonfinite` if that condition is `NaN`.  A step
+  that is too short, or that has a number that isn't finite, is not
+  stored, so the trajectory ends with the step before it.
 * In `defaults.jl`, the solver, `Vern9(lazy=false)` of
   OrdinaryDiffEqVerner, is chosen, with the tolerances, the first and
   the smallest steps, and the span of time.  Each of the numbers is
@@ -687,12 +709,19 @@ solves an ODE problem, with pieces that are defined in four files of
   rest of this section.
 
 A keyword of the solver, such as `alg`, `reltol`, `abstol`, or
-`callback`, is passed through to it, and a callback that is given acts
-beside those of the evolution.  With `saveat`, or with
-`save_everystep` or `dense` false, the trajectory does not have the
-solver's dense output, and it is a set of steps, as described below.
-An evolution that ends for any reason other than reaching `Ωₗ` logs a
+`callback`, is passed through to it, in both directions, and a
+callback that is given acts beside those of the evolution.  The span
+of time, `tspan`, is refused, because each direction has its own.
+With `saveat`, or with `save_everystep` or `dense` false, the
+trajectory does not have the solver's dense output, and it is a set of
+steps, as described below.  A vector `saveat` may have times of both
+signs, and each direction saves those that it covers.  An evolution
+that ends for any reason other than reaching `Ωₗ`, or `Ωₑ`, logs a
 warning in which the condition is named, unless `quiet=true` is given.
+So does one that starts inside the range of frequencies, from
+[`Ω_ud₊`](@ref) to [`Ω_ud₋`](@ref), in which the precession of an
+up–down binary is unstable; [`isupdown`](@ref) checks whether a binary
+is one.
 
 Without `Ωₗ`, the evolution would continue to the frequency at `v =
 1`, which this binary does not reach under 3.5PN.  Near `v = 0.533`,
@@ -705,13 +734,21 @@ solver took, with the time of each step, the scheme, and the
 parameters of the binary.  It stores either the solver's own output or
 a set of steps, and the type of what it stores is the first parameter
 of its type.  The trajectory that an evolution returns stores a
-[`Solved`](@ref), which stores the solver's output, untouched, and the
-name of the condition that ended the evolution.
-`ODESolution(trajectory)` returns that output.  An index gives the
-[`Binary`](@ref) at a step, made from the state that is stored there.
-A call gives the binary at any time from the first step through the
-last, from the solver's *dense output*, which interpolates between the
-steps.
+[`Solved`](@ref), which stores the solver's output for each direction,
+untouched, and the names of the conditions that ended the evolution.
+`ODESolution(trajectory)` returns the output of an evolution forward
+alone, and `ODESolution(trajectory, :forward)` and
+`ODESolution(trajectory, :backward)` return the two of an evolution in
+both directions.  The two outputs aren't merged, but the trajectory is
+one vector, in the order of time: the steps backward are read from the
+last to the first, and the initial binary, with which both outputs
+begin, is included once.
+
+An index gives the [`Binary`](@ref) at a step, made from the state
+that is stored there.  A call gives the binary at any time from the
+first step through the last, from the solver's *dense output*, which
+interpolates between the steps.  At a negative time, that is the dense
+output of the evolution backward.
 
 ```jldoctest binary
 julia> trajectory[1] == binary
@@ -833,9 +870,6 @@ without methods.
   neutron star and its tidal deformability `Λ` hasn't been chosen.
 * **A default scheme.**  `orbital_evolution` has to be given a scheme,
   because a default hasn't been chosen.
-* **An evolution backward in time.**  An evolution from the given
-  binary back to an *earliest frequency* `Ωₑ`, which would be the
-  frequency at the start of the trajectory, is not written.
 * **The change of the energy with the masses and the spins.**  The
   rate of `v` leaves out the change of `ℰ` as the horizons absorb
   energy and angular momentum.  [`rate`](@ref), the derivative of a
