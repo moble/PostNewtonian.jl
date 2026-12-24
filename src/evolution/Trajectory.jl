@@ -181,6 +181,11 @@ trusted, so the trajectory ends with the step before it.  Where the solver stopp
 itself, the name is that of its return code, such as `:MaxIters`, or `:Terminated`, where a
 callback of the caller's ended the evolution.  A set of steps that is selected from a
 trajectory or made from data does not have this record.
+
+A spin that reaches 1, as that of a nearly extremal black hole may backward in time, ends an
+evolution by `:χ₁deficit` or `:χ₂deficit`, by `:dtmin`, or by `:nonfinite`.  The rates of
+absorption aren't defined for a spin above 1, so the steps of the solver may become too
+small, or a rate may no longer be finite, before a step reaches 1.
 """
 function terminated_by end
 function terminated_by(trajectory::Trajectory)
