@@ -258,3 +258,50 @@ end
         end
     end
 end
+
+@testitem "The TaylorT schemes refuse a binary with a neutron star" setup = [
+    VocabularySamples, PrecessingBinaries
+] begin
+    # The absorption at the horizons is in every tangent of the TaylorT schemes, and the
+    # package has its rates, from Alvi (2001), only for a binary of two black holes, so one
+    # with a neutron star can't be evolved yet.  This item checks that the tangent of each
+    # scheme, at 0PN, at 3.5PN, and with every known term, refuses a black hole with a
+    # neutron star, two neutron stars, and a binary without bodies, in both states, with an
+    # `ArgumentError`, and that an evolution of each raises the same error.  The message
+    # must name the absorption, the type of the binary, and the places where the
+    # documentation explains it.  The rates of `v` by themselves refuse such a binary as
+    # outside the domain of a formula.  A failure means that a neutron star would be evolved
+    # with the absorption of a black hole, or that the caller wouldn't be told why it can't
+    # be.
+    using PostNewtonian: BHNS, NSNS, NeutronStar, IncompatibleBinary
+    using PostNewtonian: tangent, v̇ₜ, TaylorT4, TaylorT5
+
+    star = NeutronStar(400, 6, 12)
+    states = (sample().state, precessing().state)
+    refused = [
+        make(state) for state ∈ states for
+        make ∈ (s -> BHNS(s, star), s -> NSNS(s, star, star), Binary)
+    ]
+    message(f) =
+        try
+            f()
+        catch exception
+            sprint(showerror, exception)
+        end
+    for a ∈ (PNApproximation(0), PNApproximation(7//2), PNApproximation())
+        for scheme ∈ (TaylorT1(a), TaylorT4(a), TaylorT5(a)), binary ∈ refused
+            @test_throws ArgumentError tangent(binary, scheme)
+            @test_throws IncompatibleBinary v̇ₜ(scheme)(binary, a)
+            text = message(() -> tangent(binary, scheme))
+            @test message(() -> orbital_evolution(binary, scheme)) == text
+            for part ∈ (
+                "includes the absorption at the horizons",
+                "Binary: `$(typeof(binary))`",
+                "See the docstring of `TaylorT`",
+                "\"How a binary is\nevolved\" in the Design section",
+            )
+                @test occursin(part, text)
+            end
+        end
+    end
+end
