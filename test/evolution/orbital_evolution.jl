@@ -333,3 +333,49 @@ end
         @test -times(both)[1] ≈ times(forward)[end] rtol = tolerance
     end
 end
+
+@testitem "A precessing binary evolves under each scheme" setup = [
+    ShortEvolutions, PrecessingBinaries
+] begin
+    # A binary whose spins precess is evolved with the state `Quasispherical`, whose rotor
+    # is a stored quaternion that isn't normalized during the evolution.  This item evolves
+    # one under each scheme at 3.5PN from `v = 1/5` to 2/5 and checks that it ends at the
+    # latest frequency, that the direction `ℓ̂` of the orbital axis has moved, and that the
+    # norm of the quaternion has stayed 1 to within the solver's local error in each step,
+    # `ϵ = eps()^(11/16)`, times the number of steps, about 1e-8.  It then evolves a binary
+    # with spins along `ℓ̂` in both states, from the same `v`, and compares the two at fifty
+    # common times.  The solver takes 35 steps for one and 650 for the other, whose rotor
+    # turns with the orbit, so the two make different errors.  They are compared to `100ϵ`,
+    # about 2e-9, of `v` and of `Φ`, and the largest differences found are about `8ϵ`.  The
+    # direction `n̂` of the separation is wrong by the error of the phase, so it is compared
+    # to `100ϵ` of `1 + Φ`; `ℓ̂` and the spins hardly change, and are compared to `ϵ`.  So
+    # an error of about 2e-9 in the rate of `v` or of `Φ`, or in the rate at which the frame
+    # turns, would be detected in either state.  The precession is zero for this binary, so
+    # an error in it would not be; it is tested with the tangents.
+    using PostNewtonian: terminated_by, times, states, v, Φ, n̂, ℓ̂, Ω, TaylorT4, TaylorT5
+    using PostNewtonian: χ⃗₁, χ⃗₂
+
+    ϵ, a = eps()^(11//16), PNApproximation(7//2)
+    Ωₗ = Ω(at(2//5))
+    norm_of_q(state) = hypot(state.Rʷ, state.Rˣ, state.Rʸ, state.Rᶻ)
+    for scheme ∈ (TaylorT1(a), TaylorT4(a), TaylorT5(a))
+        trajectory = orbital_evolution(precessing(; v=1//5), scheme; Ωₗ)
+        @test terminated_by(trajectory) == (forward=:Ωₗ,)
+        @test abs(ℓ̂(trajectory[end]) - ℓ̂(trajectory[1])) > 0.05
+        bound = length(trajectory) * ϵ
+        @test all(abs(norm_of_q(state) - 1) ≤ bound for state ∈ states(trajectory))
+
+        whole = BBH(; M₁=0.6, M₂=0.4, χ⃗₁=(0.0, 0.0, 0.3), χ⃗₂=(0.0, 0.0, -0.2), v=0.2, Φ=0.0)
+        one = orbital_evolution(at(1//5), scheme; Ωₗ)
+        other = orbital_evolution(whole, scheme; Ωₗ)
+        for t ∈ range(0, min(times(one)[end], times(other)[end]); length=50)
+            here, there = one(t), other(t)
+            @test v(there) ≈ v(here) rtol = 100ϵ
+            @test Φ(there) ≈ Φ(here) rtol = 100ϵ atol = 100ϵ
+            @test n̂(there) ≈ n̂(here) atol = 100ϵ * (1 + Φ(here))
+            @test ℓ̂(there) ≈ ℓ̂(here) atol = ϵ
+            @test χ⃗₁(there) ≈ χ⃗₁(here) atol = ϵ
+            @test χ⃗₂(there) ≈ χ⃗₂(here) atol = ϵ
+        end
+    end
+end
