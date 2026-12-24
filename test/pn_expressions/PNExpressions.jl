@@ -36,3 +36,38 @@
         return BBH(Nonspinning(T(M₁), T(M₂), T(v), T(Φ)))
     end
 end
+
+@testitem "The other expressions of the package have public ASCII names" begin
+    # A caller who cannot type `Ω⃗ₚ` writes `Omega_p`.  This item lists the expressions that
+    # have two names, apart from the energy, its derivative, and the flux, which have items
+    # of their own.  It checks that each pair of names is one quantity, that each spelling
+    # is found from the other, and that both names are public but not exported.  A failure
+    # means that a name is missing from the public names, is exported, or reaches a
+    # different quantity.
+    using PostNewtonian: PostNewtonian, ascii_name, unicode_name
+
+    pairs = (
+        :γₚₙ′ => :inverse_separation_deriv,
+        :r′ => :separation_deriv,
+        :Ω⃗ᵪ₁ => :Omega_chi1,
+        :Ω⃗ᵪ₂ => :Omega_chi2,
+        :Ω⃗ₚ => :Omega_p,
+        :Ṁ₁ => :M1_dot,
+        :Ṁ₂ => :M2_dot,
+        :Ṡ₁ => :S1_dot,
+        :Ṡ₂ => :S2_dot,
+        :Ω_ISCO => :Omega_ISCO,
+        :τ => :estimated_time_to_merger,
+        :Ω_ud₊ => :Omega_ud_plus,
+        :Ω_ud₋ => :Omega_ud_minus,
+    )
+    for (unicode, ascii) ∈ pairs
+        @test getglobal(PostNewtonian, ascii) === getglobal(PostNewtonian, unicode)
+        @test ascii_name(unicode) === ascii
+        @test unicode_name(ascii) === unicode
+        for name ∈ (unicode, ascii)
+            @test Base.ispublic(PostNewtonian, name)
+            @test !Base.isexported(PostNewtonian, name)
+        end
+    end
+end
