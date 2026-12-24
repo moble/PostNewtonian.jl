@@ -28,15 +28,18 @@ end
 @testitem "The span of time ends at four Newtonian times to merger" setup = [
     ShortEvolutions, ToySchemes
 ] begin
-    # The span of time of an evolution runs to four times the Newtonian estimate of the
-    # time to merger, `5M/(256 ν v⁸)`, which is the time in which `v` of the Newtonian chirp
+    # The span of time of an evolution runs to four times the Newtonian estimate of the time
+    # to merger, `5M/(256 ν v⁸)`, which is the time in which `v` of the Newtonian chirp
     # grows without bound, so that an evolution whose `v̇` falls toward zero without
-    # changing sign still ends.  This item evolves a binary under the toy scheme
-    # `Crawling`, whose `v` grows a thousand times more slowly than that of TaylorT1, and
-    # checks that the evolution ends by `tspan` exactly at the end of that span, which is
-    # computed here to within `ϵ = 8eps()`.  A failure means that an evolution that stalls
-    # could run for as long as the solver allows, or end too soon.
-    using PostNewtonian: terminated_by, times, M, ν, v
+    # changing sign still ends.  This item evolves a binary under the toy scheme `Crawling`,
+    # whose `v` grows a thousand times more slowly than that of TaylorT1, and checks that
+    # the evolution ends by `tspan` exactly at the end of that span, which is computed here
+    # to within `ϵ = 8eps()`.  An evolution backward to the earliest frequency `Ωₑ` has a
+    # span of its own, which runs to minus four times the estimate at `Ωₑ`.  The item
+    # evolves the binary backward under TaylorT1 from `v = 1/5` to `v = 1/10`, and checks
+    # that span to within `ϵ` too.  A failure means that an evolution that stalls could run
+    # for as long as the solver allows, or end too soon.
+    using PostNewtonian: terminated_by, times, M, ν, v, Ω
     using SciMLBase: ODESolution
     using .ToySchemes: Crawling
 
@@ -48,4 +51,48 @@ end
     @test ODESolution(trajectory).prob.tspan[1] == 0
     @test ODESolution(trajectory).prob.tspan[2] ≈ 4merger rtol = ϵ
     @test times(trajectory)[end] == ODESolution(trajectory).prob.tspan[2]
+
+    early = at(1//10)
+    both = short_evolution(; order=0, Ωₑ=Ω(early))
+    merger_early = 5M(early) / (256ν(early) * v(early)^8)
+    @test terminated_by(both) == (backward=:Ωₑ, forward=:Ωₗ)
+    @test ODESolution(both, :backward).prob.tspan[1] == 0
+    @test ODESolution(both, :backward).prob.tspan[2] ≈ -4merger_early rtol = ϵ
+end
+
+@testitem "A short evolution backward from a late start reaches Ωₑ" setup = [
+    ShortEvolutions
+] begin
+    # The span of time of an evolution backward to `Ωₑ` must be long enough for one that
+    # starts late and is short, where `v̇` may be far below its Newtonian value.  This item
+    # evolves a binary under TaylorT1 at 1PN from `v = 9/20` back to 21/50, over which `v̇`
+    # is from 0.15 to 0.31 of that value.  The evolution lasts 4.3 times the difference
+    # between the Newtonian times to merger at its two ends, and 1.8 times the one at `Ωₑ`.
+    # So a span of four times the difference would end it by `tspan`, short of `Ωₑ`, and
+    # one of four times the time at `Ωₑ` must not.  A failure means that a trajectory could
+    # begin later than it was asked to, although the binary was once at `Ωₑ`.
+    using PostNewtonian: terminated_by, Ω
+
+    Ωₑ = Ω(at(21//50))
+    both = short_evolution(; order=1, v₀=9//20, vₗ=23//50, Ωₑ, quiet=true)
+    @test terminated_by(both) == (backward=:Ωₑ, forward=:Ωₗ)
+end
+
+@testitem "The times of an evolution have the number type of the binary" begin
+    # The span of time of an evolution backward is computed from the earliest frequency
+    # `Ωₑ`, which may be given in another number type than the binary's, such as the literal
+    # 0.02 for a binary of `Float32`.  If the times of the two directions then had different
+    # types, those of the trajectory would have the abstract type `AbstractFloat`.  This
+    # item gives a `Float64` value of `Ωₑ` to a `Float32` binary, and a `BigFloat` value to
+    # a `Float64` one, and checks that the times have the type of the binary, exactly.  A
+    # failure means that whatever is computed from the times would be slow, or would have
+    # another type than the binary's.
+    using PostNewtonian: times
+
+    scheme = TaylorT1(PNApproximation(7//2))
+    for (T, Ωₑ) ∈ ((Float32, 0.02), (Float64, big"0.02"))
+        binary = BBH(Quasicircular(T.((6//10, 4//10, 3//10, -1//5, 3//10, 0))...))
+        trajectory = orbital_evolution(binary, scheme; Ωₑ, Ωₗ=0.04)
+        @test eltype(times(trajectory)) === T
+    end
 end
