@@ -133,12 +133,13 @@ end
     # solver's keywords `save_idxs` and `save_on`, which would save part of each state or
     # none, with an `ArgumentError` in whose message each one that was given is named.  It
     # refuses `dense = true` beside `saveat` or `save_everystep = false`, with which the
-    # solver's dense output is wrong between the saved times.  The earliest frequency `Ωₑ`
-    # is the end of an evolution backward in time, so one at or above the frequency of the
-    # binary, or one that is not positive, raises an `ArgumentError`.  A failure means that
-    # a trajectory could be returned with partial states, or with a dense output that is
-    # wrong, or that a backward evolution would be started toward a frequency that it
-    # cannot reach.
+    # solver's dense output is wrong between the saved times.  It refuses `tspan`, with or
+    # without `Ωₑ`, because the solver would use the one span for both directions.  The
+    # earliest frequency `Ωₑ` is the end of an evolution backward in time, so one at or
+    # above the frequency of the binary, or one that is not positive, raises an
+    # `ArgumentError`.  A failure means that a trajectory could be returned with partial
+    # states, with a dense output that is wrong, or with times that are out of order, or
+    # that a backward evolution would be started toward a frequency that it cannot reach.
     using PostNewtonian: Ω
     scheme = TaylorT1(PNApproximation(0))
     for keyword ∈ (:save_idxs, :save_on)
@@ -155,6 +156,12 @@ end
         )
         @test_throws "`dense = true` cannot be given" orbital_evolution(
             at(1//5), scheme; keywords..., dense=true
+        )
+    end
+    for keywords ∈ ((;), (; Ωₑ=Ω(at(9//50))))
+        @test_throws ArgumentError short_evolution(; keywords..., tspan=(0.0, 10.0))
+        @test_throws "Got `tspan = (0.0, 10.0)`." short_evolution(;
+            keywords..., tspan=(0.0, 10.0)
         )
     end
     for Ωₑ ∈ (Ω(at(1//5)), Ω(at(3//10)), 0.0)
