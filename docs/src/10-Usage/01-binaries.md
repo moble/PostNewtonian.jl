@@ -48,8 +48,9 @@ converted to one floating-point type, so a single `BigFloat` among
 them gives a binary of `BigFloat`.  The function that chooses the
 state is [`BinaryState`](@ref) with keywords, which `BBH` calls.
 
-Every keyword may also be given in its ASCII spelling, which is the
-name of the quantity in ASCII, as in `M1`, `chi1_ell`, or `Omega`:
+Every keyword of `BBH` may also be given in its ASCII spelling, which
+is the name of the quantity in ASCII, as in `M1`, `chi1_ell`, or
+`Omega`:
 
 ```jldoctest binaries
 julia> BBH(; M1=0.6, M2=0.4, chi1_ell=0.3, chi2_ell=-0.2,

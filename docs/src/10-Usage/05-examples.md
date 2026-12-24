@@ -3,10 +3,10 @@
 The package provides two binaries from numerical relativity whose
 spins give large recoils, and random binaries drawn from the prior
 with which the LIGO, Virgo, and KAGRA collaborations (the LVK) analyze
-each event.  None of these can be evolved yet, because their state,
-[`Quasispherical`](@ref PostNewtonian.Quasispherical), allows the
-spins to precess, and the scheme doesn't have a tangent for it yet.
-Their quantities can be read as those of any binary.
+each event.  Their state is
+[`Quasispherical`](@ref PostNewtonian.Quasispherical), which allows
+the spins to precess, and they are evolved as shown on the page
+[Evolving a binary](@ref), with one exception, which is given below.
 
 ## Named configurations
 
@@ -44,7 +44,10 @@ true
 
 The recoil itself is made in the merger, which post-Newtonian
 approximations do not describe, so these binaries are starting points
-for an inspiral, not predictions of the recoil.
+for an inspiral, not predictions of the recoil.  The binary of
+`superkick` can't be evolved as it is, because its spins lie exactly
+along the separation `n̂`, where the rates at which the horizons
+absorb energy are `NaN`.
 
 ## Random binaries
 
