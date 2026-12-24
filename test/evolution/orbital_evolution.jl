@@ -302,3 +302,34 @@ end
     @test_logs (:warn, warning) evolution()
     @test_logs (:warn, warning) evolution(; saveat=[10.0])
 end
+
+@testitem "An evolution backward retraces one forward" setup = [
+    ShortEvolutions, PrecessingBinaries
+] begin
+    # The tangent of a binary doesn't depend on the time, so a binary that is evolved
+    # forward and then backward from its last state must pass through its first state again.
+    # This item evolves a precessing binary under each scheme at 3.5PN from `v = 1/5` to
+    # 2/5, and then from the last step back to the first frequency, and compares the numbers
+    # of the state, and the time that each direction takes.  The solver accepts a local
+    # error of `ϵ (1 + |u|)` for a number `u`, with `ϵ = eps()^(11/16)`, about 1.7e-11, and
+    # takes about 670 steps in each direction.  The largest differences found are about
+    # `1.5ϵ`, and `100ϵ` is allowed.  So an error of about 2e-9 in either direction would be
+    # detected, such as a rate with the wrong sign in one of them, which would be an error
+    # of order one, or absorption that is left out of one, which changes a spin by 5e-5.
+    using PostNewtonian: terminated_by, times, states, Φ, Ω, TaylorT4, TaylorT5
+
+    tolerance = 100eps()^(11//16)
+    start, a = precessing(; v=1//5), PNApproximation(7//2)
+    Ωₑ, Ωₗ = Ω(start), Ω(precessing(; v=2//5))
+    for scheme ∈ (TaylorT1(a), TaylorT4(a), TaylorT5(a))
+        forward = orbital_evolution(start, scheme; Ωₗ)
+        there = forward[end]
+        both = orbital_evolution(there, scheme; Ωₑ, Ωₗ=101Ω(there) / 100)
+        @test terminated_by(both) == (backward=:Ωₑ, forward=:Ωₗ)
+        @test Φ(there) - Φ(start) > 100
+        for (one, other) ∈ zip(Tuple(states(both)[1]), Tuple(start.state))
+            @test one ≈ other atol = tolerance * (1 + abs(other))
+        end
+        @test -times(both)[1] ≈ times(forward)[end] rtol = tolerance
+    end
+end
