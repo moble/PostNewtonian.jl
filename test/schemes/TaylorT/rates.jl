@@ -48,3 +48,63 @@ end
         @test !Base.isexported(PostNewtonian, name)
     end
 end
+
+@testitem "v̇ₜ₄ and v̇ₜ₅ are a truncated ratio and the reciprocal of one" setup = [
+    VocabularySamples, NonspinningStates, Allocations
+] begin
+    # The balance of energy gives the rate of `v` as `N/D`, where `N = ℱ + Ṁ₁ + Ṁ₂` is the
+    # flux with the rates at which the horizons absorb energy, and `D = -ℰ′`.  TaylorT4
+    # expands `N/D` as one series and truncates it, and TaylorT5 is the reciprocal of the
+    # truncated series of `D/N`.  This item writes both by hand through 2PN.  The term of
+    # each order in `N`, relative to its first term, is `n₁` at 1PN, `n₁₅` at 1.5PN, and
+    # `n₂` at 2PN, and those of `D` are `d₁`, `d₁₅`, and `d₂`; each is the difference of
+    # the package's own values at two orders, divided by the value at 0PN.  Then `N/D` is
+    # its value at 0PN times `1 + (n₁ - d₁) + (n₁₅ - d₁₅) + (n₂ - d₂ - n₁d₁ + d₁²)`, and
+    # `D/N` is the same with the letters exchanged.  At 0PN the two rates must equal
+    # `v̇ₜ₁`, the ratio of the values.  The binaries have aligned spins, no spins, and
+    # precessing spins, in four number types.  The two sides combine a few numbers of order
+    # one, so they agree to `ϵ = 16eps(T)`, while a term too many or too few, or a wrong
+    # product of terms, changes a rate by about `v⁴`, or 4e-3.  The rates are evaluated at
+    # every step of an evolution, so they must be inferred, and must not allocate memory.
+    # The comparison at every order is made with the stored values of the present package.
+    using PostNewtonian: ℱ, ℰ′, Ṁ₁, Ṁ₂, v̇ₜ₁, v̇ₜ₄, v̇ₜ₅
+    using .NonspinningStates: nonspinning
+
+    precessing(T) = BBH(;
+        M₁=T(6//10),
+        M₂=T(4//10),
+        χ⃗₁=T.((3//10, 2//10, 4//10)),
+        χ⃗₂=T.((-2//10, 1//10, -3//10)),
+        v=T(1//4),
+    )
+    N(b, a) = ℱ(b, a) + Ṁ₁(b, a) + Ṁ₂(b, a)
+    D(b, a) = -ℰ′(b, a)
+    # The terms of a series at 1PN, 1.5PN, and 2PN, relative to its first term.
+    function relative_terms(series, binary)
+        s₀, s₁, s₁₅, s₂ = (series(binary, PNApproximation(o)) for o ∈ (0, 1, 3//2, 2))
+        return (s₁ - s₀) / s₀, (s₁₅ - s₁) / s₀, (s₂ - s₁₅) / s₀
+    end
+    # The truncated ratio of two series, relative to its value at 0PN, at each order.
+    function ratios((n₁, n₁₅, n₂), (d₁, d₁₅, d₂))
+        at_1PN = 1 + (n₁ - d₁)
+        at_1½PN = at_1PN + (n₁₅ - d₁₅)
+        return at_1PN, at_1½PN, at_1½PN + (n₂ - d₂ - n₁ * d₁ + d₁^2)
+    end
+
+    for T ∈ number_types, binary ∈ (black_holes(T), nonspinning(T), precessing(T))
+        ϵ = 16eps(T)
+        newtonian = v̇ₜ₁(binary, PNApproximation(0))
+        @test v̇ₜ₄(binary, PNApproximation(0)) ≈ newtonian rtol = ϵ
+        @test v̇ₜ₅(binary, PNApproximation(0)) ≈ newtonian rtol = ϵ
+        n, d = relative_terms(N, binary), relative_terms(D, binary)
+        for (order, n╱d, d╱n) ∈ zip((1, 3//2, 2), ratios(n, d), ratios(d, n))
+            @test v̇ₜ₄(binary, PNApproximation(order)) ≈ newtonian * n╱d rtol = ϵ
+            @test v̇ₜ₅(binary, PNApproximation(order)) ≈ newtonian / d╱n rtol = ϵ
+        end
+        T === Float64 || continue
+        for q ∈ (v̇ₜ₄, v̇ₜ₅), a ∈ (PNApproximation(7//2), PNApproximation())
+            @test @inferred(q(binary, a)) isa T
+            @test allocations(q, binary, a) == 0
+        end
+    end
+end
