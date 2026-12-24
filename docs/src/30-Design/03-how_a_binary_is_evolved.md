@@ -427,6 +427,12 @@ julia> complete_order(h[2, 2], traits...)
 2
 ```
 
+For a state with [`GenericSpins`](@ref), whose spins may precess, `ℰ`
+and `ℱ` are complete only through 1.5PN, because the terms that are
+quadratic in the spins begin at 2PN and are taken from papers for the
+aligned components alone.  The (2,2) mode is still complete through
+2PN.
+
 With [`NoSpins`](@ref), which isn't declared for any state yet, the
 three are complete through 4.5PN, 4.5PN, and 4PN.  The order depends
 on the traits of the state, which are types, and not on its numbers,
@@ -444,43 +450,62 @@ of the ODE solver.  The scheme here is [`TaylorT1`](@ref), in
 of each number that the state stores.
 
 The rate of change of the frequency parameter follows from the balance
-of energy.  The binding energy decreases at the rate at which the
-binary radiates, `dℰ/dt = -ℱ`, and with the masses and the spins
-fixed, `dℰ/dt = ℰ′ v̇`, so `v̇ = -ℱ / ℰ′`.  This rate is the PN
-expression [`v̇ₜ₁`](@ref), in the formula module of the TaylorT
-schemes, [`TaylorTRates`](@ref PostNewtonian.TaylorTRates), whose
-domain is every binary on a noneccentric orbit.  The rates of TaylorT4
-and TaylorT5 are to be added to the same module.
+of energy.  The binding energy decreases at the rate `ℱ` at which the
+binary radiates energy and at the rates [`Ṁ₁`](@ref) and
+[`Ṁ₂`](@ref) at which the horizons of the two black holes absorb it,
+so `dℰ/dt = -(ℱ + Ṁ₁ + Ṁ₂)`.  With the masses and the spins held fixed
+in `ℰ`, `dℰ/dt = ℰ′ v̇`, so `v̇ = -(ℱ + Ṁ₁ + Ṁ₂) / ℰ′`.  TaylorT1
+belongs to a family of schemes, [`TaylorT`](@ref), which differ only
+in where the series of this ratio is truncated.  Their rates are PN
+expressions in a formula module of the family, [`TaylorTRates`](@ref
+PostNewtonian.TaylorTRates), whose domain is every binary on a
+noneccentric orbit.
 
 ```julia
-@pn_expression v̇ₜ₁ = -ℱ / ℰ′
+@pn_expression v̇ₜ₁ = -(ℱ + Ṁ₁ + Ṁ₂) / ℰ′
+@pn_expression v̇ₜ₄ = @pn_expansion(-(ℱ + Ṁ₁ + Ṁ₂) / ℰ′)
+@pn_expression v̇ₜ₅ = 1 / @pn_expansion(-ℰ′ / (ℱ + Ṁ₁ + Ṁ₂))
 ```
 
-The ratio is outside any expansion, so each of `ℱ` and `ℰ′` is a
-number, evaluated at its own order, and the ratio is that of the two
-numbers.  That is what distinguishes TaylorT1 from TaylorT4, in which
-the ratio is expanded as one series.
+In [`v̇ₜ₁`](@ref), the ratio is outside any expansion, so each of the
+four quantities is a number, evaluated at its own order, and the ratio
+is that of the numbers.  In [`v̇ₜ₄`](@ref), the rate of
+[`TaylorT4`](@ref), the ratio is expanded as one series and then
+evaluated.  In [`v̇ₜ₅`](@ref), the rate of [`TaylorT5`](@ref), the
+reciprocal of the ratio, which is `dt/dv`, is expanded instead.  The
+three are equal at the Newtonian order, and otherwise they differ by
+terms of higher order than the approximation keeps.
 
-The tangent of TaylorT1 is written with a general method of `tangent`,
-which takes a pair of each quantity that changes and its rate.
+The tangent of the family is written with a general method of
+`tangent`, which takes a pair of each quantity that changes and its
+rate.  The function [`v̇ₜ`](@ref) gives the rate of `v` for a scheme,
+such as `v̇ₜ₁` for a TaylorT1.
 
 ```julia
-function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT1)
+function tangent(binary::Binary{<:Quasicircular}, scheme::TaylorT)
+    check_bodies(binary)
+    a = approximation(scheme)
     return tangent(
         binary,
-        v => v̇ₜ₁(binary, approximation(scheme)),
-        Φ => Ω(binary, approximation(scheme)),
+        M₁ => Ṁ₁(binary, a),
+        M₂ => Ṁ₂(binary, a),
+        χ₁ˡ => χ⃗̇ₐ₁(binary, a) ⋅ ℓ̂(binary),
+        χ₂ˡ => χ⃗̇ₐ₂(binary, a) ⋅ ℓ̂(binary),
+        v => v̇ₜ(scheme)(binary, a),
+        Φ => Ω(binary, a),
     )
 end
 ```
 
-The phase advances at the rate `Ω`.  Every stored number that is not
-named is constant, so the masses and the spins of this binary do not
-change.  The general method, in `src/schemes/Scheme.jl`, places each
-rate in the field of the state with the name of the quantity, and
-returns the rates in the layout of the state, because the solver adds
-them to a state.  The scheme therefore refers to quantities, and not
-to the fields of `Quasicircular`.
+The phase advances at the rate `Ω`.  The masses change at the rates at
+which the horizons absorb energy, and the spins at the rates
+[`χ⃗̇ₐ₁`](@ref) and [`χ⃗̇ₐ₂`](@ref) at which they absorb angular
+momentum.  Any stored number that isn't named would be constant.  The
+general method, in `src/schemes/Scheme.jl`, places each rate in the
+field of the state with the name of the quantity, and returns the
+rates in the layout of the state, because the solver adds them to a
+state.  The scheme therefore refers to quantities, and not to the
+fields of `Quasicircular`.
 
 ```jldoctest binary
 julia> using PostNewtonian: tangent, termination
@@ -489,12 +514,12 @@ julia> rates = tangent(binary, TaylorT1(newtonian));
 
 julia> round.(rates; sigdigits=3)
 6-element Quasicircular{Float64} with indices SOneTo(6):
- 0.0
- 0.0
- 0.0
- 0.0
- 7.86e-7
- 0.008
+  0.0
+  0.0
+ -8.63e-11
+  3.38e-11
+  7.86e-7
+  0.008
 
 julia> v(rates) ≈ 32/5 * ν(binary) * v(binary)^9 / M(binary)
 true
@@ -503,14 +528,75 @@ true
 The tangent has the type of the state, so the quantity `v`, called on
 the tangent, gives the rate of `v`, as it gives `v` on any state.  At
 the Newtonian order the rate is `v̇ = (32/5) ν v⁹ / M`, and the phase
-advances at `Ω = v³ / M`, which is 0.008 here.
+advances at `Ω = v³ / M`, which is 0.008 here.  The masses don't
+change at that order, because the energy that the horizons absorb is
+2.5PN beyond the flux.  The rate at which each horizon absorbs angular
+momentum isn't placed relative to another series, so its one known
+term is kept at every order, and the spins change.
+
+The rates of absorption are those of [Alvi2001](@citet), and they are
+in every tangent of the family.  The package's module for that paper
+admits only a binary of two black holes, so one with a neutron star,
+such as a [`BHNS`](@ref) or an [`NSNS`](@ref), can't be evolved yet,
+under any of the three schemes or at any order.  Its tangent raises an
+`ArgumentError` in which the absorption is named as the reason.
+
+### The tangent of a binary whose spins precess
+
+The state [`Quasispherical`](@ref PostNewtonian.Quasispherical) stores
+the three components of each spin and the four of a quaternion, which
+gives the frame rotor `R`.  `BBH` makes a binary with this state when
+it is given the spins as vectors, as in `BBH(; M₁=0.6, M₂=0.4,
+χ⃗₁=(0.3, 0, 0.3), χ⃗₂=(0, -0.2, 0.1), v=0.2)`.  The tangent for this
+state names the spin vectors and the rotor, which the state assembles
+from the numbers that it stores, and [`stored_rates`](@ref) turns
+their rates into those of the stored numbers.
+
+```julia
+function tangent(binary::Binary{<:Quasispherical}, scheme::TaylorT)
+    check_bodies(binary)
+    a = approximation(scheme)
+    a′ = PNExpressions.with_separation(a, r(binary, a))
+    Ω⃗ = Ω⃗ₚ(binary, a′) + Ω(binary, a) * ℓ̂(binary)
+    return tangent(
+        binary,
+        M₁ => Ṁ₁(binary, a),
+        M₂ => Ṁ₂(binary, a),
+        χ⃗₁ => Ω⃗ᵪ₁(binary, a′) × χ⃗₁(binary) + χ⃗̇ₐ₁(binary, a),
+        χ⃗₂ => Ω⃗ᵪ₂(binary, a′) × χ⃗₂(binary) + χ⃗̇ₐ₂(binary, a),
+        R => Ω⃗ * R(binary) / 2,
+        v => v̇ₜ(scheme)(binary, a),
+        Φ => Ω(binary, a),
+    )
+end
+```
+
+The masses, `v`, and `Φ` change as they do for spins along `ℓ̂`.  Each
+spin also precesses, at the angular velocity [`Ω⃗ᵪ₁`](@ref) or
+[`Ω⃗ᵪ₂`](@ref).  The frame turns with the binary, at the angular
+velocity `Ω⃗` that is the sum of the precession of `ℓ̂`, which is
+[`Ω⃗ₚ`](@ref), and the motion along the orbit, `Ω ℓ̂`.  The rate of a
+rotor `R` that turns at `Ω⃗` is `Ω⃗ R / 2`.  That rate doesn't change
+the norm of the quaternion, but the steps of the solver change it
+slightly, so `R` is always the stored quaternion divided by its norm,
+and a drift of the norm doesn't affect any formula.
+
+The three rates of precession are functions of the separation
+[`r`](@ref), which is not stored, and is found from `v` by solving an
+equation.  To solve it only once, the tangent evaluates the precession
+under the approximation `a′`, which is `a` with `r` replaced by its
+value for this binary.  If the user's approximation already replaces
+`r`, that replacement is used as it is.
+
+### The termination, and the contract of a scheme
 
 [`termination`](@ref)`(binary, tangent, scheme)` returns named
 numbers, each of which is positive while the evolution may continue.
-For TaylorT1 it is defined in `src/schemes/TaylorT/termination.jl`,
-and the numbers are the [`validity`](@ref) of the binary, which the
-termination of every scheme includes, and the rate of `v`, which is
-positive while the binary inspirals.
+For the TaylorT schemes it is defined in
+`src/schemes/TaylorT/termination.jl`, and the numbers are the
+[`validity`](@ref) of the binary, which the termination of every
+scheme includes, and the rate of `v`, which is positive while the
+binary inspirals.
 
 ```jldoctest binary
 julia> keys(termination(binary, rates, TaylorT1(newtonian)))
@@ -520,12 +606,14 @@ julia> keys(termination(binary, rates, TaylorT1(newtonian)))
 `M₁` and `M₂` are the masses, and `χ₁deficit` and `χ₂deficit` are `1 -
 |χ⃗₁|²` and `1 - |χ⃗₂|²`, by which the square of the magnitude of each
 spin falls short of 1.  These conditions apply to any binary, whatever
-the scheme, so `validity` is in `src/binaries/validity.jl`.  `v̇`
-changes sign where the series of `ℱ` or of `ℰ′` does, which may happen
-at large `v`; an example is given in the next section.  The test item
-beside `TaylorT1` calls [`check_scheme`](@ref), which checks on sample
-binaries that the approximation, the tangent, and the termination of
-the scheme are of the kinds described here.
+the scheme, so `validity` is in `src/binaries/validity.jl`.  `v̇` may
+change sign at large `v`.  Under TaylorT1, it does so where the value
+of `ℱ + Ṁ₁ + Ṁ₂` or that of `ℰ′` does, and under TaylorT4 and
+TaylorT5, where the one series that is truncated does.  An example
+under TaylorT1 is given in the next section.  The test item beside the
+three schemes calls [`check_scheme`](@ref), which checks on sample
+binaries that the approximation, the tangent, and the termination of a
+scheme are of the kinds described here.
 
 ## The evolution and its trajectory
 
@@ -533,13 +621,14 @@ the scheme are of the kinds described here.
 returns a [`Trajectory`](@ref).  The evolution runs forward until `Ω`
 reaches `Ωₗ`, the *latest frequency*, which is the frequency at the
 end of the trajectory.  Times are in the unit of the masses, with `G =
-c = 1`.  The total mass of the example binary is 1, so `Ω` is `v³`,
-and the evolution below ends at `v = 0.4`.  Its scheme is TaylorT1
-under `split_orders`, which truncates the dynamics at 3.5PN and the
-modes at 3PN.
+c = 1`.  The total mass of the example binary is 1, and it changes by
+less than a millionth as energy passes through the horizons, so `Ω` is
+very nearly `v³`, and the evolution below ends at about `v = 0.4`.
+Its scheme is TaylorT1 under `split_orders`, which truncates the
+dynamics at 3.5PN and the modes at 3PN.
 
 ```jldoctest binary
-julia> using PostNewtonian: terminated_by, times
+julia> using PostNewtonian: terminated_by, times, Ω
 
 julia> scheme = TaylorT1(split_orders);
 
@@ -548,7 +637,10 @@ julia> trajectory = orbital_evolution(binary, scheme; Ωₗ=0.4^3);
 julia> terminated_by(trajectory)
 (forward = :Ωₗ,)
 
-julia> round(v(trajectory[end]); digits=12)
+julia> Ω(trajectory[end]) ≈ 0.4^3
+true
+
+julia> round(v(trajectory[end]); digits=6)
 0.4
 
 julia> round(Φ(trajectory[end]) / 2π; sigdigits=2)
@@ -560,15 +652,34 @@ julia> round(last(times(trajectory)); sigdigits=3)
 
 [`terminated_by`](@ref) returns the name of the condition that ended
 the evolution, as a named tuple with an entry for each direction in
-which the binary was evolved, and only `forward` exists so far.  On
-the way to `Ωₗ`, the binary completes about 61 orbits, in a time of
-about 31,600 M.
+which the binary was evolved.  On the way to `Ωₗ`, the binary
+completes about 61 orbits, in a time of about 31,600 M.
 
-`orbital_evolution` first checks its inputs, once: the tangent at the
-binary is finite, the conditions of the scheme's `termination` are
-positive, and `Ωₗ` is above the frequency of the binary.  It then
-solves an ODE problem, with pieces that are defined in four files of
-`src/evolution/`.
+If the *earliest frequency* `Ωₑ` is given as well, the same binary is
+also evolved backward in time, until its frequency has fallen to `Ωₑ`,
+which is then the frequency at the start of the trajectory.  The
+binary that was given is at the time 0, and the steps before it have
+negative times.
+
+```jldoctest binary
+julia> both = orbital_evolution(binary, scheme; Ωₑ=0.19^3, Ωₗ=0.4^3);
+
+julia> terminated_by(both)
+(backward = :Ωₑ, forward = :Ωₗ)
+
+julia> first(times(both)) < 0 < last(times(both))
+true
+
+julia> both(0.0) == binary
+true
+```
+
+`orbital_evolution` first checks its inputs, once: the binary is
+valid, its `v` is positive, its tangent is finite, the other
+conditions of the scheme's `termination` are positive, `Ωₗ` is above
+the frequency of the binary, and `Ωₑ`, if it is given, is positive and
+below it.  It then solves an ODE problem for each direction, with
+pieces that are defined in four files of `src/evolution/`.
 
 * In `problem.jl`, the problem [`ODEProblem`](@ref)`(binary, scheme,
   tspan)` is made for the solvers of SciMLBase.  Its initial value is
@@ -576,13 +687,16 @@ solves an ODE problem, with pieces that are defined in four files of
   the solver calls for the rate of change, relabels the solver's
   vector as a state of the initial type, makes the binary with that
   state and the parameters of the initial binary, and returns the
-  tangent of the scheme there.
+  tangent of the scheme there.  At a state for which a formula isn't
+  defined, such as one with a `v` so large that the separation can't
+  be found, it returns `NaN`, so that the solver takes a smaller step.
 * In `termination.jl`, the callbacks that end an evolution are made.
-  One locates the time at which `Ω` reaches `Ωₗ` exactly.  The other
-  checks after each step that the numbers are finite, that the step is
-  longer than the smallest step, and that the conditions of the
-  scheme's `termination` are positive.  The name of the first
-  condition that fails is recorded for `terminated_by`.
+  One locates the time at which `Ω` reaches `Ωₗ` exactly, or `Ωₑ` in
+  an evolution backward.  The other checks after each step that the
+  numbers are finite, that the step is longer than the smallest step,
+  and that the conditions of the scheme's `termination` are positive.
+  The name of the first condition that fails is recorded for
+  `terminated_by`, or `:nonfinite` if that condition is `NaN`.
 * In `defaults.jl`, the solver, `Vern9(lazy=false)` of
   OrdinaryDiffEqVerner, is chosen, with the tolerances, the first and
   the smallest steps, and the span of time.  Each of the numbers is
@@ -592,31 +706,46 @@ solves an ODE problem, with pieces that are defined in four files of
   rest of this section.
 
 A keyword of the solver, such as `alg`, `reltol`, `abstol`, or
-`callback`, is passed through to it, and a callback that is given acts
-beside those of the evolution.  With `saveat`, or with
-`save_everystep` or `dense` false, the trajectory does not have the
-solver's dense output, and it is a set of steps, as described below.
-An evolution that ends for any reason other than reaching `Ωₗ` logs a
+`callback`, is passed through to it, in both directions, and a
+callback that is given acts beside those of the evolution.  The span
+of time, `tspan`, is refused, because each direction has its own.
+With `saveat`, or with `save_everystep` or `dense` false, the
+trajectory does not have the solver's dense output, and it is a set of
+steps, as described below.  A vector `saveat` may have times of both
+signs, and each direction saves those that it covers.  An evolution
+that ends for any reason other than reaching `Ωₗ`, or `Ωₑ`, logs a
 warning in which the condition is named, unless `quiet=true` is given.
+So does one that starts inside the range of frequencies, from
+[`Ω_ud₊`](@ref) to [`Ω_ud₋`](@ref), in which the precession of an
+up–down binary is unstable; [`isupdown`](@ref) checks whether a binary
+is one.
 
 Without `Ωₗ`, the evolution would continue to the frequency at `v =
 1`, which this binary does not reach under 3.5PN.  Near `v = 0.533`,
-`ℰ′` passes through zero, so `v̇ = -ℱ / ℰ′` grows without bound, and
-the steps of the solver become so small that the evolution ends by the
-condition `:dtmin`, with a warning.
+`ℰ′` passes through zero, so `v̇ₜ₁`, which has it in the denominator,
+grows without bound, and the steps of the solver become so small that
+the evolution ends by the condition `:dtmin`, with a warning.
 
 A trajectory is a vector of binaries, one for each step that the
 solver took, with the time of each step, the scheme, and the
 parameters of the binary.  It stores either the solver's own output or
 a set of steps, and the type of what it stores is the first parameter
 of its type.  The trajectory that an evolution returns stores a
-[`Solved`](@ref), which stores the solver's output, untouched, and the
-name of the condition that ended the evolution.
-`ODESolution(trajectory)` returns that output.  An index gives the
-[`Binary`](@ref) at a step, made from the state that is stored there.
-A call gives the binary at any time from the first step through the
-last, from the solver's *dense output*, which interpolates between the
-steps.
+[`Solved`](@ref), which stores the solver's output for each direction,
+untouched, and the names of the conditions that ended the evolution.
+`ODESolution(trajectory)` returns the output of an evolution forward
+alone, and `ODESolution(trajectory, :forward)` and
+`ODESolution(trajectory, :backward)` return the two of an evolution in
+both directions.  The two outputs aren't merged, but the trajectory is
+one vector, in the order of time: the steps backward are read from the
+last to the first, and the initial binary, with which both outputs
+begin, is included once.
+
+An index gives the [`Binary`](@ref) at a step, made from the state
+that is stored there.  A call gives the binary at any time from the
+first step through the last, from the solver's *dense output*, which
+interpolates between the steps.  At a negative time, that is the dense
+output of the evolution backward.
 
 ```jldoctest binary
 julia> trajectory[1] == binary
@@ -632,8 +761,6 @@ it under another approximation, the quantity is broadcast over the
 trajectory, as in `ℰ.(trajectory, PNApproximation(2))`.
 
 ```jldoctest binary
-julia> using PostNewtonian: Ω
-
 julia> Ω(trajectory)[end] ≈ 0.4^3
 true
 ```
@@ -704,13 +831,13 @@ julia> h[2, 2](binary, newtonian) ≈
 true
 ```
 
-Because the frame turns with the binary, a mode changes only as fast
-as `v` does, so the few dozen steps of this evolution are enough to
-follow each mode through the 61 orbits.  Other times can be given with
-the keyword `times`, as in `coorbital_waveform(trajectory;
-times=0:100:30_000)`, and the binary at each of them is then found
-from the dense output.  In an inertial frame, the times would have to
-resolve each orbit.
+Because the frame turns with the binary, and the spins are along the
+orbital axis, a mode changes only as fast as `v` does, so the few
+dozen steps of this evolution are enough to follow each mode through
+the 61 orbits.  Other times can be given with the keyword `times`, as
+in `coorbital_waveform(trajectory; times=0:100:30_000)`, and the
+binary at each of them is then found from the dense output.  In an
+inertial frame, the times would have to resolve each orbit.
 
 Each column of the matrix is filled by [`mode_weights!`](@ref), in
 `src/waveforms/mode_weights.jl`, which fills a vector with the modes
@@ -726,28 +853,25 @@ modes with an `ℓ` below 2 are included as zeros.
 
 ## What is not written yet
 
-So far, the package has two kinds of state, of which only
-[`Quasicircular`](@ref) can be evolved; one scheme; and the modes in
-the co-orbital frame.  Most of what is listed below has a place in
+So far, the package has two kinds of state, both of which can be
+evolved for a binary of two black holes; three schemes; and the modes
+in the co-orbital frame.  Most of what is listed below has a place in
 the source already, as a file with only a comment in it or as a
 function without methods.
 
-* **The evolution of precessing binaries.**  A binary whose state is
-  [`Quasispherical`](@ref PostNewtonian.Quasispherical), with spins
-  that precess, can't be evolved yet, because TaylorT1 doesn't have a
-  tangent for it, though the rates of precession are written.  Random
-  binaries with neutron stars, `rand(BHNS)` and `rand(NSNS)`, aren't
-  written either, because a relation between the constants `κ` and
-  `λ` of a neutron star and its tidal deformability `Λ` hasn't been
-  chosen.
-* **Other schemes.**  TaylorT4 and TaylorT5, the energy that the
-  horizons absorb, and an evolution backward in time, to the *earliest
-  frequency* `Ωₑ`, which would be the frequency at the start of the
-  trajectory, are not written.  A default scheme isn't written either,
-  so `orbital_evolution` has to be given one.  [`rate`](@ref), the
-  derivative of a quantity along a direction in the space of states,
-  such as the tangent, doesn't have methods yet; a scheme will need it
-  once the masses or the spins change.
+* **The evolution of binaries with neutron stars.**  A binary with a
+  neutron star can't be evolved yet, because the package has the rates
+  of absorption only for a binary of two black holes.  Random binaries
+  with neutron stars, `rand(BHNS)` and `rand(NSNS)`, aren't written
+  either, because a relation between the constants `κ` and `λ` of a
+  neutron star and its tidal deformability `Λ` hasn't been chosen.
+* **A default scheme.**  `orbital_evolution` has to be given a scheme,
+  because a default hasn't been chosen.
+* **The change of the energy with the masses and the spins.**  The
+  rate of `v` leaves out the change of `ℰ` as the horizons absorb
+  energy and angular momentum.  [`rate`](@ref), the derivative of a
+  quantity along a direction in the space of states, such as the
+  tangent, would be needed for it and doesn't have methods yet.
 * **The inertial frame.**  [`inertial_waveform`](@ref) and
   [`uniform_in_phase`](@ref), which is to choose times that resolve
   each orbit, do not have methods yet.
