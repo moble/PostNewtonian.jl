@@ -108,3 +108,53 @@ end
         end
     end
 end
+
+@testmodule UndeclaredRates begin
+    # The rates of TaylorT4 and TaylorT5 written again, without a declaration of the order
+    # through which they are complete, so that the effect of the declaration can be seen.
+    using PostNewtonian: @formulas
+    @formulas module Undeclared
+    import PostNewtonian: ℱ, ℰ′, Ṁ₁, Ṁ₂
+    iscompatible(binary, approximation) = isnoneccentric(binary)
+    @pn_expression ratio = @pn_expansion(-(ℱ + Ṁ₁ + Ṁ₂) / ℰ′)
+    @pn_expression reciprocal = 1 / @pn_expansion(-ℰ′ / (ℱ + Ṁ₁ + Ṁ₂))
+    end
+end
+
+@testitem "v̇ₜ₄ and v̇ₜ₅ stop at the lowest complete order in the ratio" setup = [
+    VocabularySamples, NonspinningStates, UndeclaredRates
+] begin
+    # The complete order of a series is the PN order through which every term is known, and
+    # under `TruncateIncomplete` each of the package's expressions stops there.  The rates
+    # of TaylorT4 and TaylorT5 are series made from `ℱ`, `Ṁ₁`, `Ṁ₂`, and `ℰ′`, so each is
+    # complete only through the lowest of their four complete orders.  Without that
+    # declaration, products of the higher coefficients of one series with the lower ones of
+    # another would be kept past that order, as in the module `Undeclared`.  This item
+    # checks the declared order on binaries without spins, with aligned spins, and with
+    # precessing spins, and that each rate has exactly the same value at every order from
+    # the complete order on, which is its whole value at that order.  The undeclared rates
+    # change there by more than 1e-3 of their value, and the check is exact.  Under the
+    # default, `KeepIncomplete`, the declaration must not change anything, so the rates are
+    # exactly the undeclared ones at every order.
+    using PostNewtonian: ℱ, ℰ′, Ṁ₁, Ṁ₂, v̇ₜ₄, v̇ₜ₅
+    using PostNewtonian: complete_order, spin_trait, orbit_trait, TruncateIncomplete
+    using .NonspinningStates: nonspinning
+    using .UndeclaredRates.Undeclared: ratio, reciprocal
+
+    precessing = BBH(; M₁=0.6, M₂=0.4, χ⃗₁=(0.3, 0.2, 0.4), χ⃗₂=(-0.2, 0.1, -0.3), v=0.25)
+    truncated(order) = PNApproximation(order; incomplete=TruncateIncomplete())
+    pn_orders = 0:(1 // 2):6
+    binaries = (nonspinning() => 5//2, black_holes() => 5//2, precessing => 3//2)
+    for (binary, expected) ∈ binaries, (q, undeclared) ∈ (v̇ₜ₄ => ratio, v̇ₜ₅ => reciprocal)
+        complete(p) = complete_order(p, spin_trait(binary), orbit_trait(binary))
+        @test complete(q) == minimum(complete, (ℱ, Ṁ₁, Ṁ₂, ℰ′)) == expected
+        whole = q(binary, PNApproximation(expected))
+        for order ∈ pn_orders
+            @test q(binary, PNApproximation(order)) ==
+                undeclared(binary, PNApproximation(order))
+            order ≥ expected && @test q(binary, truncated(order)) == whole
+        end
+        changes = [undeclared(binary, truncated(o)) / whole - 1 for o ∈ pn_orders]
+        @test maximum(abs, changes[pn_orders .≥ expected]) > 1e-3
+    end
+end
