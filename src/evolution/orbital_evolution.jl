@@ -42,7 +42,11 @@ because each direction has the span given above; an [`ODEProblem`](@ref) can be 
 any other.  The solver is `Vern9(lazy=false)` by default.  For the number type `T` of the
 binary and its total mass `M`, the relative tolerance is `ϵ = eps(T)^(11/16)` by default,
 the absolute tolerance of each stored number is `ϵ` times the power of `M` in its unit, the
-first step is a hundredth of an orbit, and the smallest step is `√eps(T) M`.
+first step is a hundredth of an orbit, and the smallest step is `√eps(T) M`.  In `BigFloat`,
+an evolution at the default tolerances takes millions of steps, and doesn't finish in any
+practical time, so give looser ones, such as `reltol=1e-20` and `abstol=1e-20`.  It then
+takes hundreds of steps for spins along the orbital axis, and thousands for spins that
+precess.
 
 The second form uses the default scheme with its documented default approximation.  The
 third is the form of earlier versions of this package: it builds the binary from the masses,
