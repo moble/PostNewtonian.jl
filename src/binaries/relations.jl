@@ -242,7 +242,9 @@ This is for a map that contracts strongly, such as a PN parameter that appears i
 series only at a high order.  As in [`solved`](@ref), after a step smaller than a few times
 the precision of the value, one more step is taken, so that the derivatives that dual
 numbers hold are those of the fixed point.  The iteration may take two steps for each bit of
-the precision, and at least 100, and it raises an error if it does not converge within them.
+the precision, and at least 100.  If it does not converge within them, it raises a
+`DomainError`, because the numbers from which `f` is made then lie outside the domain in
+which the fixed point can be found, as a large `v` does for the separation [`r`](@ref).
 """
 function fixed_point(f::F, start) where {F}
     value = start
@@ -253,12 +255,14 @@ function fixed_point(f::F, start) where {F}
         value = next
         done && return f(value)
     end
-    message =
-        "\nThe iteration did not reach a fixed point in $limit steps,\n" *
-        "and this is the value after the last step.\n" *
-        "Got `$value`.\n" *
-        "See the docstring of `fixed_point`."
-    return throw(ErrorException(message))
+    return throw(
+        DomainError(
+            value,
+            "The iteration did not reach a fixed point in $limit steps,\n" *
+            "and this is the value after the last step.\n" *
+            "See the docstring of `fixed_point`.",
+        ),
+    )
 end
 
 # Whether an iteration that stepped from `previous` to `next` has converged: whether the

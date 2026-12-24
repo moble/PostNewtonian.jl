@@ -452,7 +452,7 @@ end
     # while after one more step the error is about `κ²`, far below `ϵ`.  The number of steps
     # allowed must grow with the precision: the map `y ↦ 1 + 2y/3`, whose fixed point is 3,
     # contracts so slowly that it takes about 90 steps in `Float64` and 440 in `BigFloat`.
-    # A map without a fixed point, `y ↦ y + 1`, raises an `ErrorException`.
+    # A map without a fixed point, `y ↦ y + 1`, raises a `DomainError`.
     using PostNewtonian: fixed_point
     using ForwardDiff: ForwardDiff
 
@@ -472,5 +472,5 @@ end
     y = fixed_point(y -> 1.0 + κ * sin(y), 1.0)
     derivative = ForwardDiff.derivative(s -> fixed_point(y -> s + κ * sin(y), y), 1.0)
     @test derivative ≈ 1 / (1 - κ * cos(y)) rtol = ϵ
-    @test_throws ErrorException fixed_point(y -> y + 1, 0.0)
+    @test_throws DomainError fixed_point(y -> y + 1, 0.0)
 end
