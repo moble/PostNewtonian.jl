@@ -46,7 +46,9 @@
 #   - Neutron stars.  The old code gives a neutron star the terms of a black hole in the
 #     precession and the absorption at the horizons, and the rewrite refuses a binary
 #     with a neutron star there, because the terms of Racine (2008) and of Alvi (2001)
-#     hold only for black holes.  So those values are stored only for black holes.
+#     hold only for black holes.  So those values are stored only for black holes.  The
+#     absorption is in every tangent of the TaylorT schemes, so the rewrite refuses to
+#     evolve a binary with a neutron star at any order.
 #   - The rounding of `κ₊`.  The old code sets `κ` to the integer 1, so `κ₊` is the
 #     integer 2, and quotients such as `25 * κ₊ / 6` and `5κ₊ / 6` in the 3PN spin–spin
 #     terms of `𝓔`, `𝓕`, and `γₚₙ` are divided in `Float64` before they meet a
@@ -54,6 +56,20 @@
 #     from the exact ones by 1e-23 to 6e-19 of the whole.  The check of the values against
 #     a computation in 512 bits doesn't detect it, because the quotient is rounded in the
 #     same way at every precision.
+#   - The derivative of the energy.  The old `𝓔′`, which FastDifferentiation generates from
+#     `𝓔`, holds constants rounded to `Float64`, such as `3.3333333333333335`, from 3PN on.
+#     So from there on, the old `BigFloat` rates of `v` in the tangents differ from the
+#     exact ones by up to 2.6e-16 of the whole, for every binary.
+#   - The tangents.  They differ in the precession alone, for the two reasons above, the
+#     separation and its logarithm.  With `r` replaced by `M/v²`, the rates of the masses,
+#     the spins, `v`, and `Φ` agree, and the angular velocity of the frame differs by
+#     `(γ_old/x - 1) ϖ⃗`, where `γ_old` is the old default of `γₚₙ`.
+#   - The evolutions, which aren't stored.  The old code merges the solutions of an
+#     evolution in both directions into one with `combine_solutions`, and the rewrite keeps
+#     both in its `Trajectory`.  The old code warns of the up–down instability when the
+#     spins are nearly but not quite aligned and the range of `v` that is asked for, up to
+#     1/2, meets the range of the instability, and the rewrite does when the spins are
+#     up–down, however far they are from aligned, and the evolution starts inside the range.
 
 using PostNewtonian:
     PostNewtonian,
