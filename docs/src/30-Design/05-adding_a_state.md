@@ -130,4 +130,8 @@ an eccentric one, is checked on a sample that it is given, as
 
 A state type is not yet a state that can be evolved.  An evolution
 needs a tangent of a scheme for the state, which is described on the
-page about adding a scheme.
+page [Adding a scheme](@ref).  A tangent may name a quantity that the
+state assembles from its stored numbers, as `Quasispherical` assembles
+`χ⃗₁`, `χ⃗₂`, and `R`.  For each of those, the file of the state needs
+a method of [`stored_rates`](@ref), which gives the rates of the
+stored numbers.
