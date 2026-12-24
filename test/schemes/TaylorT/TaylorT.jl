@@ -213,3 +213,48 @@ end
         @test abs(far.χ₁ˣ - rates.χ₁ˣ) > 1e-2 * abs(rates.χ₁ˣ)
     end
 end
+
+@testitem "A binary with aligned spins has the same tangent in both states" begin
+    # A binary whose spins lie along `ℓ̂` can be stored as `Quasicircular`, with the
+    # components of the spins along `ℓ̂`, or as `Quasispherical`, with whole vectors.  The
+    # tangent of the first is written without the precession, which vanishes for such a
+    # binary, so the two must describe the same motion.  This item compares them for each of
+    # the three schemes, at 0PN, at 3.5PN, and with every known term, in three number types,
+    # with `ℓ̂` along ẑ and along a general direction.  The rates of the masses, `v`, and
+    # `Φ` must agree to `ϵ = 8eps(T)`.  The rate of each spin must be the rate of its
+    # component along `ℓ̂` in that direction, and the frame must turn at `Ω ℓ̂`.  The
+    # direction `ℓ̂` has a rounding of its own, so a spin along it seems to precess by about
+    # `ϵ` times the rate of precession times the spin, and the spins are compared to that.
+    # It is less than 1e-9 of the rate of absorption in `Float64`, so an error of that size
+    # in the absorption, or a precession of 1e-16 of `Ω`, would be detected.
+    using DoubleFloats: Double64
+    using PostNewtonian: tangent, Quasispherical, TaylorT4, TaylorT5, R, Ω, Ω⃗ᵪ₁, Ω⃗ᵪ₂, ℓ̂
+    using Quaternionic: Quaternion, QuatVec, Rotor
+
+    approximations = (PNApproximation(0), PNApproximation(7//2), PNApproximation())
+    for T ∈ (Float64, Double64, BigFloat),
+        turned ∈ (Rotor(one(T)), Rotor(T.((1, 2, 3, 4))...))
+
+        ϵ = 8eps(T)
+        M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ = T.((6//10, 4//10, 3//10, -1//5, 1//4, 1))
+        aligned = BBH(Quasicircular(M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ))
+        axis = turned(ℓ̂(aligned))
+        whole = BBH(
+            Quasispherical(;
+                M₁, M₂, χ⃗₁=χ₁ˡ * axis, χ⃗₂=χ₂ˡ * axis, R=turned * R(aligned), v, Φ
+            ),
+        )
+        for a ∈ approximations, scheme ∈ (TaylorT1(a), TaylorT4(a), TaylorT5(a))
+            one, other = tangent(aligned, scheme), tangent(whole, scheme)
+            @test [other.M₁, other.M₂] ≈ [one.M₁, one.M₂] rtol = ϵ
+            @test other.v ≈ one.v rtol = ϵ
+            @test other.Φ ≈ one.Φ rtol = ϵ
+            χ̇₁ = QuatVec(other.χ₁ˣ, other.χ₁ʸ, other.χ₁ᶻ)
+            χ̇₂ = QuatVec(other.χ₂ˣ, other.χ₂ʸ, other.χ₂ᶻ)
+            @test χ̇₁ ≈ one.χ₁ˡ * axis atol = ϵ * abs(χ₁ˡ) * abs(Ω⃗ᵪ₁(whole, a))
+            @test χ̇₂ ≈ one.χ₂ˡ * axis atol = ϵ * abs(χ₂ˡ) * abs(Ω⃗ᵪ₂(whole, a))
+            q̇ = Quaternion(other.Rʷ, other.Rˣ, other.Rʸ, other.Rᶻ)
+            @test q̇ ≈ Ω(whole, a) * axis * R(whole) / 2 rtol = ϵ
+        end
+    end
+end
