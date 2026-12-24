@@ -122,26 +122,38 @@ function tangent(binary::Binary{<:Quasispherical}, scheme::TaylorT)
     )
 end
 
-@testitem "TaylorT1 upholds the contract of a scheme" begin
+@testitem "The TaylorT schemes uphold the contract of a scheme" begin
     # `check_scheme` checks the contract of a scheme on sample binaries: its approximation
     # is an `Approximation`, and on each sample its tangent has the type of the state,
     # finite numbers, and a type that the compiler infers, and its termination gives named
-    # numbers that include the validity of the binary.  The samples are binaries of
-    # `Quasicircular`, the one state for which the tangent of TaylorT1 is written, with
-    # unequal masses and spins and with equal masses without spins, with the bodies of
-    # `BBH`, which give values to the constants that the package's expressions need, in
-    # four number types, under 0PN, 3.5PN, and every known term.  An empty list means that
-    # TaylorT1 upholds the contract, and otherwise each problem is described in a sentence
-    # of the list.
+    # numbers that include the validity of the binary.  The samples are binary black holes
+    # of both states for which the tangent is written: of `Quasicircular`, one with unequal
+    # masses and spins, and one with equal masses without spins; and of `Quasispherical`,
+    # one whose spins precess, one with spins along `ℓ̂`, and one without spins.  Each is
+    # given in four number types, to each of TaylorT1, TaylorT4, and TaylorT5, under 0PN,
+    # 3.5PN, and every known term.  An empty list means that a scheme upholds the contract,
+    # and otherwise each problem is described in a sentence of the list.  The check of the
+    # values is only that they are finite; they are compared with others in
+    # `test/schemes/TaylorT`.
     using DoubleFloats: Double64
-    using PostNewtonian: check_scheme
+    using PostNewtonian: check_scheme, Quasispherical, TaylorT4, TaylorT5
 
-    states = ((6//10, 4//10, 3//10, -1//5, 1//4, 1), (1//2, 1//2, 0, 0, 1//5, 0))
+    aligned = ((6//10, 4//10, 3//10, -1//5, 1//4, 1), (1//2, 1//2, 0, 0, 1//5, 0))
+    # The masses, the two spins, the rotor, `v`, and `Φ`.
+    precessing = (
+        (6//10, 4//10, 1//10, 2//10, 3//10, -2//10, 1//10, 4//10, 1, 2, 3, 4, 1//4, 1),
+        (6//10, 4//10, 0, 0, 3//10, 0, 0, -1//5, 1, 0, 0, 0, 1//4, 1),
+        (1//2, 1//2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1//5, 0),
+    )
+    number_types = (Float32, Float64, Double64, BigFloat)
     samples = [
-        BBH(Quasicircular(T.(state)...)) for
-        T ∈ (Float32, Float64, Double64, BigFloat), state ∈ states
+        BBH(State(T.(state)...)) for
+        (State, states) ∈ ((Quasicircular, aligned), (Quasispherical, precessing)) for
+        T ∈ number_types, state ∈ states
     ]
     for approximation ∈ (PNApproximation(0), PNApproximation(7//2), PNApproximation())
-        @test isempty(check_scheme(TaylorT1(approximation), samples...))
+        for Scheme ∈ (TaylorT1, TaylorT4, TaylorT5)
+            @test isempty(check_scheme(Scheme(approximation), samples...))
+        end
     end
 end
