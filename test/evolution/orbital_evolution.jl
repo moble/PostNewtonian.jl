@@ -417,3 +417,37 @@ end
     @test terminated_by(trajectory).forward ∈ (:nonfinite, :dtmin)
     @test v̇ₜ₄(trajectory[end], PNApproximation()) > 0
 end
+
+@testitem "An evolution that starts in the up–down instability warns" begin
+    # The precession equations of an up–down binary are unstable while `Ω` is between
+    # `Ω_ud₊` and `Ω_ud₋`, so an evolution that starts there logs a warning, unless `quiet`
+    # is true.  For the masses 0.7 and 0.3 and the spins 0.8 and -0.8, the range starts near
+    # `v = 0.26`, and it ends far above `v = 1`.  This item starts one evolution inside the
+    # range, at `v = 0.3`, and compares the numbers in the warning with those of the
+    # binary.  It then checks that a warning isn't logged by a quiet evolution, by one that
+    # starts below the range, at `v = 0.2`, and enters it later, or by one from `v = 0.3`
+    # with the signs of the spins exchanged.  For the masses 0.51 and 0.49 and the spins 0.2
+    # and -0.9, the range is from about `v = 0.02` to 0.17, so an evolution from `v = 0.1`
+    # must log the warning, and one from `v = 0.2`, above the range, must not.  A warning is
+    # logged or not, so any error in the condition that changes one of these six cases is
+    # detected.
+    using PostNewtonian: Ω, Ω_ud₊, Ω_ud₋
+
+    binary(v, sign=1) = BBH(Quasicircular(0.7, 0.3, 0.8sign, -0.8sign, v, 0.0))
+    scheme, Ωₗ = TaylorT1(PNApproximation(7//2)), Ω(binary(0.35))
+    inside, below, exchanged = binary(0.3), binary(0.2), binary(0.3, -1)
+    @test Ω(below) < Ω_ud₊(below) < Ω(inside) < Ω_ud₋(inside)
+
+    range = "`$(Ω_ud₊(inside)) < $(Ω(inside)) < $(Ω_ud₋(inside))`"
+    warning = Regex("up–down.*\\Q$range\\E", "s")
+    @test_logs (:warn, warning) orbital_evolution(inside, scheme; Ωₗ)
+    @test_logs orbital_evolution(inside, scheme; Ωₗ, quiet=true)
+    @test_logs orbital_evolution(below, scheme; Ωₗ)
+    @test_logs orbital_evolution(exchanged, scheme; Ωₗ)
+
+    narrow(v) = BBH(Quasicircular(0.51, 0.49, 0.2, -0.9, v, 0.0))
+    inside, above = narrow(0.1), narrow(0.2)
+    @test Ω_ud₊(inside) < Ω(inside) < Ω_ud₋(inside) < Ω(above)
+    @test_logs (:warn, r"up–down") orbital_evolution(inside, scheme; Ωₗ=Ω(narrow(0.11)))
+    @test_logs orbital_evolution(above, scheme; Ωₗ=Ω(narrow(0.25)))
+end
