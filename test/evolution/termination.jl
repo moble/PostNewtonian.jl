@@ -58,9 +58,10 @@ end
     # name and where the evolution stopped: the toy scheme `Ceiling` stops after the step at
     # which `v` passes `3/10`; the caller's callback, which does not save anything, stops
     # after the step at which the time passes `1000M`; and at 3.5PN the derivative `ℰ′` of
-    # the energy approaches zero near `v = 0.53`, so `v̇ = -ℱ/ℰ′` grows without bound, and
-    # the steps shrink until they are as short as the smallest step.  A failure means that
-    # the reason given for the end of an evolution is not the reason that it ended.
+    # the energy approaches zero near `v = 0.53`, so `v̇ = -(ℱ + Ṁ₁ + Ṁ₂)/ℰ′` grows without
+    # bound, and the steps shrink until they are as short as the smallest step.  A failure
+    # means that the reason given for the end of an evolution is not the reason that it
+    # ended.
     using PostNewtonian: terminated_by, times, v
     using .ToySchemes: Ceiling
     using SciMLBase: DiscreteCallback, terminate!

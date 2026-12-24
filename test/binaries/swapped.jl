@@ -79,7 +79,7 @@
     twice = Dict{Any,Any}(q => value(q) for q ∈ quantities)
     twice[Φ] = binary -> Φ(binary) + π + π
     foreach(q -> twice[q] = negated(q), (R, Rʷ, Rˣ, Rʸ, Rᶻ))
-    black_holes_only = (Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂)
+    black_holes_only = (Ω⃗ᵪ₁, Ω⃗ᵪ₂, Ω⃗ₚ, ϖ⃗ₛₛ, Ṁ₁, Ṁ₂, Ṡ₁, Ṡ₂, v̇ₜ₁)
     # The effective spins of Buonanno et al. (2012) are real only for `κ₁ κ₂ ≤ 1`, so the
     # modes with `ℓ = 2`, whose spin terms use them, raise a `DomainError` for this star.
     black_holes_only = (black_holes_only..., (h[2, m] for m ∈ -2:2)...)

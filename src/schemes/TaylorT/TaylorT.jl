@@ -15,12 +15,12 @@ abstract type TaylorT <: Scheme end
     TaylorT1(approximation)
 
 The scheme in which the rate of change of [`v`](@ref) is [`v̇ₜ₁`](@ref), the ratio
-`-ℱ / ℰ′` of the values of two series, each truncated under `approximation`.
+`-(ℱ + Ṁ₁ + Ṁ₂) / ℰ′` of the values of series, each truncated under `approximation`.
 
 The phase [`Φ`](@ref) advances at the rate [`Ω`](@ref).  The masses and the spins are
 constant: spins along `ℓ̂` do not precess, and the energy and the angular momentum that the
-horizons absorb are not included yet.  The [`tangent`](@ref) is written for a binary whose
-state is [`Quasicircular`](@ref).
+horizons absorb enter only the rate of `v` so far.  The [`tangent`](@ref) is written for a
+binary whose state is [`Quasicircular`](@ref).
 """
 struct TaylorT1{A<:Approximation} <: TaylorT
     approximation::A
