@@ -450,7 +450,7 @@ end
     # with the map `y ↦ s + κ sin(y)`, where `κ = 1e-9`, started at its fixed point.  The
     # first step then converges, and its derivative is wrong by `κ cos(y)`, about `5e-10`,
     # while after one more step the error is about `κ²`, far below `ϵ`.  A map without a
-    # fixed point, `y ↦ y + 1`, raises an `ErrorException` after 100 steps.
+    # fixed point, `y ↦ y + 1`, raises a `DomainError` after 100 steps.
     using PostNewtonian: fixed_point
     using ForwardDiff: ForwardDiff
 
@@ -469,5 +469,5 @@ end
     y = fixed_point(y -> 1.0 + κ * sin(y), 1.0)
     derivative = ForwardDiff.derivative(s -> fixed_point(y -> s + κ * sin(y), y), 1.0)
     @test derivative ≈ 1 / (1 - κ * cos(y)) rtol = ϵ
-    @test_throws ErrorException fixed_point(y -> y + 1, 0.0)
+    @test_throws DomainError fixed_point(y -> y + 1, 0.0)
 end
