@@ -37,11 +37,12 @@ stores the solver's output with its dense output, [`Solved`](@ref), unless `save
 or `save_everystep` or `dense` is false; it is then a set of steps, [`Sampled`](@ref).  With
 `saveat`, or with `save_everystep` false, the solver's dense output is wrong between the
 saved times, so `dense=true` is rejected if either one is given.  `save_idxs` and `save_on`
-are refused, because each step of a trajectory is a whole state.  The solver is
-`Vern9(lazy=false)` by default.  For the number type `T` of the binary and its total mass
-`M`, the relative tolerance is `ϵ = eps(T)^(11/16)` by default, the absolute tolerance of
-each stored number is `ϵ` times the power of `M` in its unit, the first step is a hundredth
-of an orbit, and the smallest step is `√eps(T) M`.
+are refused, because each step of a trajectory is a whole state.  `tspan` is refused too,
+because each direction has the span given above; an [`ODEProblem`](@ref) can be solved over
+any other.  The solver is `Vern9(lazy=false)` by default.  For the number type `T` of the
+binary and its total mass `M`, the relative tolerance is `ϵ = eps(T)^(11/16)` by default,
+the absolute tolerance of each stored number is `ϵ` times the power of `M` in its unit, the
+first step is a hundredth of an orbit, and the smallest step is `√eps(T) M`.
 
 The second form uses the default scheme with its documented default approximation.  The
 third is the form of earlier versions of this package: it builds the binary from the masses,
@@ -63,6 +64,16 @@ function orbital_evolution(
             "keywords that would save only part of each state, or no\n" *
             "state at all, are refused.\n" *
             "Got `$(join(refused, "`, `"))`.\n" *
+            "See the docstring of `orbital_evolution`.",
+        ),
+    )
+    haskey(solver_keywords, :tspan) && throw(
+        ArgumentError(
+            "\nThe span of time is not a keyword of `orbital_evolution`,\n" *
+            "because each direction has a span of its own.  The problem\n" *
+            "`ODEProblem(binary, scheme, tspan)` can be solved over any\n" *
+            "other span.\n" *
+            "Got `tspan = $(solver_keywords[:tspan])`.\n" *
             "See the docstring of `orbital_evolution`.",
         ),
     )
