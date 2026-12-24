@@ -6,8 +6,8 @@
 The modes of one family of a binary at chosen times, with the trajectory of the binary at
 those times.
 
-Users will generally want to create a waveform by calling [`coorbital_waveform`](@ref) or
-[`inertial_waveform`](@ref) rather than calling this constructor directly.
+Users will generally want to create a waveform by calling [`coorbital_waveform`](@ref)
+rather than calling this constructor directly.
 
 `modes` is a `Matrix` of complex numbers with a column for each time, so the modes of one
 time are adjacent in memory.  Each column has the modes from `ℓₘᵢₙ` through `ℓₘₐₓ` in the
