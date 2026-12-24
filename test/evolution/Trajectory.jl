@@ -115,3 +115,86 @@ end
     @test ODESolution(trajectory).t === times(trajectory)
     @test ODESolution(trajectory).u === states(trajectory)
 end
+
+@testitem "A trajectory in both directions is one vector" setup = [ShortEvolutions] begin
+    # With the earliest frequency `Ωₑ`, a binary is evolved backward in time as well as
+    # forward, as two problems for the solver, and the trajectory joins the two solutions.
+    # This item checks, exactly, that its times increase, that the initial binary appears
+    # once, at the time 0, that the steps from there on are those of the same evolution
+    # without `Ωₑ`, and that the steps before it are those of the backward solution in
+    # reverse.  Evaluating the trajectory at a time must give the dense output of the
+    # solution that covers that time.  `ODESolution` must return each solution by its
+    # direction, and raise an error where the direction is missing, or isn't one that was
+    # solved.  A failure means that a step would be lost, repeated, or paired with the wrong
+    # time, or that a time would be evaluated on the wrong solution, outside its span.
+    using PostNewtonian: times, states, Ω
+    using SciMLBase: ODESolution
+
+    forward = short_evolution()
+    both = short_evolution(; Ωₑ=Ω(at(9//50)))
+    t = times(both)
+    i₀ = findfirst(==(0), t)
+    @test length(both) == length(t) == length(states(both))
+    @test all(diff(t) .> 0)
+    @test i₀ > 10
+    @test count(==(at(1//5)), both) == 1 && both[i₀] == at(1//5)
+    @test t[i₀:end] == times(forward) && states(both)[i₀:end] == states(forward)
+    @test [binary.state for binary ∈ both] == states(both)
+
+    backward = ODESolution(both, :backward)
+    @test ODESolution(both, :forward).u == ODESolution(forward).u
+    @test reverse(backward.t) == t[1:i₀] && reverse(backward.u) == states(both)[1:i₀]
+    for time ∈ (t[1:(end - 1)] + t[2:end]) / 2
+        solution = ODESolution(both, time < 0 ? :backward : :forward)
+        @test both(time).state == solution(time)
+    end
+    @test_throws "cannot be evaluated at any other time" both(t[1] - 1)
+
+    @test_throws ArgumentError ODESolution(both)
+    @test_throws "`ODESolution(trajectory, :backward)` and" ODESolution(both)
+    @test_throws "Got `sideways`" ODESolution(both, :sideways)
+    @test_throws "Got `backward`" ODESolution(forward, :backward)
+    @test ODESolution(forward, :forward) === ODESolution(forward)
+end
+
+@testitem "Saving keywords apply to both directions of an evolution" setup = [
+    ShortEvolutions
+] begin
+    # The keywords that choose which steps are saved pass to the solver in both directions,
+    # and each solver saves the times that its evolution covers.  This item checks the times
+    # of each set of steps exactly.  A vector `saveat` gives its own times, each once, where
+    # it lies on both sides of the initial time, with or without that time, and where it
+    # lies on one side alone, for which the other solver doesn't save anything.  A number
+    # gives its multiples and the two ends.  With `save_everystep = false` the steps are the
+    # initial binary and the two ends, and with `save_start = false` the initial binary is
+    # left out.  Each state agrees with the dense output of the whole evolution to within
+    # the local error that the solver accepts, `ϵ (1 + |u|)` with `ϵ = eps()^(11/16)`, while
+    # `Φ` changes by at least 0.08 from one of these times to the next.  A failure means
+    # that an evolution would save steps that weren't asked for, or leave out one that was.
+    using PostNewtonian: Sampled, Trajectory, times, states, Ω
+
+    ϵ = eps()^(11//16)
+    evolution(; keywords...) = short_evolution(; Ωₑ=Ω(at(9//50)), keywords...)
+    whole = evolution()
+    first_time, last_time = times(whole)[[1, end]]
+    for saveat ∈ (
+        [-3000.0, -10.0, 0.0, 10.0, 5000.0],
+        [-3000.0, -10.0, 10.0, 5000.0],
+        [-3000.0, -10.0],
+        [10.0, 5000.0],
+        -3000.0:1500.0:3000.0,
+    )
+        steps = evolution(; saveat)
+        @test steps isa Trajectory{<:Sampled}
+        @test times(steps) == saveat
+        for (time, state) ∈ zip(times(steps), states(steps))
+            expected = whole(time).state
+            @test all(abs.(state - expected) .≤ ϵ .* (1 .+ abs.(expected)))
+        end
+    end
+
+    multiples = 1000 * (ceil(first_time / 1000):floor(last_time / 1000))
+    @test times(evolution(; saveat=1000.0)) == [first_time; multiples; last_time]
+    @test times(evolution(; save_everystep=false)) == [first_time, 0, last_time]
+    @test times(evolution(; save_start=false)) == filter(!=(0), times(whole))
+end
