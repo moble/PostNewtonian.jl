@@ -375,3 +375,38 @@ end
     found = solved(moving, MovingVariables.square => 4, approximation; varying=u)
     @test u(found) ≈ 2 rtol = ϵ
 end
+
+@testitem "`with` and `solved` keep a star of a wider type" setup = [RelationSamples] begin
+    # A binary made as `Binary(state, Bodies(…))` may store a neutron star whose number
+    # type is wider than that of the state, such as a star of `BigFloat`, or of the dual
+    # numbers of ForwardDiff, beside a state of `Float64`.  This item changes `v` of both
+    # such binaries to a `Float64`, and checks, exactly, that the star is unchanged, that
+    # the state is still one of `Float64`, and that the result is inferred.  Then it solves
+    # for the `v` at which the binding energy `ℰ` is -0.01, and checks that the star is
+    # unchanged, that `ℰ` of the result is -0.01 to within `ϵ = 8eps()`, and that the
+    # derivative of that `ℰ` with respect to the star's `Λ` is zero to within `ϵ`, since
+    # `ℰ` was given.  Last, the latest frequency at which an evolution ends by default, `Ω`
+    # at `v = 1`, is `1 / M = 1`.  A failure means that the digits or the derivatives of a
+    # star's parameters would be lost, or that an error would be raised, because a dual
+    # number can't be converted to a `Float64`.
+    using PostNewtonian: with, solved, default_Ωₗ, ℰ, v, Bodies, BlackHole, NeutronStar
+    using ForwardDiff: Dual, partials
+    using Test: @inferred
+
+    ϵ = 8eps()
+    approximation = PNApproximation()
+    precise = NeutronStar(big(4001) / 10, big(6), big(12))
+    dual = NeutronStar(Dual(400.0, 1.0), Dual(6.0, 0.0), Dual(12.0, 0.0))
+    for star ∈ (precise, dual)
+        binary = Binary(circular().state, Bodies(BlackHole(), star))
+        changed = @inferred with(binary; v=0.3)
+        @test changed.state === with(circular(); v=0.3).state
+        @test changed.parameters === binary.parameters
+
+        root = solved(binary, ℰ => -0.01, approximation; varying=v)
+        @test root.parameters === binary.parameters
+        @test ℰ(root, approximation) ≈ -0.01 rtol = ϵ
+        @test all(≤(ϵ) ∘ abs, partials(ℰ(root, approximation)))
+        @test default_Ωₗ(binary) ≈ 1 rtol = ϵ
+    end
+end
