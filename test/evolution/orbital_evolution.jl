@@ -160,21 +160,25 @@ end
 @testitem "The inputs of an evolution are checked before it starts" setup = [
     ShortEvolutions
 ] begin
-    # Before the solver starts, `orbital_evolution` checks that the tangent of the scheme at
-    # the binary is finite, that every condition of the scheme's termination is positive,
-    # and that `Ωₗ` is above the frequency of the binary, and it raises an `ArgumentError`
-    # otherwise.  This item breaks each in turn: a binary without mass, whose frequency
-    # `v³/M` is infinite; a spin of magnitude above 1, whose condition `χ₁deficit` is
-    # negative; and
-    # an `Ωₗ` at or below the frequency of the binary.  A failure means that the solver
-    # would be started on a binary that it cannot evolve, and the problem would be reported
-    # later, or not at all.
+    # Before the solver starts, `orbital_evolution` checks that the binary is valid, that
+    # its `v` is positive, that the tangent of the scheme at the binary is finite, that
+    # every other condition of the scheme's termination is positive, and that `Ωₗ` is above
+    # the frequency of the binary, and it raises an `ArgumentError` otherwise.  The validity
+    # and `v` come first, because a formula may not be defined outside them.  This item
+    # breaks each in turn: a binary at an infinite `v`, whose frequency `v³/M` is infinite;
+    # a spin of magnitude above 1, whose condition `χ₁deficit` is negative; a negative `v`
+    # at 3.5PN, where the series of the flux contains `ln(v)`; and an `Ωₗ` at or below the
+    # frequency of the binary.  A failure means that the solver would be started on a binary
+    # that it cannot evolve, and the problem would be reported later, or not at all.
     using PostNewtonian: Ω
     scheme = TaylorT1(PNApproximation(0))
-    massless = BBH(Quasicircular(0.0, 0.0, 0.3, -0.2, 0.2, 0.0))
+    unbounded = BBH(Quasicircular(0.6, 0.4, 0.3, -0.2, Inf, 0.0))
     spinning = BBH(Quasicircular(0.6, 0.4, 1.01, -0.2, 0.2, 0.0))
-    @test_throws "are not finite" orbital_evolution(massless, scheme)
+    @test_throws "are not finite" orbital_evolution(unbounded, scheme)
     @test_throws "Condition: `χ₁deficit =" orbital_evolution(spinning, scheme)
+    @test_throws "Condition: `v = -0.2`" orbital_evolution(
+        at(-1//5), TaylorT1(PNApproximation(7//2))
+    )
     for Ωₗ ∈ (Ω(at(1//5)), Ω(at(1//10)))
         @test_throws ArgumentError orbital_evolution(at(1//5), scheme; Ωₗ)
         @test_throws "is not above the frequency" orbital_evolution(at(1//5), scheme; Ωₗ)
