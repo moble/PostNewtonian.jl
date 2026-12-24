@@ -218,3 +218,80 @@ end
     )
     @test terminated_by(trajectory) == (forward=:MaxIters,)
 end
+
+@testitem "A backward evolution stops at the earliest frequency Ωₑ" setup = [
+    ShortEvolutions
+] begin
+    # With the earliest frequency `Ωₑ`, an evolution also runs backward in time, and ends
+    # where `Ω` falls to `Ωₑ`, which is the first step of the trajectory.  The moment is
+    # located as for the latest frequency `Ωₗ`, so `Ω` there differs from `Ωₑ` by about `Ω̇`
+    # times two spacings of floating-point numbers at that time, plus a few roundings of
+    # `Ω`, as is explained in the item for `Ωₗ`, plus the change of `Ω = v³/M` across the
+    # rounding of `v`.  Early in the inspiral `Ω̇` is small, and that rounding is the largest
+    # part.  It comes from the dense output, a sum of about twenty terms, and is taken as 16
+    # spacings of `v`.  As in that item, 100 times this estimate is allowed.  This item
+    # checks that at both ends, that `terminated_by` names both, and that the evolution
+    # forward is the one that is made without `Ωₑ`, for the three schemes at 3.5PN in
+    # `Float64` and for TaylorT1 at 0PN in `Double64`.  In `Float64`, about 1e-12 of `Ωₑ` is
+    # allowed, while a backward evolution that stopped at the end of a step, and not where
+    # it was asked to, would be wrong by several percent.
+    using DoubleFloats: Double64
+    using PostNewtonian: scheme, tangent, terminated_by, times, v, M, Ω, TaylorT4, TaylorT5
+
+    function end_error(binary, time, target, scheme)
+        Ω̇ = 3v(binary)^2 * v(tangent(binary, scheme)) / M(binary)
+        spacing = 3v(binary)^2 * eps(v(binary)) / M(binary)
+        rounding = 2Ω̇ * eps(abs(time)) + 8eps(target) + 16spacing
+        return abs(Ω(binary) - target), 100rounding
+    end
+    precise(u) = BBH(Quasicircular(Double64.((6//10, 4//10, 3//10, -1//5, u, 0))...))
+    a = PNApproximation(7//2)
+    for (make, S) ∈ (
+        (at, TaylorT1(a)),
+        (at, TaylorT4(a)),
+        (at, TaylorT5(a)),
+        (precise, TaylorT1(PNApproximation(0))),
+    )
+        Ωₑ, Ωₗ = Ω(make(9//50)), Ω(make(2//5))
+        both = orbital_evolution(make(1//5), S; Ωₑ, Ωₗ)
+        @test terminated_by(both) == (backward=:Ωₑ, forward=:Ωₗ)
+        for (i, target) ∈ ((1, Ωₑ), (length(both), Ωₗ))
+            gap, bound = end_error(both[i], times(both)[i], target, S)
+            @test gap ≤ bound
+        end
+        forward = orbital_evolution(make(1//5), S; Ωₗ)
+        @test both[(end - length(forward) + 1):end] == forward
+    end
+end
+
+@testitem "A backward evolution that ends early warns unless quiet" setup = [
+    ShortEvolutions
+] begin
+    # An evolution backward in time that ends for any reason but the earliest frequency `Ωₑ`
+    # logs a warning of its own, which names the condition and gives `v` where the solver
+    # stopped, unless `quiet` is true.  This item ends the backward evolution alone, by a
+    # callback of the caller's that stops at the time -1000, and checks that the warning is
+    # the only one, that `terminated_by` names each direction's own condition, and that a
+    # quiet evolution doesn't log anything.  With `saveat`, the solver doesn't save the step
+    # at which it stopped, and the warning must still give `v` there, exactly, not at a
+    # saved step.  A failure means that a trajectory could begin later than it was asked to
+    # without anyone being told, or that the warning would give the wrong `v`.
+    using PostNewtonian: terminated_by, v, Ω
+    using SciMLBase: DiscreteCallback, terminate!
+
+    early = DiscreteCallback(
+        (_, t, _) -> t < -1000, terminate!; save_positions=(false, false)
+    )
+    evolution(; keywords...) =
+        short_evolution(; Ωₑ=Ω(at(9//50)), callback=early, keywords...)
+    trajectory = @test_logs evolution(; quiet=true)
+    @test terminated_by(trajectory) == (backward=:Terminated, forward=:Ωₗ)
+
+    warning =
+        "The backward evolution ended before the binary reached\n" *
+        "`Ωₑ`, by the condition `Terminated`, at\n" *
+        "`v = $(v(trajectory[1]))`.\n" *
+        "See the docstring of `terminated_by`."
+    @test_logs (:warn, warning) evolution()
+    @test_logs (:warn, warning) evolution(; saveat=[10.0])
+end
