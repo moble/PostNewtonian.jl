@@ -241,8 +241,10 @@ The fixed point of the function `f`, the number `y` for which `f(y) == y`, found
 This is for a map that contracts strongly, such as a PN parameter that appears in its own
 series only at a high order.  As in [`solved`](@ref), after a step smaller than a few times
 the precision of the value, one more step is taken, so that the derivatives that dual
-numbers hold are those of the fixed point.  It raises an error if the iteration does not
-converge within 100 steps.
+numbers hold are those of the fixed point.  It raises a `DomainError` if the iteration does
+not converge within 100 steps, because the numbers from which `f` is made then lie outside
+the domain in which the fixed point can be found, as a large `v` does for the separation
+[`r`](@ref).
 """
 function fixed_point(f::F, start) where {F}
     value = start
@@ -252,12 +254,14 @@ function fixed_point(f::F, start) where {F}
         value = next
         done && return f(value)
     end
-    message =
-        "\nThe iteration did not reach a fixed point within 100 steps,\n" *
-        "and this is the value after the last step.\n" *
-        "Got `$value`.\n" *
-        "See the docstring of `fixed_point`."
-    return throw(ErrorException(message))
+    return throw(
+        DomainError(
+            value,
+            "The iteration did not reach a fixed point within 100 steps,\n" *
+            "and this is the value after the last step.\n" *
+            "See the docstring of `fixed_point`.",
+        ),
+    )
 end
 
 # Whether an iteration that stepped from `previous` to `next` has converged: whether the
