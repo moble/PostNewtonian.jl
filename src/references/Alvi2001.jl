@@ -63,9 +63,10 @@ import PostNewtonian: χ⃗₁, χ₁
 # ``\mathbf{S}_1`` along ``θ = 0``.  Below Eq. (8) the paper calls the polar angle of BH2 in
 # these coordinates ``θ_0``, and Section V writes ``θ(t)`` for the same angle as BH2 moves.
 # BH2 lies in the direction ``-\hat{\mathbf{n}}`` from BH1, so
-# ``\cos θ = -\hat{\mathbf{S}}_1 \cdot \hat{\mathbf{n}}``, and the sign drops out of
-# ``\sin^2 θ``.
-@variable sin²θ = 1 - (Ŝ₁ ⋅ n̂)^2
+# ``\sin θ = |\hat{\mathbf{S}}_1 \times \hat{\mathbf{n}}|``.  The module squares this, and
+# not the cosine, because ``1 - \cos^2 θ`` is only rounding error when the spin lies within
+# about ``10^{-8}`` radians of the line between the holes.
+@variable sin²θ = (Ŝ₁ × n̂) ⋅ (Ŝ₁ × n̂)
 
 # ## Domain
 #
