@@ -124,11 +124,11 @@ The name of the condition that ended each direction of the evolution that return
 A name is one of those of [`termination`](@ref), such as `:v̇` or `:χ₁`, or that of a
 condition of the evolution itself: `:Ωₗ`, where the binary reached the latest frequency;
 `:dtmin`, where a step was at most the smallest step of the solver; `:nonfinite`, where a
-number was no longer finite; and `:tspan`, where the evolution reached the end of its span
-of time.  Where the solver stopped by itself, the name is that of its return code, such as
-`:MaxIters`, or `:Terminated`, where a callback of the caller's ended the evolution.  An
-evolution runs only forward so far, and a set of steps that is selected from a trajectory or
-made from data does not have this record.
+number of the state, or of its rate of change, was no longer finite; and `:tspan`, where the
+evolution reached the end of its span of time.  Where the solver stopped by itself, the name
+is that of its return code, such as `:MaxIters`, or `:Terminated`, where a callback of the
+caller's ended the evolution.  An evolution runs only forward so far, and a set of steps
+that is selected from a trajectory or made from data does not have this record.
 """
 function terminated_by end
 function terminated_by(trajectory::Trajectory)

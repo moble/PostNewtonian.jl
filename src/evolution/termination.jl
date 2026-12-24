@@ -36,7 +36,11 @@ function failed_condition(f::RightHandSide, u, t, integrator, dtmin)
     abs(integrator.dt) ≤ dtmin && return :dtmin
     binary = relabeled(f, u)
     rates = relabeled(typeof(binary.state), get_du(integrator))
-    return first_failed(termination(binary, rates, f.scheme))
+    conditions = termination(binary, rates, f.scheme)
+    failed = first_failed(conditions)
+    # The dense output is `NaN` if one of its stages lay where a formula isn't defined, and
+    # that is then the reason that the evolution ends, not the first condition to be `NaN`.
+    return failed !== nothing && isnan(conditions[failed]) ? :nonfinite : failed
 end
 
 # The symbol of the first of the named numbers `conditions` that is not positive, or
