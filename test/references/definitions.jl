@@ -29,3 +29,32 @@
         @test vector ⋅ λ̂(small_κ) ≈ 0 atol = ϵ
     end
 end
+
+@testitem "`sin²θ` of Alvi (2001) is accurate for a spin close to `n̂`" setup = [
+    ReferenceSamples
+] begin
+    # Alvi (2001) gives the rates at which a black hole absorbs angular momentum and energy
+    # from its orbit, `Ṡ₁` and `Ṁ₁`, in terms of the angle `θ` between its spin and the line
+    # between the holes.  The module computes `sin²θ` from a cross product, because
+    # `1 - cos²θ` is zero in `Float64` when the spin lies within about 1e-8 radians of the
+    # line, and the rates would then be `NaN`.  This item checks that the two forms agree
+    # to within `ϵ = 8eps()` on the sample `precessing`, where neither loses digits.  Then
+    # it puts the spin 1e-9 radians from the direction `n̂` of the line, and checks, to
+    # within `ϵ`, that `sin²θ` is `sin(1e-9)²`, and that both rates equal their values in
+    # `BigFloat`.  A failure means that an evolution could end where a spin in the orbital
+    # plane passes close to the line.
+    using PostNewtonian: Alvi2001, n̂
+    using .ReferenceSamples: precessing, harmonic
+    using LinearAlgebra: ⋅
+
+    ϵ = 8eps()
+    cosθ = Alvi2001.Ŝ₁(precessing, harmonic) ⋅ n̂(precessing)
+    @test Alvi2001.sin²θ(precessing, harmonic) ≈ 1 - cosθ^2 rtol = ϵ
+
+    θ = 1e-9
+    close = BBH(; M₁=0.5, M₂=0.5, χ⃗₁=(0.8cos(θ), 0, 0.8sin(θ)), v=0.25)
+    @test Alvi2001.sin²θ(close, harmonic) ≈ sin(θ)^2 rtol = ϵ
+    for rate ∈ (Alvi2001.Ṡ₁, Alvi2001.Ṁ₁)
+        @test rate(close, harmonic) ≈ rate(map(big, close), harmonic) rtol = ϵ
+    end
+end
