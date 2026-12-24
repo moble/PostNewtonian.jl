@@ -176,3 +176,40 @@ end
         @test one ≈ other rtol = 1e-35
     end
 end
+
+@testitem "A separation that is given to a tangent is used as given" setup = [
+    PrecessingBinaries
+] begin
+    # The three rates of precession in the tangent of a precessing binary depend on the
+    # separation `r`.  The tangent solves for it, and evaluates the three with that value,
+    # through an approximation that replaces `r`; if the caller's approximation already
+    # replaces `r`, that value is used instead.  So if the solution itself is given, the
+    # tangent must be the same, bit for bit.  With twice the solution given, the rates of
+    # the spins less the absorption must be `Ω⃗ᵪ₁ × χ⃗₁` and `Ω⃗ᵪ₂ × χ⃗₂` at that
+    # separation, to `ϵ = 16eps()`, and the rate of `v`, which doesn't depend on `r`, must
+    # not change.  Doubling `r` changes the rate of `χ₁ˣ` by about 8%, and those of the
+    # other components of the spins by 1% to 26%, so a tangent that ignored the caller's
+    # value would fail by many orders of magnitude.  That the tangent solves for `r` only
+    # once is a matter of its cost, which isn't tested.
+    using LinearAlgebra: ×
+    using PostNewtonian: tangent, r, χ⃗₁, χ⃗₂, Ω⃗ᵪ₁, Ω⃗ᵪ₂, χ⃗̇ₐ₁, χ⃗̇ₐ₂
+    using Quaternionic: QuatVec
+
+    ϵ = 16eps()
+    b = precessing()
+    # At 0PN the rates of the spins don't contain `r`.
+    for order ∈ (1, 7//2, 6)
+        a = PNApproximation(order)
+        rates = tangent(b, TaylorT1(a))
+        @test rates === tangent(b, TaylorT1(PNApproximation(order, r => r(b, a))))
+
+        doubled = PNApproximation(order, r => 2r(b, a))
+        far = tangent(b, TaylorT1(doubled))
+        χ̇₁ = QuatVec(far.χ₁ˣ, far.χ₁ʸ, far.χ₁ᶻ) - χ⃗̇ₐ₁(b, doubled)
+        χ̇₂ = QuatVec(far.χ₂ˣ, far.χ₂ʸ, far.χ₂ᶻ) - χ⃗̇ₐ₂(b, doubled)
+        @test χ̇₁ ≈ Ω⃗ᵪ₁(b, doubled) × χ⃗₁(b) rtol = ϵ
+        @test χ̇₂ ≈ Ω⃗ᵪ₂(b, doubled) × χ⃗₂(b) rtol = ϵ
+        @test far.v == rates.v
+        @test abs(far.χ₁ˣ - rates.χ₁ˣ) > 1e-2 * abs(rates.χ₁ˣ)
+    end
+end
