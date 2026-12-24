@@ -82,3 +82,97 @@ end
         end
     end
 end
+
+@testsnippet PrecessingBinaries begin
+    # Binaries of two black holes whose spins precess, for the tests of the tangents of the
+    # TaylorT schemes.  The spins point in general directions, and the frame is rotated.
+    # `precessing(T)` is one such binary in the number type `T`, and `scale` multiplies its
+    # stored quaternion, which stands for the same rotor at any norm.
+    using PostNewtonian: Quasispherical
+    using Quaternionic: Rotor
+
+    function precessing(T=Float64; scale=1, v=1//4)
+        spins = (1//10, 2//10, 3//10, -2//10, 1//10, 4//10)
+        R = Rotor(T.((1, 2, 3, 4))...)
+        rotor = T(scale) .* (R.w, R.x, R.y, R.z)
+        return BBH(
+            Quasispherical(T(6//10), T(4//10), T.(spins)..., rotor..., T(v), T(3//10))
+        )
+    end
+end
+
+@testitem "The tangent of a precessing binary turns its spins and its frame" setup = [
+    PrecessingBinaries, Allocations
+] begin
+    # Under a TaylorT scheme, the frame of a precessing binary, whose rotor is `R`, turns at
+    # the angular velocity `Ω⃗ = Ω⃗ₚ + Ω ℓ̂`: the precession of `ℓ̂` plus the orbital motion
+    # about it.  Each spin turns at its own rate, `Ω⃗ᵪ₁` or `Ω⃗ᵪ₂`, and changes at the rate of
+    # absorption, `χ⃗̇ₐ₁` or `χ⃗̇ₐ₂`.  The state stores a quaternion `q` that may drift from
+    # a unit norm, and `R = q/|q|`.  If `q̇` is the rate of `q` in the tangent, the frame
+    # turns at the vector part of `2 q̇ q̄/|q|²`, and the scalar part is twice the relative
+    # rate of `|q|`, which must be zero.  This item recovers the angular velocity from the
+    # tangent in that way and compares it with `Ω⃗ₚ + Ω ℓ̂`, for quaternions of norm 1 and 2,
+    # and compares the rates of the spins with their formulas, the masses' with `Ṁ₁` and
+    # `Ṁ₂`, that of `v` with the scheme's, and that of `Φ` with `Ω`, for the three schemes
+    # in three number types.  Each is a sum of a few products, so they agree to
+    # `ϵ = 16eps(T)` of the largest term.  The precession `Ω⃗ₚ` is about 1% of `Ω` here, so
+    # leaving it out fails by about 1e12 tolerances in `Float64`, and a tangent without the
+    # factor `|q|` would turn the frame of the second quaternion at half the rate.  The
+    # tangent is computed at every stage of every step, so it must not allocate memory.
+    using DoubleFloats: Double64
+    using LinearAlgebra: ×
+    using PostNewtonian: tangent, v̇ₜ, TaylorT4, TaylorT5, M₁, M₂, Ṁ₁, Ṁ₂, Ω, Ω⃗ₚ, ℓ̂
+    using PostNewtonian: χ⃗₁, χ⃗₂, Ω⃗ᵪ₁, Ω⃗ᵪ₂, χ⃗̇ₐ₁, χ⃗̇ₐ₂
+    using Quaternionic: Quaternion, QuatVec
+
+    approximations = (PNApproximation(0), PNApproximation(7//2), PNApproximation())
+    for T ∈ (Float64, Double64, BigFloat), a ∈ approximations, scale ∈ (1, 2)
+        ϵ = 16eps(T)
+        b = precessing(T; scale)
+        for scheme ∈ (TaylorT1(a), TaylorT4(a), TaylorT5(a))
+            rates = tangent(b, scheme)
+            q = Quaternion(b.state.Rʷ, b.state.Rˣ, b.state.Rʸ, b.state.Rᶻ)
+            q̇ = Quaternion(rates.Rʷ, rates.Rˣ, rates.Rʸ, rates.Rᶻ)
+            turning = 2q̇ * conj(q) / abs2(q)
+            @test abs(q) ≈ scale rtol = ϵ
+            @test QuatVec(turning) ≈ Ω⃗ₚ(b, a) + Ω(b, a) * ℓ̂(b) rtol = ϵ
+            @test abs(turning.w) ≤ ϵ * Ω(b, a)
+
+            χ̇₁ = QuatVec(rates.χ₁ˣ, rates.χ₁ʸ, rates.χ₁ᶻ)
+            χ̇₂ = QuatVec(rates.χ₂ˣ, rates.χ₂ʸ, rates.χ₂ᶻ)
+            @test χ̇₁ ≈ Ω⃗ᵪ₁(b, a) × χ⃗₁(b) + χ⃗̇ₐ₁(b, a) rtol = ϵ
+            @test χ̇₂ ≈ Ω⃗ᵪ₂(b, a) × χ⃗₂(b) + χ⃗̇ₐ₂(b, a) rtol = ϵ
+            @test (rates.M₁, rates.M₂) == (Ṁ₁(b, a), Ṁ₂(b, a))
+            @test rates.v == v̇ₜ(scheme)(b, a)
+            @test rates.Φ == Ω(b, a)
+            T === Float64 && @test allocations(tangent, b, scheme) == 0
+        end
+        @test abs(Ω⃗ₚ(b, a)) > 1e-2 * Ω(b, a)
+    end
+end
+
+@testitem "Derivatives pass through the tangent of a precessing binary" setup = [
+    PrecessingBinaries
+] begin
+    # The precession of a binary depends on the separation `r`, which is the solution of an
+    # equation, found by iteration, and the tangent replaces `r` by that solution in the
+    # rates of precession.  A caller's dual numbers must pass through both.  This item
+    # compares the derivative by `v` of every rate in the tangent of TaylorT1, taken with
+    # ForwardDiff, with a central difference in `BigFloat` with the step `h = 1e-20`, whose
+    # error is about `h²` of the derivative times a factor of order 100, and whose
+    # rounding is about 1e-57.  So the two agree to 1e-35 of each derivative, while a
+    # derivative that treats `r` as constant would be wrong in the rates of the spins and of
+    # the rotor by between 0.2% and 40%.
+    using PostNewtonian: tangent
+    using ForwardDiff: derivative
+
+    a = PNApproximation(7//2)
+    rates(v) = collect(tangent(precessing(typeof(v); v), TaylorT1(a)))
+    v₀, h = big(1) / 4, big"1e-20"
+    exact = derivative(rates, v₀)
+    difference = (rates(v₀ + h) - rates(v₀ - h)) / 2h
+    @test length(exact) == 14 && all(!iszero, exact)
+    for (one, other) ∈ zip(exact, difference)
+        @test one ≈ other rtol = 1e-35
+    end
+end
