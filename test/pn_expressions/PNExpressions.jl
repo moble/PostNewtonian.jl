@@ -56,6 +56,8 @@ end
         :Ṁ₂ => :M2_dot,
         :Ṡ₁ => :S1_dot,
         :Ṡ₂ => :S2_dot,
+        :χ⃗̇ₐ₁ => :chi1_dot_absorbed,
+        :χ⃗̇ₐ₂ => :chi2_dot_absorbed,
         :Ω_ISCO => :Omega_ISCO,
         :τ => :estimated_time_to_merger,
         :Ω_ud₊ => :Omega_ud_plus,
