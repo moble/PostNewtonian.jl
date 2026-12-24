@@ -46,6 +46,31 @@
     end
 end
 
+@testitem "The solver's defaults are those of the documentation" begin
+    # The docstring of `orbital_evolution` gives the defaults of the solver for the number
+    # type `T` of the binary and its total mass `M`: the relative tolerance is
+    # `ϵ = eps(T)^(11/16)`, the absolute tolerance of each stored number is `ϵ` times the
+    # power of `M` in its unit, the first step is a hundredth of an orbit, and the smallest
+    # step is `√eps(T) M`.  Doubling the masses, as in the item above, detects only an error
+    # in a power of `M`.  This item compares each with its formula, for a binary of the
+    # total mass 4 at `v = 1/4`, where an orbit takes `2π M/v³ = 512π`, in three number
+    # types and to 8 roundings, so that any error in a factor or an exponent is detected.
+    # It also compares the solver itself, `Vern9(lazy=false)`.  A failure means that every
+    # evolution would have another accuracy than is documented, or another solver.
+    using PostNewtonian: Vern9, solver_defaults
+
+    for T ∈ (Float32, Float64, BigFloat)
+        ϵ, tolerance = 8eps(T), eps(T)^(11//16)
+        state = Quasicircular(T.((3, 1, 3//10, -1//5, 1//4, 0))...)
+        defaults = solver_defaults(BBH(state))
+        @test defaults.alg == Vern9(; lazy=false)
+        @test defaults.reltol ≈ tolerance rtol = ϵ
+        @test collect(defaults.abstol) ≈ tolerance * T[4, 4, 1, 1, 1, 1] rtol = ϵ
+        @test defaults.dt ≈ 512T(π) / 100 rtol = ϵ
+        @test defaults.dtmin ≈ 4sqrt(eps(T)) rtol = ϵ
+    end
+end
+
 @testitem "The span of time ends at four Newtonian times to merger" setup = [
     ShortEvolutions, ToySchemes
 ] begin
