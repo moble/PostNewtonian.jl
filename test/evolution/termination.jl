@@ -119,3 +119,39 @@ end
         end
     end
 end
+
+@testitem "An evolution ends at the last step that can be trusted" setup = [ShortEvolutions] begin
+    # The solver accepts a step of its smallest length whatever the error, and the dense
+    # output of an accepted step can be `NaN`.  The evolution ends at such a step, which
+    # must not be stored.  This item checks both under TaylorT4.  In `Float32`, the first
+    # binary at 3.5PN ends by `dtmin` at a step whose `v` was 4.9e12 when it was stored, so
+    # its last `v` must be below 1 and its last total mass within 1% of 1.  The second
+    # binary, with every known term, ends at a step whose dense output is `NaN`, so the
+    # trajectory must be finite in the middle of its last step.  An evolution that has
+    # reached `Ωₗ` must keep its last step, however short.  So a third evolution is given
+    # the `Ωₗ` that the first one reached half the smallest length after its tenth step, and
+    # it must end there, at the end of its eleventh step, with times that increase.  A
+    # failure means that a trajectory ends with numbers that are not those of the binary,
+    # that it can't be evaluated at a time that it covers, or that its times go backward.
+    using PostNewtonian: TaylorT4, terminated_by, times, states, M, v, Ω
+
+    state = Quasicircular(Float32.((6//10, 4//10, 3//10, -1//5, 1//5, 0))...)
+    trajectory = orbital_evolution(BBH(state), TaylorT4(PNApproximation(7//2)); quiet=true)
+    @test terminated_by(trajectory) == (forward=:dtmin,)
+    @test 1//2 < v(trajectory[end]) < 1
+    @test M(trajectory[end]) ≈ 1 rtol = 0.01
+
+    binary = BBH(; M₁=0.5, M₂=0.5, χ⃗₁=(0, 0, -0.5), χ⃗₂=(0, 0, -0.3), v=0.3)
+    trajectory = orbital_evolution(binary, TaylorT4(PNApproximation()); quiet=true)
+    middle = sum(times(trajectory)[(end - 1):end]) / 2
+    @test all(isfinite, trajectory(middle).state)
+
+    newtonian = TaylorT1(PNApproximation(0))
+    trajectory = orbital_evolution(at(1//5), newtonian; Ωₗ=Ω(at(3//10)))
+    start = times(trajectory)[10]
+    Ωₗ = Ω(trajectory(start + sqrt(eps()) / 2))
+    trajectory = orbital_evolution(at(1//5), newtonian; Ωₗ)
+    @test terminated_by(trajectory) == (forward=:Ωₗ,)
+    @test length(times(trajectory)) == 11
+    @test start < times(trajectory)[end] < start + sqrt(eps())
+end
