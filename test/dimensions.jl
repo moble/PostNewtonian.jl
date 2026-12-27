@@ -1,0 +1,127 @@
+# The dimensions that the quantities of the package declare.
+
+@testsnippet PackageQuantities begin
+    # Every quantity that the package itself defines: those of the vocabulary, including
+    # the shared notation, the package's expressions, and the rates of the TaylorT schemes.
+    # A family stands for its members with `ℓ ≤ 4`.
+    using PostNewtonian: PostNewtonian, Quantity, Family
+
+    quantities = Any[]
+    owners = (
+        PostNewtonian.PNVariables, PostNewtonian.PNExpressions, PostNewtonian.TaylorTRates
+    )
+    for owner ∈ owners
+        for name ∈ names(owner; all=true)
+            q = isdefined(owner, name) ? getglobal(owner, name) : nothing
+            q isa Quantity && push!(quantities, q)
+            q isa Family && append!(quantities, [q[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ])
+        end
+    end
+    unique!(quantities)
+end
+
+@testitem "dimension is declared for every quantity of the package" setup = [
+    PackageQuantities, ToyFormulas
+] begin
+    # Every quantity of the vocabulary, every one of the package's expressions, and the
+    # rate of TaylorT1 has a method of `dimension`, whether or not it has a formula, and
+    # the toy state `Orbit` of the tests of `formulas/` stores quantities of a toy
+    # vocabulary that do not.  The absolute tolerance of an evolution is made from the
+    # dimension of each field of a state, so this item also checks the six fields of
+    # `Quasicircular` exactly, and checks that the method for a field names the field and
+    # the state in its error when the quantity does not declare one.  A failure means that
+    # a quantity was added without a declaration, or that a missing declaration would not
+    # be reported where it is needed.
+    using PostNewtonian: dimension, Quasicircular, 𝐌, 𝐀, Dimensionless, ℰ′, v̇ₜ₁
+    using .ToyFormulas: Orbit
+
+    @test length(quantities) > 30
+    @test ℰ′ ∈ quantities && v̇ₜ₁ ∈ quantities
+    for q ∈ quantities
+        @test applicable(dimension, q)
+    end
+    @test ntuple(i -> dimension(Quasicircular, i), 6) ===
+        (𝐌, 𝐌, Dimensionless, Dimensionless, Dimensionless, 𝐀)
+    @test_throws "stores\nneeds a method of `dimension`" dimension(Orbit, 1)
+    @test_throws "Field: `M₁`" dimension(Orbit, 1)
+end
+
+@testitem "dimension of every quantity of the package is the one written out" setup = [
+    PackageQuantities
+] begin
+    # The dimension of every quantity of the package is compared exactly with one written
+    # out here, independently of the source, in the groups of the table on the units page.
+    # Every exponent is compared, including those of angle and the powers of `G` and `c`
+    # that the next item doesn't check, so a declaration that is wrong in any exponent
+    # fails, and so does a quantity that is missing here.  Among them are the choices on
+    # angle: `Φ` is `𝐀`, `Ω` is `𝐀 / 𝐓`, and a spin is `c` times an action per angle.
+    using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
+    using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
+    using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
+    using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
+
+    written = [
+        (G,) => 𝐋^3 / (𝐌 * 𝐓^2),
+        (c,) => 𝐋 / 𝐓,
+        (M₁, M₂, M, μ) => 𝐌,
+        (ν, δ, v, x, γₚₙ) => Dimensionless,
+        (χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ) => Dimensionless,
+        (R, n̂, λ̂, ℓ̂) => Dimensionless,
+        (Φ,) => 𝐀,
+        (Ω,) => 𝐀 / 𝐓,
+        (r, r₀′) => 𝐋,
+        (S⃗₁, S⃗₂, S⃗, Σ⃗, Sⁿ, Sˡ, Σⁿ, Σˡ) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
+        (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
+        (ℱ,) => 𝐌 * 𝐋^2 / 𝐓^3,
+        Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,
+        (v̇ₜ₁,) => 𝐓^-1,
+    ]
+    for (group, d) ∈ written, q ∈ group
+        @test dimension(q) === d
+    end
+    @test Set(q for (group, d) ∈ written for q ∈ group) == Set(quantities)
+end
+
+@testitem "dimension gives how every quantity scales with the total mass" setup = [
+    PackageQuantities, VocabularySamples
+] begin
+    # With `G = c = 1`, the value of a quantity of the dimension `d` is in the unit of mass
+    # to the power `w = mass_dimension(d)`.  So a binary whose two masses are doubled, with
+    # the same spins, `v`, and `Φ`, must give each quantity `2^w` times its value.
+    # Doubling is exact in floating point, so the two values agree to within `ϵ = 8eps()`,
+    # and a declaration that is wrong by one in `w` fails by a factor of 2.  This item
+    # doesn't detect an error in the powers of `G` and `c`, or in the exponent of angle,
+    # because those do not change `w`; the item above compares them.  Each quantity is
+    # evaluated under the approximation that keeps every known term.  A quantity without a
+    # formula for this binary, such as the gauge constant `r₀′`, is skipped.  A quantity
+    # that is zero on this binary would pass whatever its declaration, so it is not
+    # compared; with the spins along `ℓ̂`, those are the components `Sⁿ` and `Σⁿ` along the
+    # separation, until a state with precessing spins exists.  The item requires exactly
+    # these lists, so it fails when a quantity gains a formula or stops being zero.
+    using PostNewtonian: dimension, mass_dimension, MissingVariable, γₚₙ, r, r₀′
+    using PostNewtonian.PNVariables: Sⁿ, Σⁿ
+
+    ϵ = 8eps()
+    approximation = PNApproximation()
+    binary = sample(Float64)
+    doubled = sample(Float64; M₁=2 * 6//10, M₂=2 * 4//10)
+    skipped = Any[]
+    vanishing = Any[]
+    for q ∈ quantities
+        w = mass_dimension(dimension(q))
+        value = try
+            q(binary, approximation)
+        catch e
+            e isa MissingVariable || rethrow()
+            push!(skipped, q)
+            continue
+        end
+        if iszero(value)
+            push!(vanishing, q)
+        else
+            @test q(doubled, approximation) ≈ 2.0^w * value rtol = ϵ
+        end
+    end
+    @test Set(skipped) == Set([γₚₙ, r, r₀′])
+    @test Set(vanishing) == Set([Sⁿ, Σⁿ])
+end

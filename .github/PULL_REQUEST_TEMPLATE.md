@@ -6,9 +6,7 @@ See the comments below, fill the required fields, and check the items.
 
 ## Related issues
 
-<!-- We normally work with the following workflow (i) create issue;
-(ii) discussion if necessary; (iii) create PR. So, at least one of
-the following should be true:-->
+<!-- We normally work with (i) create issue; (ii) discussion if necessary; (iii) create PR. So, at least one of the following should be true:-->
 
 <!-- Option 1, this closes an existing issue. Fill the number below-->
 Closes #
