@@ -1,7 +1,7 @@
 # `ℰ`, the binding energy, and `ℰ′`, its derivative with respect to `v`, which is made with
 # `Derivative`.
 
-import PostNewtonian: BoheEtAl2012, Derivative, v
+import PostNewtonian: BoheEtAl2012, Derivative, v, 𝐌, 𝐋, 𝐓
 
 """
     ℰ(binary, approximation)
@@ -22,6 +22,7 @@ Its derivative with respect to [`v`](@ref) is [`ℰ′`](@ref).
 @pn_expression ℰ, binding_energy = @pn_expansion(BoheEtAl2012.E)
 complete_order(::typeof(ℰ), ::Type{<:NoSpins}, ::Type{<:NoneccentricOrbit}) = 7 / 2
 complete_order(::typeof(ℰ), ::Type{<:AlignedSpins}, ::Type{<:NoneccentricOrbit}) = 3 / 2
+dimension(::typeof(ℰ)) = 𝐌 * 𝐋^2 / 𝐓^2
 
 """
     ℰ′(binary, approximation)

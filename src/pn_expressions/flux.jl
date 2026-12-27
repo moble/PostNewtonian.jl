@@ -1,6 +1,6 @@
 # `ℱ`, the energy flux.
 
-import PostNewtonian: Blanchet2024, MarsatEtAl2013
+import PostNewtonian: Blanchet2024, MarsatEtAl2013, 𝐌, 𝐋, 𝐓
 
 """
     ℱ(binary, approximation)
@@ -20,3 +20,4 @@ black holes absorb is not included yet.
 @pn_expression ℱ, gw_energy_flux = @pn_expansion(Blanchet2024.ℱ + MarsatEtAl2013.ℱₛ)
 complete_order(::typeof(ℱ), ::Type{<:NoSpins}, ::Type{<:NoneccentricOrbit}) = 9 / 2
 complete_order(::typeof(ℱ), ::Type{<:AlignedSpins}, ::Type{<:NoneccentricOrbit}) = 3 / 2
+dimension(::typeof(ℱ)) = 𝐌 * 𝐋^2 / 𝐓^3

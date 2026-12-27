@@ -93,6 +93,13 @@ Modules = [PostNewtonian]
 Pages = ["core/ascii_names.jl"]
 ```
 
+### Dimensions
+
+```@autodocs
+Modules = [PostNewtonian]
+Pages = ["core/dimensions.jl"]
+```
+
 ## The language of a formula
 
 ### Quantities

@@ -280,17 +280,26 @@ c⁻¹exponent(::Quantity) = nothing
 c⁻¹exponent(::PNExpansionVariable{N}) where {N} = N
 
 """
-    mass_dimension(q)
+    dimension(q)
 
-The power of the total mass in the unit of the quantity `q`, with `G = c = 1`, such as `1`
-for the mass [`M₁`](@ref) and `0` for [`v`](@ref).
+The [`Dimension`](@ref) of the quantity `q`, such as `𝐌` for the mass [`M₁`](@ref) and
+`𝐀` for the phase [`Φ`](@ref).
 
-The absolute tolerance of an evolution is made from it for each number that a state stores,
-so that the evolution does not depend on the unit of mass.  It is declared beside the
-definition of each quantity that a state stores, as in `mass_dimension(::typeof(M₁)) = 1`,
-and a quantity that a new state stores needs a declaration of its own.
+A formula is evaluated in units with `G = c = 1`, in which the value of `q` is in the unit
+of mass to the power [`mass_dimension`](@ref)`(dimension(q))`.  The dimension is declared
+beside the definition of the quantity, as in `dimension(::typeof(M₁)) = 𝐌`, and that of a
+family is declared once for all its members, as in `dimension(::eltype(h)) = 𝐋`.  The
+dimension of a [`Derivative`](@ref) is that of its quantity divided by that of its variable,
+and it isn't declared.  Every quantity of the vocabulary and every one of the package's
+expressions declares a dimension, but a quantity of a paper's module need not.  A quantity
+that a new state stores needs a declaration of its own, because the absolute tolerance of
+an evolution is made from it.
+
+The formulas are written with 1 rad = 1, as the papers write them, so an angle in a declared
+dimension may be absent from the formula beside it.  For example, [`Ω`](@ref) is declared
+as `𝐀 / 𝐓`, but its formula `c³ v³ / (G M)` has the dimension `𝐓^-1`.
 """
-function mass_dimension end
+function dimension end
 
 """
     Expanding(q, binary, approximation)

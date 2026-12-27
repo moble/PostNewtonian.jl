@@ -13,7 +13,7 @@ by different amounts.  The orbital phase is measured to body 1, so the modes wit
 change sign when the labels are exchanged.
 """
 @variable M₁, M1
-mass_dimension(::typeof(M₁)) = 1
+dimension(::typeof(M₁)) = 𝐌
 
 """
     M₂(binary)
@@ -22,7 +22,7 @@ mass_dimension(::typeof(M₁)) = 1
 The mass of body 2.  The labels of the bodies are discussed under [`M₁`](@ref).
 """
 @variable M₂, M2
-mass_dimension(::typeof(M₂)) = 1
+dimension(::typeof(M₂)) = 𝐌
 
 """
     M(binary)
@@ -35,6 +35,7 @@ The LVK's definition is the same; see the text after Eq. (10) and Table 3 of
 [PetersMathews1963, Thorne1987, FinnChernoff1993, WillWiseman1996](@cite).
 """
 @variable M, total_mass = M₁ + M₂
+dimension(::typeof(M)) = 𝐌
 
 """
     μ(binary)
@@ -47,6 +48,7 @@ The LVK writes it as `Mη`; see the text after Eq. (10) and Table 3 of
 [PetersMathews1963, Thorne1987, FinnChernoff1993, WillWiseman1996](@cite).
 """
 @variable μ, reduced_mass = M₁ * M₂ / M
+dimension(::typeof(μ)) = 𝐌
 
 """
     ν(binary)
@@ -59,6 +61,7 @@ Eq. (10) and Table 3 of [AbacEtAl2025](@cite), and the papers cited there,
 [PetersMathews1963, Thorne1987, FinnChernoff1993, WillWiseman1996](@cite).
 """
 @variable ν, reduced_mass_ratio = μ / M
+dimension(::typeof(ν)) = Dimensionless
 
 """
     δ(binary)
@@ -71,3 +74,4 @@ see [`M₁`](@ref).  A formula that its paper prints with `√(1 - 4ν)` for `M�
 with `δ`, which equals that root when body 1 is the heavier.
 """
 @variable δ, mass_difference_ratio = (M₁ - M₂) / M
+dimension(::typeof(δ)) = Dimensionless

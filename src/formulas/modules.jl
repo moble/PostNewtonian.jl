@@ -88,8 +88,8 @@ precompiling() = ccall(:jl_generating_output, Cint, ()) == 1
 
 # What a formula module has in place of `using Base`.  The names that a module extends
 # with methods of its own are imported by name: a power of `1/c`, the name of an order, a
-# complete order, and the power of the total mass in a unit.  `iscompatible` is not among
-# them, because each module defines its own.
+# complete order, and a dimension.  `iscompatible` is not among them, because each module
+# defines its own.
 # The statements are kept as text, because ExplicitImports would take a quoted `using` for
 # an import of the package's own.
 const PRELUDE = Meta.parseall("""
@@ -100,7 +100,7 @@ const PRELUDE = Meta.parseall("""
     using PostNewtonian: @variable, @pn_expression, @pn_expansion, @decimals
     using PostNewtonian: @formulas
     using PostNewtonian: PNExpansionVariable, terms
-    import PostNewtonian: c⁻¹exponent, order_name, complete_order, mass_dimension
+    import PostNewtonian: c⁻¹exponent, order_name, complete_order, dimension
     using PostNewtonian: @order_name
     using PostNewtonian: Binary
     using PostNewtonian: GenericSpins, AlignedSpins, NoSpins

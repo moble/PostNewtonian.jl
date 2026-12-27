@@ -1,6 +1,6 @@
 # `h[ℓ, m]`, the modes of the strain in the co-orbital frame.
 
-import PostNewtonian: Blanchet2013, M, ν, x
+import PostNewtonian: Blanchet2013, M, ν, x, 𝐋
 
 """
     h[ℓ, m](binary, approximation)
@@ -35,3 +35,4 @@ The series of each mode is truncated at the `waveform` order of the approximatio
 """
 @pn_expression h[ℓ, m] = -2M * ν * x * √(16π / 5) * @pn_expansion(Blanchet2013.ℋ[ℓ, m])
 @order_name h = :waveform
+dimension(::eltype(h)) = 𝐋

@@ -124,9 +124,11 @@ end
     @test Known.E′ === derivative
     @test ascii_name(:F′) === :F_deriv
     @test unicode_name(:F_deriv) === :F′
+    # `Base.Docs.doc` has methods only once REPL is loaded, so the module's record is read.
+    docstrings = Base.Docs.meta(Named)
     for name ∈ (:F′, :F_deriv)
-        docstring = string(Base.Docs.doc(Base.Docs.Binding(Named, name)))
-        @test occursin("The derivative of `E` with respect to `v`.", docstring)
+        text = docstrings[Base.Docs.Binding(Named, name)].docs[Union{}].text[1]
+        @test occursin("The derivative of `E` with respect to `v`.", text)
     end
 
     with_indices = :(@pn_expression G[ℓ, m] = Derivative(E, v))

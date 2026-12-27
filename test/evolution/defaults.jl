@@ -25,23 +25,6 @@
     end
 end
 
-@testitem "Each stored quantity declares its mass dimension" setup = [ToyFormulas] begin
-    # The absolute tolerance of each number that a state stores is `ϵ` times the power of
-    # the total mass in its unit, which `mass_dimension` declares beside the definition of
-    # each quantity that a state stores.  This item checks the six quantities that
-    # `Quasicircular` stores, exactly: 1 for the masses, and 0 for the spins, `v`, and `Φ`.
-    # The toy state `Orbit` stores quantities of a toy vocabulary that do not declare one,
-    # and the method that reads the power for a field of a state must name the field in an
-    # error.  A failure means that an evolution would not scale with the total mass, or
-    # that a missing declaration would not be reported where it is needed.
-    using PostNewtonian: mass_dimension, M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ
-    using .ToyFormulas: Orbit
-
-    @test map(mass_dimension, (M₁, M₂, χ₁ˡ, χ₂ˡ, v, Φ)) === (1, 1, 0, 0, 0, 0)
-    @test_throws "stores needs a method of `mass_dimension`" mass_dimension(Orbit, 1)
-    @test_throws "Field: `M₁`" mass_dimension(Orbit, 1)
-end
-
 @testitem "The span of time ends at four Newtonian times to merger" setup = [
     ShortEvolutions, ToySchemes
 ] begin

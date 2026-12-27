@@ -12,6 +12,7 @@ proportional to `1/c^2` is counted at relative one-PN order, for example.  Every
 `c` is the number 1.  The name is its own ASCII spelling.
 """
 @variable c::PNExpansionVariable{-1} = 1
+dimension(::typeof(c)) = 𝐋 / 𝐓
 
 """
     G
@@ -24,3 +25,4 @@ implement post-Minkowskian expansions analogous to the post-Newtonian expansions
 is its own ASCII spelling.
 """
 @variable G = 1
+dimension(::typeof(G)) = 𝐋^3 / (𝐌 * 𝐓^2)

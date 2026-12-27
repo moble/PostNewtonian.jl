@@ -30,7 +30,7 @@
     @test Base.ispublic(@__MODULE__, :Bare)
 
     @test parentmodule(Bare.iscompatible) === Bare
-    for extended ∈ (:c⁻¹exponent, :order_name, :complete_order)
+    for extended ∈ (:c⁻¹exponent, :order_name, :complete_order, :dimension)
         @test getglobal(Bare, extended) === getglobal(PostNewtonian, extended)
     end
 
