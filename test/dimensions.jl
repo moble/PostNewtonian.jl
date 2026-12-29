@@ -54,7 +54,7 @@ end
     # Every exponent is compared, including those of angle and the powers of `G` and `c`
     # that the next item doesn't check, so a declaration that is wrong in any exponent
     # fails, and so does a quantity that is missing here.  Among them are the choices on
-    # angle: `Φ` is `𝐀`, `Ω` is `𝐀 / 𝐓`, and a spin is `c` times an action per angle.
+    # angle: `Φ` is `𝐀`, `Ω` is `𝐀 / 𝐓`, and a spin is an action per angle.
     using PostNewtonian: dimension, 𝐌, 𝐋, 𝐓, 𝐀, Dimensionless
     using PostNewtonian: G, c, M₁, M₂, M, μ, ν, δ, ℳ, v, x, γₚₙ, χ⃗₁, χ⃗₂, χ₁ˡ, χ₂ˡ
     using PostNewtonian: R, n̂, λ̂, ℓ̂, Φ, Ω, r, r₀′, S⃗₁, S⃗₂, S⃗, Σ⃗, ℰ, ℰ′, ℱ, h, v̇ₜ₁
@@ -70,7 +70,7 @@ end
         (Φ,) => 𝐀,
         (Ω,) => 𝐀 / 𝐓,
         (r, r₀′) => 𝐋,
-        (S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀),
+        (S⃗₁, S⃗₂, S⃗, Σ⃗) => 𝐌 * 𝐋^2 / (𝐓 * 𝐀),
         (ℰ, ℰ′) => 𝐌 * 𝐋^2 / 𝐓^2,
         (ℱ,) => 𝐌 * 𝐋^2 / 𝐓^3,
         Tuple(h[ℓ, m] for ℓ ∈ 2:4 for m ∈ (-ℓ):ℓ) => 𝐋,

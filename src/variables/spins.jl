@@ -143,44 +143,47 @@ dimension(::typeof(χₚ)) = Dimensionless
     S⃗₁(binary)
     S1(binary)
 
-The spin of body 1, `S⃗₁ = G M₁² χ⃗₁`, which is `c` times the angular momentum of the body.
+The spin of body 1, `S⃗₁ = G M₁² χ⃗₁ / c`, which is the angular momentum of the body.
 
-This is the spin of [BoheEtAl2012](@cite) and of the papers that follow it, in which a power
-of `1/c` is not hidden in a spin.  The LVK's ``\\vec{S}_1`` is the angular momentum, which
-is `S⃗₁ / c` (Table 3 of [AbacEtAl2025](@cite)).
+It is the LVK's ``\\vec{S}_1`` (Table 3 of [AbacEtAl2025](@cite)).  Many PN papers, such as
+[BoheEtAl2012](@citet), write the same symbol for `c` times the angular momentum, so that a
+power of `1/c` is not hidden in a spin, and the page of such a paper defines the spins of
+the paper.  The two have the same value, because `c` is 1 in the units of the package, and
+differ in their dimensions.
 """
-@variable S⃗₁, S1 = G * M₁^2 * χ⃗₁
-# `c` times an angular momentum, which is an action per angle.  The formula sets 1 rad = 1,
-# because `χ⃗₁` is a pure number.
-dimension(::typeof(S⃗₁)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
+@variable S⃗₁, S1 = G * M₁^2 * χ⃗₁ / c
+# An angular momentum is an action per angle.  The formula sets 1 rad = 1, because `χ⃗₁` is
+# a pure number.
+dimension(::typeof(S⃗₁)) = 𝐌 * 𝐋^2 / (𝐓 * 𝐀)
 
 """
     S⃗₂(binary)
     S2(binary)
 
-The spin of body 2, `S⃗₂ = G M₂² χ⃗₂`, which is `c` times the angular momentum of the body,
-as for [`S⃗₁`](@ref).
+The spin of body 2, `S⃗₂ = G M₂² χ⃗₂ / c`, which is the angular momentum of the body.  It is
+defined as [`S⃗₁`](@ref) is.
 """
-@variable S⃗₂, S2 = G * M₂^2 * χ⃗₂
-dimension(::typeof(S⃗₂)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
+@variable S⃗₂, S2 = G * M₂^2 * χ⃗₂ / c
+dimension(::typeof(S⃗₂)) = 𝐌 * 𝐋^2 / (𝐓 * 𝐀)
 
 """
     S⃗(binary)
     total_spin(binary)
 
-The total spin, `S⃗ = S⃗₁ + S⃗₂`, as in Eq. (3.1) of [BoheEtAl2012](@cite).
+The total spin, `S⃗ = S⃗₁ + S⃗₂`.
 """
 @variable S⃗, total_spin = S⃗₁ + S⃗₂
-dimension(::typeof(S⃗)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
+dimension(::typeof(S⃗)) = 𝐌 * 𝐋^2 / (𝐓 * 𝐀)
 
 """
     Σ⃗(binary)
     Sigma(binary)
 
-The combination of the spins `Σ⃗ = M (S⃗₂ / M₂ - S⃗₁ / M₁)`, as in Eq. (3.1) of
-[BoheEtAl2012](@cite) and Eq. (3.1) of [MarsatEtAl2013](@cite).
+The combination of the spins `Σ⃗ = M (S⃗₂ / M₂ - S⃗₁ / M₁)`.  It has the form of Eq. (3.1)
+of [BoheEtAl2012](@cite) and Eq. (3.1) of [MarsatEtAl2013](@cite), whose spins are `c` times
+these.
 
 It changes sign when the labels of the bodies are exchanged.
 """
 @variable Σ⃗, Sigma = M * (S⃗₂ / M₂ - S⃗₁ / M₁)
-dimension(::typeof(Σ⃗)) = 𝐌 * 𝐋^3 / (𝐓^2 * 𝐀)
+dimension(::typeof(Σ⃗)) = 𝐌 * 𝐋^2 / (𝐓 * 𝐀)

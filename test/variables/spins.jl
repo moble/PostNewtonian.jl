@@ -27,18 +27,21 @@
     end
 end
 
-@testitem "Each spin is `G M² χ⃗`; `Σ⃗` has Blanchet's sign" setup = [VocabularySamples] begin
-    # The spin of a body is `S⃗₁ = G M₁² χ⃗₁`, in which a power of `1/c` is not hidden, as in
-    # Bohé et al. (2012), whose formulas the package loads.  Eq. (3.1) of that paper defines
+@testitem "Each spin is `G M² χ⃗ / c`; `Σ⃗` has Blanchet's sign" setup = [VocabularySamples] begin
+    # The spin of a body is its angular momentum, `S⃗₁ = G M₁² χ⃗₁ / c`, as the LVK defines
+    # it.  The two are combined as in Eq. (3.1) of Bohé et al. (2012), into
     # `S⃗ = S⃗₁ + S⃗₂` and `Σ⃗ = M (S⃗₂/M₂ - S⃗₁/M₁)`.  The sign of `Σ⃗` is a matter of convention,
     # so this item checks it where one body does not spin: `Σ⃗` is then `M/M₂` times `S⃗₂`, or
     # `-M/M₁` times `S⃗₁`.  Each vector is compared to within `ϵ = 8eps(T)` of its length, in
     # four number types.  Doubling both masses multiplies each spin by 4, exactly, because a
-    # spin has the dimension of a mass squared.  A failure means that the spins in every
-    # formula would be wrong by a power of a mass or in sign.
+    # spin has the dimension of a mass squared when `G = c = 1`.  The spins of Bohé et al.
+    # are `c` times these, so their values are the same, exactly.  A failure means that the
+    # spins in every formula would be wrong by a power of a mass or in sign.
+    using PostNewtonian: BoheEtAl2012
     using PostNewtonian: M₁, M₂, M, χ⃗₁, χ⃗₂, S⃗₁, S⃗₂, S⃗, Σ⃗, numbertype
 
     spins = ((3//10, -1//5), (0, 1//2), (-7//10, 0), (0, 0))
+    paper = (BoheEtAl2012.S⃗₁, BoheEtAl2012.S⃗₂, BoheEtAl2012.S⃗, BoheEtAl2012.Σ⃗)
     for T ∈ number_types, (a₁, a₂) ∈ spins
         binary = sample(T; χ₁ˡ=a₁, χ₂ˡ=a₂)
         ϵ = 8eps(T)
@@ -49,9 +52,10 @@ end
         a₂ == 0 && @test isapprox(Σ⃗(binary), -M(binary) / M₁(binary) * S⃗₁(binary); rtol=ϵ)
 
         doubled = sample(T; M₁=12//10, M₂=8//10, χ₁ˡ=a₁, χ₂ˡ=a₂)
-        for q ∈ (S⃗₁, S⃗₂, S⃗, Σ⃗)
+        for (q, p) ∈ zip((S⃗₁, S⃗₂, S⃗, Σ⃗), paper)
             @test q(doubled) == 4q(binary)
             @test numbertype(@inferred q(binary)) === T
+            @test p(binary, PNApproximation()) == q(binary)
         end
     end
 end

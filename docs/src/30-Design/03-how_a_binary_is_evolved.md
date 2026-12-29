@@ -205,8 +205,8 @@ this state and does not evaluate an exponential.
 The frame is turned about ẑ by the angle `Φ`, so `ℓ̂` stays along ẑ,
 and the spins stay along `ℓ̂`.  Every other quantity follows from
 these through the vocabulary.  For example, the total spin `S⃗` is the
-sum of `S⃗₁ = G M₁² χ⃗₁` and `S⃗₂ = G M₂² χ⃗₂`, and its component
-along `ℓ̂` is `S⃗ ⋅ ℓ̂`.
+sum of `S⃗₁ = G M₁² χ⃗₁ / c` and `S⃗₂ = G M₂² χ⃗₂ / c`, and its
+component along `ℓ̂` is `S⃗ ⋅ ℓ̂`.
 
 ```jldoctest binary
 julia> using PostNewtonian: S⃗, ℓ̂

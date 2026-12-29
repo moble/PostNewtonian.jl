@@ -27,8 +27,9 @@ import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, μ, ν
 # are, and Section IV A notes that other spin variables change the coefficients beyond the
 # leading order.  Each is ``c`` times the angular momentum of its body, ``S_A = G m_A^2
 # χ_A``, as the introduction explains, so that the power of ``1/c`` isn't hidden in a spin
-# variable.  This reference module defines the spins and their combinations as the paper
-# does.
+# variable.  This contrasts with `PostNewtonian.jl`'s definition of `S⃗₁` — which is the
+# angular momentum itself; this reference module defines the spins and their combinations as
+# the paper does.
 import PostNewtonian: χ⃗₁, χ⃗₂
 @variable S⃗₁ = G * m₁^2 * χ⃗₁
 @variable S⃗₂ = G * m₂^2 * χ⃗₂
