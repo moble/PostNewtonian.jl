@@ -34,9 +34,11 @@ import PostNewtonian: M, ν, δ
 #
 # Below Eqs. (A1), ``\hat{n}`` is the unit vector from body 2 to body 1, ``\hat{λ}`` is the
 # unit vector along ``d\hat{n}/dt``, and ``\hat{\ell} = \hat{n} \times \hat{λ}``.  A
-# subscript ``n``, ``λ``, or ``\ell`` is the component along one of them, as in
-# ``S_n = \vec{S} \cdot \hat{n}`` and ``S_{1λ} = \vec{S}_1 \cdot \hat{λ}``.
-import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sλ, Sˡ as Sₗ, Σⁿ as Σₙ, Σλ, Σˡ as Σₗ
+# subscript ``n``, ``λ``, or ``\ell`` is the component along one of them, as in ``S_n =
+# \vec{S} \cdot \hat{n}`` and ``S_{1λ} = \vec{S}_1 \cdot \hat{λ}``.  This module imports
+# those of ``\vec{S}`` and ``\vec{Σ}`` from the page of [BoheEtAl2012](@citet), whose spins
+# are ``c`` times the angular momenta of the bodies, which is the same where ``c = 1``.
+import ..BoheEtAl2012: Sₙ, Sλ, Sₗ, Σₙ, Σλ, Σₗ
 
 # The terms quadratic in the spins are corrected below with the effective spins
 # ``\vec{S}_0^+`` and ``\vec{S}_0^-``, which this paper does not use.  Eq. (3.4) of

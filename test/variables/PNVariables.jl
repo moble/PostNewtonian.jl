@@ -11,3 +11,23 @@
         return Binary(Quasicircular(T(M₁), T(M₂), T(χ₁ˡ), T(χ₂ˡ), T(v), T(Φ)))
     end
 end
+
+@testitem "Every quantity of the vocabulary is public in both of its spellings" begin
+    # The vocabulary is what a user and the page of a paper import, so every quantity that
+    # the module `PNVariables` defines is brought into `PostNewtonian` and is public there,
+    # in its Unicode spelling and in its ASCII one.  None is exported, because a user may
+    # want the same names for their own variables.  This item finds the quantities in the
+    # module itself, so one that is added there and isn't made public is found.
+    using PostNewtonian: PostNewtonian, PNVariables, Quantity, ascii_name, unicode_name
+
+    defined(name) = isdefined(PNVariables, name) ? getglobal(PNVariables, name) : nothing
+    quantities = [n for n ∈ names(PNVariables; all=true) if defined(n) isa Quantity]
+    @test :χ⃗₁ ∈ quantities && :chi1 ∈ quantities
+    for name ∈ quantities
+        @test Base.ispublic(PostNewtonian, name)
+        @test !Base.isexported(PostNewtonian, name)
+        for spelling ∈ (name, ascii_name(name), unicode_name(name))
+            @test getglobal(PostNewtonian, spelling) === defined(name)
+        end
+    end
+end

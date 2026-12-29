@@ -25,23 +25,24 @@ import PostNewtonian: M as m, ν, δ
 # Section I explains, so no power of ``1/c`` is hidden in a spin.  Section VI B also defines
 # ``\boldsymbol{x} = r \boldsymbol{n} = \boldsymbol{y}_1 - \boldsymbol{y}_2``, so
 # ``\boldsymbol{n}`` points from body 2 to body 1.  Section VI C defines the unit vector
-# ``\boldsymbol{λ}`` and the orbital frequency ``ω`` by
-# ``\dot{\boldsymbol{n}} = ω \boldsymbol{λ}``, and the normal to the orbital plane by
-# ``\boldsymbol{\ell} = \boldsymbol{n} \times \boldsymbol{λ}``.  Since
-# ``\boldsymbol{v} = r ω \boldsymbol{λ}`` on a circular orbit, ``\boldsymbol{\ell}`` lies
-# along the Newtonian orbital angular momentum, as the package's `ℓ̂` does.  The paper
-# writes ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the component of ``\mathbf{S}``
-# along ``\boldsymbol{\ell}``, and ``Σ_\ell`` likewise.
-import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
+# ``\boldsymbol{λ}`` and the orbital frequency ``ω`` by ``\dot{\boldsymbol{n}} = ω
+# \boldsymbol{λ}``, and the normal to the orbital plane by ``\boldsymbol{\ell} =
+# \boldsymbol{n} \times \boldsymbol{λ}``.  Since ``\boldsymbol{v} = r ω \boldsymbol{λ}`` on
+# a circular orbit, ``\boldsymbol{\ell}`` lies along the Newtonian orbital angular momentum,
+# as the package's `ℓ̂` does.  The paper writes ``S_\ell = \mathbf{S} \cdot
+# \boldsymbol{\ell}`` for the component of ``\mathbf{S}`` along ``\boldsymbol{\ell}``, and
+# ``Σ_\ell`` likewise.  This module imports them from the page of [BoheEtAl2012](@citet),
+# where the spins are defined in the same way.
+import ..BoheEtAl2012: Sₗ, Σₗ
 
-# Section IV introduces the constants that set the multipoles induced by the spin of a
-# body: ``κ`` for the quadrupole, in Eq. (4.7), and ``λ`` for the octupole, in Eq. (4.11).
-# Its last paragraph says that the numerical factors are arranged so that ``κ = λ = 1`` for
-# a black hole.  This ``λ`` is unrelated to the unit vector ``\boldsymbol{λ}``.  From
-# Eqs. (5.8) on, the paper writes ``κ_1``, ``κ_2``, ``λ_1``, and ``λ_2`` for the constants
-# of the two bodies, which are the package's `κ₁`, `κ₂`, `λ₁`, and `λ₂`.  Section VI B
-# defines ``κ_\pm = κ_1 \pm κ_2``, which are the vocabulary's `κ₊` and `κ₋`, and
-# ``λ_\pm = λ_1 \pm λ_2``, which the module defines.
+# Section IV introduces the constants that set the multipoles induced by the spin of a body:
+# ``κ`` for the quadrupole, in Eq. (4.7), and ``λ`` for the octupole, in Eq. (4.11).  Its
+# last paragraph says that the numerical factors are arranged so that ``κ = λ = 1`` for a
+# black hole.  This ``λ`` is unrelated to the unit vector ``\boldsymbol{λ}``.  From Eqs.
+# (5.8) on, the paper writes ``κ_1``, ``κ_2``, ``λ_1``, and ``λ_2`` for the constants of the
+# two bodies, which are the package's `κ₁`, `κ₂`, `λ₁`, and `λ₂`.  Section VI B defines
+# ``κ_\pm = κ_1 \pm κ_2``, which are the vocabulary's `κ₊` and `κ₋`, and ``λ_\pm = λ_1 \pm
+# λ_2``, which the module defines.
 import PostNewtonian: κ₊, κ₋, λ₁, λ₂
 
 # The sum of the two octupole constants is ``λ_+``.

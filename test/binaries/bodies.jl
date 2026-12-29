@@ -30,18 +30,17 @@ end
 @testitem "The bodies do not change the values of a state" setup = [VocabularySamples] begin
     # The parameters of a binary of two black holes do not store any number, so a
     # quantity of the vocabulary has the same value on `BBH(state)` as on the binary of
-    # the state alone, in every number type, as this item checks for fourteen of them.
+    # the state alone, in every number type, as this item checks for thirteen of them.
     # The values are computed by the same arithmetic, so the comparisons are exact.  A
     # failure means that a formula reads the parameters where it should read the state,
     # or that a method of a variable for a state does not apply to a binary of black
     # holes.
     using PostNewtonian: M, ν, δ, v, x, Ω, Φ, n̂, ℓ̂, χ⃗₁, χ⃗₂, S⃗, Σ⃗
-    using PostNewtonian.PNVariables: Sˡ
 
     for T ∈ number_types
         alone = sample(T)
         black_holes = BBH(alone.state)
-        for q ∈ (M, ν, δ, v, x, Ω, Φ, n̂, ℓ̂, χ⃗₁, χ⃗₂, S⃗, Σ⃗, Sˡ)
+        for q ∈ (M, ν, δ, v, x, Ω, Φ, n̂, ℓ̂, χ⃗₁, χ⃗₂, S⃗, Σ⃗)
             @test q(black_holes) == q(alone)
         end
     end

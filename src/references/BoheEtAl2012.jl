@@ -23,27 +23,41 @@ import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, μ, ν
 # \mathbf{Σ} &\equiv m \Big(\frac{\mathbf{S}_2}{m_2} - \frac{\mathbf{S}_1}{m_1}\Big) .
 # \end{aligned}
 # ```
-# The spins are the vectors of constant magnitude that Eq. (2.9) defines, as the package's
+# The spins are the vectors of constant magnitude defined by Eq. (2.9), as the package's
 # are, and Section IV A notes that other spin variables change the coefficients beyond the
-# leading order.  Each is ``c`` times the angular momentum of its body,
-# ``S_A = G m_A^2 χ_A``, as the introduction explains, so no power of ``1/c`` is hidden in a
-# spin.  Section IV A introduces the triad ``\mathbf{n} = \mathbf{x}/r``,
-# ``\boldsymbol{\ell} = \mathbf{L}_\mathrm{N} / |\mathbf{L}_\mathrm{N}|``, and
-# ``\boldsymbol{λ} = \boldsymbol{\ell} \times \mathbf{n}``, where
-# ``\mathbf{x} = \mathbf{y}_1 - \mathbf{y}_2`` is the relative position of Section III A, so
-# ``\mathbf{n}`` points from body 2 to body 1.  It projects the spins onto the triad, as in
-# ``\mathbf{S} = S_n \mathbf{n} + S_λ \boldsymbol{λ} + S_\ell \boldsymbol{\ell}``.
-import PostNewtonian: n̂, ℓ̂
-import PostNewtonian.PNVariables: Sⁿ as Sₙ, Sˡ as Sₗ, Σⁿ as Σₙ, Σˡ as Σₗ
+# leading order.  Each is ``c`` times the angular momentum of its body, ``S_A = G m_A^2
+# χ_A``, as the introduction explains, so that the power of ``1/c`` isn't hidden in a spin
+# variable.  This reference module defines the spins and their combinations as the paper
+# does.
+import PostNewtonian: χ⃗₁, χ⃗₂
+@variable S⃗₁ = G * m₁^2 * χ⃗₁
+@variable S⃗₂ = G * m₂^2 * χ⃗₂
+@variable S⃗ = S⃗₁ + S⃗₂
+@variable Σ⃗ = m * (S⃗₂/m₂ - S⃗₁/m₁)
+
+# Section IV A introduces the triad ``\mathbf{n} = \mathbf{x}/r``, ``\boldsymbol{\ell} =
+# \mathbf{L}_\mathrm{N} / |\mathbf{L}_\mathrm{N}|``, and ``\boldsymbol{λ} =
+# \boldsymbol{\ell} \times \mathbf{n}``, where ``\mathbf{x} = \mathbf{y}_1 - \mathbf{y}_2``
+# is the relative position of Section III A, so ``\mathbf{n}`` points from body 2 to body 1.
+# It projects the spins onto the triad, as in ``\mathbf{S} = S_n \mathbf{n} + S_λ
+# \boldsymbol{λ} + S_\ell \boldsymbol{\ell}``.  The formulas in this reference don't contain
+# ``S_λ`` or ``Σ_λ``, but later papers use the same spins, and their pages import all six
+# components from here.
+import PostNewtonian: n̂, λ̂, ℓ̂
+@variable Sₙ = S⃗ ⋅ n̂
+@variable Sλ = S⃗ ⋅ λ̂
+@variable Sₗ = S⃗ ⋅ ℓ̂
+@variable Σₙ = Σ⃗ ⋅ n̂
+@variable Σλ = Σ⃗ ⋅ λ̂
+@variable Σₗ = Σ⃗ ⋅ ℓ̂
 
 # The separation ``r`` is measured in harmonic coordinates (Section IV B), in which a gauge
 # constant ``r'_0`` appears in the logarithms at 3PN.  The paper notes below Eq. (4.2) that
 # ``r'_0`` disappears from every observable, and the package leaves its value to the
-# approximation.  Section IV A defines the orbital frequency by
-# ``ω = \boldsymbol{λ} \cdot \dot{\mathbf{n}}``, and Section IV B defines
-# ``x \equiv (G m ω / c^3)^{2/3}``.  The package defines `Ω`, and with it `x`, from half the
-# frequency of the (2,2) mode.  That differs from ``ω`` only at 4PN, beyond the terms of
-# this paper.
+# approximation.  Section IV A defines the orbital frequency by ``ω = \boldsymbol{λ} \cdot
+# \dot{\mathbf{n}}``, and Section IV B defines ``x \equiv (G m ω / c^3)^{2/3}``.  The
+# package defines `Ω`, and with it `x`, from half the frequency of the (2,2) mode.  That
+# differs from ``ω`` only at 4PN, beyond the terms of this paper.
 import PostNewtonian: r, r₀′, Ω as ω, x
 
 # ## Domain

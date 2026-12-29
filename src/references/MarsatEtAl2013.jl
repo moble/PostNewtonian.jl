@@ -21,26 +21,25 @@ import PostNewtonian: M₁ as m₁, M₂ as m₂, M as m, ν
 # \boldsymbol{Σ} \equiv \frac{m}{m_2} \boldsymbol{S}_2 - \frac{m}{m_1} \boldsymbol{S}_1 .
 # ```
 # Section III A takes the spins to be the variables of conserved norm that
-# [BoheEtAl2012](@citet) define.  Each spin is ``c`` times the angular momentum of its
-# body, ``S_A = G m_A^2 χ_A``, as the introduction explains, so no power of ``1/c`` is
-# hidden in a spin.  Section III A also introduces the triad of the unit separation vector
+# [BoheEtAl2012](@citet) define.  Each spin is ``c`` times the angular momentum of its body,
+# ``S_A = G m_A^2 χ_A``, as the introduction explains, so no power of ``1/c`` is hidden in a
+# spin.  Section III A also introduces the triad of the unit separation vector
 # ``\boldsymbol{n}``, the unit normal ``\boldsymbol{\ell}`` to the orbital plane, and
 # ``\boldsymbol{λ} = \boldsymbol{\ell} \times \boldsymbol{n}``.  The paper sets
-# ``\boldsymbol{x} = r \boldsymbol{n}``, with
-# ``\boldsymbol{x} \equiv \boldsymbol{y}_1 - \boldsymbol{y}_2``, so ``\boldsymbol{n}``
-# points from body 2 to body 1.  The normal points along
-# ``\boldsymbol{n} \times \boldsymbol{v}``, where
-# ``\boldsymbol{v} \equiv \boldsymbol{v}_1 - \boldsymbol{v}_2`` is the relative velocity.
-# The paper writes the components of a vector with subscripts, as in
-# ``S_\ell = \boldsymbol{S} \cdot \boldsymbol{\ell}``.
-import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
+# ``\boldsymbol{x} = r \boldsymbol{n}``, with ``\boldsymbol{x} \equiv \boldsymbol{y}_1 -
+# \boldsymbol{y}_2``, so ``\boldsymbol{n}`` points from body 2 to body 1.  The normal points
+# along ``\boldsymbol{n} \times \boldsymbol{v}``, where ``\boldsymbol{v} \equiv
+# \boldsymbol{v}_1 - \boldsymbol{v}_2`` is the relative velocity.  The paper writes the
+# components of a vector with subscripts, as in ``S_\ell = \boldsymbol{S} \cdot
+# \boldsymbol{\ell}``.  This module imports them from the page of [BoheEtAl2012](@citet),
+# where the spins are defined in the same way.
+import ..BoheEtAl2012: Sₗ, Σₗ
 
-# The same section defines the orbital frequency ``ω`` by
-# ``\dot{\boldsymbol{n}} = ω \boldsymbol{λ}``, Eq. (3.3a), and Eq. (3.10) defines
-# ``x \equiv (G m ω / c^3)^{2/3}``.  The package defines `x` from half the frequency of the
-# (2,2) mode.  Half that frequency differs from ``ω`` by a relative correction at 4PN, and
-# since the terms of Eq. (4.9) begin at 1.5PN, the correction changes them only from 5.5PN,
-# beyond the terms of this paper.
+# The same section defines the orbital frequency ``ω`` by ``\dot{\boldsymbol{n}} = ω
+# \boldsymbol{λ}``, Eq. (3.3a), and Eq. (3.10) defines ``x \equiv (G m ω / c^3)^{2/3}``.
+# The package defines `x` from half the frequency of the (2,2) mode.  Half that frequency
+# differs from ``ω`` by a relative correction at 4PN, and since the terms of Eq. (4.9) begin
+# at 1.5PN, the correction changes them only from 5.5PN, beyond the terms of this paper.
 import PostNewtonian: x
 
 # ## Domain

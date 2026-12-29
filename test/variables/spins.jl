@@ -4,8 +4,9 @@
     # stores the masses, `v`, and `Φ`, and its frame turns about ẑ by `Φ`, as that of
     # `Quasicircular` does.  Its spins have fixed components in the frame,
     # `χ⃗₁ = 3ℓ̂/10 + n̂/5 - λ̂/10` and `χ⃗₂ = -ℓ̂/5 - 3n̂/10 + 2λ̂/5`, so their components along
-    # `ℓ̂` are computed by the formulas of the vocabulary rather than stored.
-    using PostNewtonian: PostNewtonian, @formulas, BinaryState
+    # `ℓ̂` are computed by the formulas of the vocabulary rather than stored.  Its orbit
+    # isn't eccentric, so the pages of the papers on such orbits accept it.
+    using PostNewtonian: PostNewtonian, @formulas, BinaryState, NoneccentricOrbit
 
     struct Tipped{T} <: BinaryState{4,T}
         M₁::T
@@ -13,6 +14,7 @@
         v::T
         Φ::T
     end
+    PostNewtonian.orbit_trait(::Type{<:Tipped}) = NoneccentricOrbit
 
     @formulas module TippedVariables
     import PostNewtonian: R, χ⃗₁, χ⃗₂, Φ, n̂, λ̂, ℓ̂
@@ -57,44 +59,48 @@ end
 @testitem "The components of the spins along the frame rebuild them" setup = [
     VocabularySamples, TippedSpins
 ] begin
-    # The vocabulary gives the components of the spins along the frame: `χ₁ˡ = χ⃗₁ ⋅ ℓ̂`,
-    # and, as notation that papers share, `Sⁿ`, `Sˡ`, `Σⁿ`, and `Σˡ` along `n̂` and `ℓ̂`.
-    # On the state `Tipped`, whose spins have fixed components in the frame, each is a known
-    # fraction for every phase, and the components along the three vectors of the frame add
-    # up to the vector again.  On a `Quasicircular` binary the spins are along `ℓ̂`, so `Sⁿ`
-    # and `Σⁿ` vanish and `Sˡ` and `Σˡ` take the forms that formulas for aligned spins use.
-    # Each value here is within four roundings of its exact value, so `ϵ = 8eps(T)` is the
-    # tolerance, relative to the value or, for a component that vanishes, to the spins,
-    # which are of order one.  A failure means that a component is taken along the wrong
-    # vector of the frame.
-    using PostNewtonian: M₁, M₂, M, χ₁ˡ, χ₂ˡ, S⃗, Σ⃗, n̂, λ̂, ℓ̂
-    using PostNewtonian.PNVariables: Sⁿ, Sˡ, Σⁿ, Σˡ
+    # The vocabulary gives the component `χ₁ˡ = χ⃗₁ ⋅ ℓ̂` of each dimensionless spin, and the
+    # page of Bohé et al. (2012) gives the components of the vectors `S⃗` and `Σ⃗` along the
+    # frame, `Sₙ`, `Sλ`, and `Sₗ` along `n̂`, `λ̂`, and `ℓ̂`, and `Σₙ`, `Σλ`, and `Σₗ`, which
+    # the pages of later papers import.  On the state `Tipped`, whose spins have fixed
+    # components in the frame, each is a known fraction for every phase, and the components
+    # along the three vectors of the frame add up to the vector again.  On a `Quasicircular`
+    # binary the spins are along `ℓ̂`, so the components along `n̂` and `λ̂` vanish, and `Sₗ`
+    # and `Σₗ` take the forms that formulas for aligned spins use.  Each value here is within
+    # four roundings of its exact value, so `ϵ = 8eps(T)` is the tolerance, relative to the
+    # value or, for a component that vanishes, to the spins, which are of order one.  A
+    # failure means that a component is taken along the wrong vector of the frame.
+    using PostNewtonian: M₁, M₂, M, χ₁ˡ, χ₂ˡ, n̂, λ̂, ℓ̂
+    using PostNewtonian.BoheEtAl2012: S⃗, Σ⃗, Sₙ, Sλ, Sₗ, Σₙ, Σλ, Σₗ
     using .TippedSpins: Tipped
-    using LinearAlgebra: ⋅
 
+    approximation = PNApproximation()
+    along(components, binary) = map(q -> q(binary, approximation), components)
     for T ∈ number_types, phase ∈ (0, 1, 2, 4, 6, -3)
         binary = Binary(Tipped(T(3//5), T(2//5), T(1//4), T(phase)))
         n, λ, ℓ = n̂(binary), λ̂(binary), ℓ̂(binary)
         ϵ = 8eps(T)
         @test χ₁ˡ(binary) ≈ 3//10 rtol = ϵ
         @test χ₂ˡ(binary) ≈ -1//5 rtol = ϵ
-        @test Sⁿ(binary) ≈ (3//5)^2 / 5 - 3 * (2//5)^2 / 10 rtol = ϵ
-        @test Sˡ(binary) ≈ 3 * (3//5)^2 / 10 - (2//5)^2 / 5 rtol = ϵ
-        @test Σⁿ(binary) ≈ (-3//10) * (2//5) - (1//5) * (3//5) rtol = ϵ
-        @test Σˡ(binary) ≈ (-1//5) * (2//5) - (3//10) * (3//5) rtol = ϵ
-        rebuilt = Sⁿ(binary) * n + (S⃗(binary) ⋅ λ) * λ + Sˡ(binary) * ℓ
-        @test isapprox(rebuilt, S⃗(binary); rtol=ϵ)
-        rebuilt = Σⁿ(binary) * n + (Σ⃗(binary) ⋅ λ) * λ + Σˡ(binary) * ℓ
-        @test isapprox(rebuilt, Σ⃗(binary); rtol=ϵ)
+        a, b, c = along((Sₙ, Sλ, Sₗ), binary)
+        @test a ≈ (3//5)^2 / 5 - 3 * (2//5)^2 / 10 rtol = ϵ
+        @test b ≈ -(3//5)^2 / 10 + 2 * (2//5)^2 / 5 rtol = ϵ
+        @test c ≈ 3 * (3//5)^2 / 10 - (2//5)^2 / 5 rtol = ϵ
+        @test isapprox(a * n + b * λ + c * ℓ, S⃗(binary, approximation); rtol=ϵ)
+        a, b, c = along((Σₙ, Σλ, Σₗ), binary)
+        @test a ≈ (-3//10) * (2//5) - (1//5) * (3//5) rtol = ϵ
+        @test b ≈ (2//5) * (2//5) + (1//10) * (3//5) rtol = ϵ
+        @test c ≈ (-1//5) * (2//5) - (3//10) * (3//5) rtol = ϵ
+        @test isapprox(a * n + b * λ + c * ℓ, Σ⃗(binary, approximation); rtol=ϵ)
     end
 
     for T ∈ number_types
         binary = sample(T)
         ϵ = 8eps(T)
         m₁, m₂, a₁, a₂ = M₁(binary), M₂(binary), χ₁ˡ(binary), χ₂ˡ(binary)
-        @test abs(Sⁿ(binary)) ≤ ϵ && abs(Σⁿ(binary)) ≤ ϵ
-        @test Sˡ(binary) ≈ m₁^2 * a₁ + m₂^2 * a₂ rtol = ϵ
-        @test Σˡ(binary) ≈ M(binary) * (m₂ * a₂ - m₁ * a₁) rtol = ϵ
+        @test all(a -> abs(a) ≤ ϵ, along((Sₙ, Sλ, Σₙ, Σλ), binary))
+        @test Sₗ(binary, approximation) ≈ m₁^2 * a₁ + m₂^2 * a₂ rtol = ϵ
+        @test Σₗ(binary, approximation) ≈ M(binary) * (m₂ * a₂ - m₁ * a₁) rtol = ϵ
     end
 end
 
@@ -107,7 +113,6 @@ end
     # `ϵ = 8eps(T)` of the length of each vector.  A failure means that the two bodies are
     # not treated alike by the spin variables, although their labels are arbitrary.
     using PostNewtonian: S⃗, Σ⃗
-    using PostNewtonian.PNVariables: Sˡ, Σˡ
 
     for T ∈ number_types, (m₁, m₂) ∈ ((6//10, 4//10), (1//2, 1//2), (7//3, 2//3))
         binary = sample(T; M₁=m₁, M₂=m₂, χ₁ˡ=3//10, χ₂ˡ=-1//5, Φ=1)
@@ -115,8 +120,6 @@ end
         ϵ = 8eps(T)
         @test isapprox(S⃗(exchanged), S⃗(binary); rtol=ϵ)
         @test isapprox(Σ⃗(exchanged), -Σ⃗(binary); rtol=ϵ)
-        @test Sˡ(exchanged) ≈ Sˡ(binary) rtol = ϵ
-        @test Σˡ(exchanged) ≈ -Σˡ(binary) rtol = ϵ
     end
 end
 
@@ -147,19 +150,5 @@ end
             @test Base.ispublic(PostNewtonian, name)
             @test !Base.isexported(PostNewtonian, name)
         end
-    end
-end
-
-@testitem "The notation that papers share stays out of the package's names" begin
-    # The components `Sⁿ`, `Sˡ`, `Σⁿ`, and `Σˡ` are defined once in the vocabulary, so
-    # that every paper that uses them names the same quantity, but the package itself does
-    # not use them, so they are not public and are not brought into `PostNewtonian`.  This
-    # item checks both for each of them.  A failure means that the notation of the papers
-    # has entered the names that a user sees.
-    using PostNewtonian: PostNewtonian, PNVariables
-
-    for name ∈ (:Sⁿ, :Sˡ, :Σⁿ, :Σˡ)
-        @test isdefined(PNVariables, name) && !Base.ispublic(PNVariables, name)
-        @test !isdefined(PostNewtonian, name)
     end
 end

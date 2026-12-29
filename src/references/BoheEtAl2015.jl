@@ -22,13 +22,14 @@ import PostNewtonian: M as m, ν, δ
 # ```
 # The spins are the vectors of conserved norm that Section II C constructs.  Each spin is
 # ``c`` times the angular momentum of its body, ``S = G m^2 χ`` by Eq. (1.1), so no power of
-# ``1/c`` is hidden in a spin.  Section III D writes the separation vector as
-# ``\mathbf{x} = r \mathbf{n} = \mathbf{y}_1 - \mathbf{y}_2``, so ``\mathbf{n}`` points from
-# body 2 to body 1, and introduces the triad of ``\mathbf{n}``,
-# ``\boldsymbol{\ell} = \mathbf{n} \times \mathbf{v} / |\mathbf{n} \times \mathbf{v}|``,
-# and ``\boldsymbol{λ}``, which completes it.  It writes
-# ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the projection of a spin.
-import PostNewtonian.PNVariables: Sˡ as Sₗ, Σˡ as Σₗ
+# ``1/c`` is hidden in a spin.  Section III D writes the separation vector as ``\mathbf{x} =
+# r \mathbf{n} = \mathbf{y}_1 - \mathbf{y}_2``, so ``\mathbf{n}`` points from body 2 to body
+# 1, and introduces the triad of ``\mathbf{n}``, ``\boldsymbol{\ell} = \mathbf{n} \times
+# \mathbf{v} / |\mathbf{n} \times \mathbf{v}|``, and ``\boldsymbol{λ}``, which completes it.
+# It writes ``S_\ell = \mathbf{S} \cdot \boldsymbol{\ell}`` for the projection of a spin.
+# This module imports ``S_\ell`` and ``Σ_\ell`` from the page of [BoheEtAl2012](@citet),
+# where the spins are defined in the same way.
+import ..BoheEtAl2012: Sₗ, Σₗ
 
 # The quadrupole that a body's spin induces is proportional to the constant ``κ`` of
 # Eq. (2.5), which the paper calls the quadrupolar polarisability.  The constants of the two
